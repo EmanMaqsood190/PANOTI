@@ -6,6 +6,10 @@ local.properties
 *.iml
 .DS_Store
 
+# Local signing material (never commit)
+*.jks
+*.keystore
+
 # Firebase project configuration (add locally; do not commit)
 app/google-services.json
 
