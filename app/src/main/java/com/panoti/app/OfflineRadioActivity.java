@@ -136,8 +136,13 @@ public class OfflineRadioActivity extends AppCompatActivity {
         voiceButton.setTextColor(color(R.color.panoti_text));
         if(voiceFile==null||!voiceFile.exists()||voiceFile.length()==0){toast("No audio was captured.");return;}
         for(String endpoint:new HashSet<>(connected)){
-            client.sendPayload(endpoint,Payload.fromFile(voiceFile))
-                    .addOnFailureListener(error->runOnUiThread(()->toast("Voice note failed: "+error.getLocalizedMessage())));
+            try{
+                client.sendPayload(endpoint,Payload.fromFile(voiceFile))
+                        .addOnFailureListener(error->runOnUiThread(()->toast("Voice note failed: "+error.getLocalizedMessage())));
+            }catch(IOException error){
+                toast("Could not open the recorded voice note: "+error.getLocalizedMessage());
+                return;
+            }
         }
         addLine("YOU","Voice note sent to "+connected.size()+" nearby device(s).");
     }
