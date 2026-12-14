@@ -45,6 +45,13 @@ service cloud.firestore {
         allow read, write: if signedIn() && request.auth.uid == playerUid;
       }
 
+      // A player can observe only whether their own vote was recorded.
+      // Vote contents and tallying are handled by trusted Cloud Functions.
+      match /votes/{voterUid} {
+        allow read: if signedIn() && request.auth.uid == voterUid;
+        allow write: if false;
+      }
+
     }
 
     match /roomCodes/{code} {
