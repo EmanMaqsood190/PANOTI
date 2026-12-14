@@ -46,6 +46,7 @@ The Android project is now wired to the Firebase SDK:
 - Creating a room writes a six-character code, room metadata, and the host membership.
 - Joining a room code adds the signed-in player to the room.
 - The lobby listens to Firestore and updates the player list live.
+- The host can start a room once at least two players have joined; players can leave, and the host can close the room.
 - Tap the circular player avatar on the Home screen to sign out.
 
 Your local `app/google-services.json` is required for Gradle sync and runtime configuration. It is intentionally ignored by Git and must remain on your computer.
