@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -256,7 +258,7 @@ public class BarfPaniActivity extends AppCompatActivity {
             cp.topMargin = dp(8);
             list.addView(card, cp);
 
-            TextView avatar = text(name.substring(0, 1).toUpperCase(), 15,
+            TextView avatar = text(name.substring(0, 1).toUpperCase(Locale.ROOT), 15,
                     color(R.color.panoti_bg), true);
             avatar.setGravity(Gravity.CENTER);
             avatar.setBackground(shape(isFrozen ? color(R.color.panoti_purple)
@@ -316,7 +318,7 @@ public class BarfPaniActivity extends AppCompatActivity {
             Object points=roundScores.get(playerUid);
             String name=String.valueOf(member.get("displayName")==null?"Player":member.get("displayName"));
             String team=String.valueOf(member.get("team")==null?"—":member.get("team"));
-            TextView row=text("TEAM "+team+"  /  "+name.toUpperCase()+"   /   "+String.valueOf(points==null?0:points)+" PTS",
+            TextView row=text("TEAM "+team+"  /  "+name.toUpperCase(Locale.ROOT)+"   /   "+String.valueOf(points==null?0:points)+" PTS",
                     12,color(R.color.panoti_text),true);
             row.setPadding(dp(12),dp(12),dp(12),dp(12));
             row.setBackground(shape(color(R.color.panoti_surface),0,11));
