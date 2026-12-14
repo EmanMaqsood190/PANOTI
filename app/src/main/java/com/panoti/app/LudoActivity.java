@@ -44,6 +44,7 @@ public class LudoActivity extends AppCompatActivity {
     private LinearLayout root;
     private LinearLayout playersPanel;
     private GridLayout trackGrid;
+    private int[] trackIndexByCell = new int[0];
     private TextView statusText;
     private TextView diceText;
     private TextView turnText;
@@ -152,9 +153,9 @@ public class LudoActivity extends AppCompatActivity {
         LinearLayout.LayoutParams bcp = new LinearLayout.LayoutParams(-1, -2);
         bcp.topMargin = dp(15);
         root.addView(boardCard, bcp);
-        boardCard.addView(label("THE 52-STEP RACE TRACK", 11,
+        boardCard.addView(label("THE SQUARE RACE TRACK", 11,
                 color(R.color.panoti_text), true));
-        TextView boardHint = label("Each square is one space around the board. Tokens need a six to leave base and an exact roll to finish.", 10,
+        TextView boardHint = label("52 spaces around the square. Four coloured bases. Roll six to leave base and an exact roll to finish.", 10,
                 color(R.color.panoti_muted), false);
         boardHint.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams bhp = new LinearLayout.LayoutParams(-1, -2);
@@ -162,22 +163,35 @@ public class LudoActivity extends AppCompatActivity {
         boardCard.addView(boardHint, bhp);
         GridLayout track = new GridLayout(this);
         trackGrid = track;
-        track.setColumnCount(13);
-        track.setRowCount(4);
+        track.setColumnCount(14);
+        track.setRowCount(14);
+        trackIndexByCell = new int[196];
+        Arrays.fill(trackIndexByCell, -1);
+        List<Integer> pathCells = buildTrackPath();
+        for (int i = 0; i < pathCells.size(); i++) trackIndexByCell[pathCells.get(i)] = i;
         LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(-1, -2);
         trackParams.topMargin = dp(12);
         boardCard.addView(track, trackParams);
-        for (int i = 0; i < 52; i++) {
-            TextView cell = label(String.valueOf(i + 1), 9,
+        for (int cellIndex = 0; cellIndex < 196; cellIndex++) {
+            int row = cellIndex / 14;
+            int column = cellIndex % 14;
+            int pathIndex = trackIndexByCell[cellIndex];
+            TextView cell = label(pathIndex < 0 ? "" : String.valueOf(pathIndex + 1), 7,
                     color(R.color.panoti_muted), true);
             cell.setGravity(Gravity.CENTER);
-            cell.setBackground(shape(color(R.color.panoti_surface_2), 0, 5));
+            int fill = pathIndex >= 0 ? color(R.color.panoti_surface_2) : color(R.color.panoti_bg);
+            if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 2 && column <= 5) fill = 0x5537C9A5;
+            if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 8 && column <= 11) fill = 0x55FF5B62;
+            if (pathIndex < 0 && row >= 8 && row <= 11 && column >= 8 && column <= 11) fill = 0x55FFC857;
+            if (pathIndex < 0 && row >= 8 && row <= 11 && column >= 2 && column <= 5) fill = 0x558D83FF;
+            if (pathIndex < 0 && row == 6 && column == 6) cell.setText("P");
+            cell.setBackground(shape(fill, 0, 3));
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.width = 0;
-            params.height = dp(29);
-            params.columnSpec = GridLayout.spec(i % 13, 1f);
-            params.rowSpec = GridLayout.spec(i / 13);
-            params.setMargins(dp(2), dp(2), dp(2), dp(2));
+            params.height = dp(20);
+            params.columnSpec = GridLayout.spec(column, 1f);
+            params.rowSpec = GridLayout.spec(row, 1f);
+            params.setMargins(dp(1), dp(1), dp(1), dp(1));
             track.addView(cell, params);
         }
 
@@ -476,9 +490,20 @@ public class LudoActivity extends AppCompatActivity {
         saveState(next);
     }
 
+    private List<Integer> buildTrackPath() {
+        List<Integer> cells = new ArrayList<>();
+        for(int column=0;column<14;column++)cells.add(column);
+        for(int row=1;row<14;row++)cells.add(row*14+13);
+        for(int column=12;column>=0;column--)cells.add(13*14+column);
+        for(int row=12;row>=1;row--)cells.add(row*14);
+        return cells;
+    }
+
     private void updateTrackMarkers(List<String> players) {
         if(trackGrid==null)return;
-        for(int cell=0;cell<52;cell++){
+        for(int cell=0;cell<trackIndexByCell.length;cell++){
+            int pathIndex=trackIndexByCell[cell];
+            if(pathIndex<0)continue;
             TextView view=(TextView)trackGrid.getChildAt(cell);
             if(view==null)continue;
             StringBuilder markers=new StringBuilder();
@@ -486,13 +511,13 @@ public class LudoActivity extends AppCompatActivity {
             for(int p=0;p<players.size();p++){
                 String uid=players.get(p);
                 for(long progress:tokenPositions(uid)){
-                    if(progress>=1&&progress<=51&&(p*13+(int)progress-1)%52==cell){
+                    if(progress>=1&&progress<=51&&(p*13+(int)progress-1)%52==pathIndex){
                         markers.append(" ●");
                         markerColor=PLAYER_COLORS[p%PLAYER_COLORS.length];
                     }
                 }
             }
-            view.setText((cell+1)+(markers.length()==0?"": "\n"+markers.toString().trim()));
+            view.setText((pathIndex+1)+(markers.length()==0?"": "\n"+markers.toString().trim()));
             view.setTextColor(markerColor);
         }
     }
