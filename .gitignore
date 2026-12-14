@@ -17,3 +17,6 @@ app/google-services.json
 functions/node_modules/
 functions/lib/
 .firebase/
+
+# Local release signing configuration (never commit)
+keystore.properties
