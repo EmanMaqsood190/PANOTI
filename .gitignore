@@ -8,3 +8,8 @@ local.properties
 
 # Firebase project configuration (add locally; do not commit)
 app/google-services.json
+
+# Firebase Functions build artifacts
+functions/node_modules/
+functions/lib/
+.firebase/
