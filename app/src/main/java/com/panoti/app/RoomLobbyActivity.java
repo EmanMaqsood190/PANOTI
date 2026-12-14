@@ -1,5 +1,6 @@
 package com.panoti.app;
 
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -19,6 +20,9 @@ import androidx.core.content.ContextCompat;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.Query;
+import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.List;
 import java.util.Map;
@@ -34,6 +38,8 @@ public class RoomLobbyActivity extends AppCompatActivity {
     private TextView roomNote;
     private TextView startButton;
     private TextView leaveButton;
+    private TextView reportsButton;
+    private boolean isHost;
     private ListenerRegistration registration;
     private boolean gameOpened;
 
@@ -165,6 +171,14 @@ public class RoomLobbyActivity extends AppCompatActivity {
             chat.putExtra(RoomChatActivity.EXTRA_ROOM_ID, roomId);
             startActivity(chat);
         });
+        reportsButton = text("REVIEW PLAYER REPORTS", 11, color(R.color.panoti_cyan), true);
+        reportsButton.setGravity(Gravity.CENTER);
+        reportsButton.setBackground(rounded(surface, color(R.color.panoti_cyan), 14));
+        LinearLayout.LayoutParams reportsParams = new LinearLayout.LayoutParams(-1, dp(46));
+        reportsParams.topMargin = dp(8);
+        content.addView(reportsButton, reportsParams);
+        reportsButton.setVisibility(android.view.View.GONE);
+        reportsButton.setOnClickListener(v -> reviewReports());
 
         startButton = text("START GAME  ↗", 13, bg, true);
         startButton.setGravity(Gravity.CENTER);
@@ -225,7 +239,47 @@ public class RoomLobbyActivity extends AppCompatActivity {
         setContentView(root);
     }
 
+    private void reviewReports() {
+        if (!isHost) return;
+        FirebaseFirestore.getInstance().collection("rooms").document(roomId).collection("reports")
+                .orderBy("createdAt", Query.Direction.DESCENDING).limit(25).get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        new AlertDialog.Builder(this).setTitle("PLAYER REPORTS")
+                                .setMessage("No reports have been submitted for this room.")
+                                .setPositiveButton("CLOSE", null).show();
+                        return;
+                    }
+                    String[] labels = new String[snapshot.size()];
+                    List<com.google.firebase.firestore.DocumentSnapshot> reports = snapshot.getDocuments();
+                    for (int i = 0; i < reports.size(); i++) {
+                        com.google.firebase.firestore.DocumentSnapshot report = reports.get(i);
+                        String reason = report.getString("reason");
+                        String statusValue = report.getString("status");
+                        labels[i] = (statusValue == null ? "OPEN" : statusValue) + "  /  "
+                                + (reason == null ? "Player report" : reason);
+                    }
+                    new AlertDialog.Builder(this).setTitle("PLAYER REPORTS  /  TAP TO REVIEW")
+                            .setItems(labels, (dialog, which) -> {
+                                com.google.firebase.firestore.DocumentSnapshot report = reports.get(which);
+                                if ("REVIEWED".equals(report.getString("status"))) {
+                                    Toast.makeText(this, "This report is already reviewed.", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                report.getReference().update("status", "REVIEWED",
+                                        "reviewedAt", FieldValue.serverTimestamp())
+                                        .addOnSuccessListener(done -> Toast.makeText(this, "Report marked reviewed.", Toast.LENGTH_SHORT).show())
+                                        .addOnFailureListener(error -> Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show());
+                            }).setNegativeButton("CLOSE", null).show();
+                })
+                .addOnFailureListener(error -> Toast.makeText(this,
+                        "Could not load reports: " + error.getLocalizedMessage(), Toast.LENGTH_LONG).show());
+    }
+
     private void updateRoom(Map<String, Object> room, List<Map<String, Object>> members) {
+        String currentUid = FirebaseAuth.getInstance().getCurrentUser() == null ? "" : FirebaseAuth.getInstance().getCurrentUser().getUid();
+        isHost = currentUid.equals(String.valueOf(room.get("hostUid")));
+        if (reportsButton != null) reportsButton.setVisibility(isHost ? android.view.View.VISIBLE : android.view.View.GONE);
         Object game = room.get("gameType");
         if (game != null) {
             gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
