@@ -55,7 +55,7 @@ public class AuthActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
 
         if (auth.getCurrentUser() != null) {
-            openHome();
+            ensureProfileThenOpenHome();
             return;
         }
         buildScreen();
@@ -268,10 +268,48 @@ BACK, PANOTI.");
                 .addOnCompleteListener(this, task -> {
                     setLoading(false);
                     if (task.isSuccessful()) {
-                        openHome();
+                        ensureProfileThenOpenHome();
                     } else {
                         showError(task.getException(), "Sign-in failed.");
                     }
+                });
+    }
+
+    private void ensureProfileThenOpenHome() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            setLoading(false);
+            return;
+        }
+
+        db.collection("users").document(user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        openHome();
+                        return;
+                    }
+
+                    String email = user.getEmail() == null ? "" : user.getEmail();
+                    String fallbackName = email.contains("@")
+                            ? email.substring(0, email.indexOf('@')) : "Player";
+                    Map<String, Object> profile = new HashMap<>();
+                    profile.put("uid", user.getUid());
+                    profile.put("displayName", fallbackName);
+                    profile.put("email", email);
+                    profile.put("username", fallbackName.toLowerCase(Locale.ROOT));
+                    profile.put("photoUrl", "");
+                    profile.put("createdAt", FieldValue.serverTimestamp());
+
+                    db.collection("users").document(user.getUid()).set(profile)
+                            .addOnSuccessListener(unused -> openHome())
+                            .addOnFailureListener(error -> {
+                                setLoading(false);
+                                showError(error, "Could not create your player profile.");
+                            });
+                })
+                .addOnFailureListener(error -> {
+                    setLoading(false);
+                    showError(error, "Could not load your player profile.");
                 });
     }
 
