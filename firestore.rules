@@ -62,6 +62,19 @@ service cloud.firestore {
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
       }
 
+      match /messages/{messageId} {
+        allow read: if signedIn()
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+        allow create: if signedIn()
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.keys().hasOnly(['senderUid', 'displayName', 'text', 'createdAt']);
+        allow update, delete: if false;
+      }
+
       match /private/{playerUid} {
         // The room host is the round moderator on the Spark (no-billing) plan.
         // Each player can read only their own secret role.
