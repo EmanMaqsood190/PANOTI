@@ -429,6 +429,53 @@ public class MainActivity extends AppCompatActivity {
                     .addOnFailureListener(error -> name.setText("PANOTI PLAYER"));
         }
 
+        TextView editProfile = text("EDIT DISPLAY NAME", 11, color(R.color.panoti_text), true);
+        editProfile.setGravity(Gravity.CENTER);
+        editProfile.setBackground(shape(color(R.color.panoti_surface_2), 0, 13));
+        LinearLayout.LayoutParams editProfileParams = new LinearLayout.LayoutParams(-1, dp(46));
+        editProfileParams.topMargin = dp(14);
+        content.addView(editProfile, editProfileParams);
+        editProfile.setOnClickListener(v -> {
+            if (user == null) return;
+            android.widget.EditText input = new android.widget.EditText(this);
+            input.setSingleLine(true);
+            input.setTextColor(color(R.color.panoti_text));
+            input.setHintTextColor(color(R.color.panoti_muted));
+            input.setHint("Your display name");
+            input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            FirebaseFirestore.getInstance().collection("users").document(user.getUid()).get()
+                    .addOnSuccessListener(snapshot -> {
+                        String currentName = snapshot.getString("displayName");
+                        input.setText(currentName == null ? "" : currentName);
+                        new android.app.AlertDialog.Builder(this)
+                                .setTitle("EDIT PLAYER NAME")
+                                .setView(input)
+                                .setNegativeButton("CANCEL", null)
+                                .setPositiveButton("SAVE", (dialog, which) -> {
+                                    String updatedName = input.getText().toString().trim();
+                                    if (updatedName.length() < 2 || updatedName.length() > 24) {
+                                        Toast.makeText(this, "Use 2 to 24 characters.", Toast.LENGTH_LONG).show();
+                                        return;
+                                    }
+                                    com.google.firebase.firestore.WriteBatch batch =
+                                            FirebaseFirestore.getInstance().batch();
+                                    batch.update(FirebaseFirestore.getInstance().collection("users").document(user.getUid()),
+                                            "displayName", updatedName);
+                                    batch.update(FirebaseFirestore.getInstance().collection("publicProfiles").document(user.getUid()),
+                                            "displayName", updatedName);
+                                    batch.commit().addOnSuccessListener(unused -> {
+                                        name.setText(updatedName.toUpperCase());
+                                        Toast.makeText(this, "Player name updated.", Toast.LENGTH_SHORT).show();
+                                    }).addOnFailureListener(error -> Toast.makeText(this,
+                                            "Could not update your name: " + error.getLocalizedMessage(),
+                                            Toast.LENGTH_LONG).show());
+                                }).show();
+                    }).addOnFailureListener(error -> Toast.makeText(this,
+                            "Could not load your profile: " + error.getLocalizedMessage(),
+                            Toast.LENGTH_LONG).show());
+        });
+
         TextView privacy = text("PRIVACY, SAFETY & BETA TERMS  ↗", 11,
                 color(R.color.panoti_lime), true);
         privacy.setGravity(Gravity.CENTER);
