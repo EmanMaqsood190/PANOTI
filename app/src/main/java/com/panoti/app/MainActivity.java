@@ -11,6 +11,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
@@ -32,6 +33,27 @@ public class MainActivity extends AppCompatActivity {
         getWindow().setStatusBarColor(color(R.color.panoti_bg));
         getWindow().setNavigationBarColor(color(R.color.panoti_bg));
         showHome();
+        if (state == null) showOnboardingIfNeeded();
+    }
+
+    private void showOnboardingIfNeeded() {
+        android.content.SharedPreferences prefs = getSharedPreferences("panoti_onboarding", MODE_PRIVATE);
+        if (prefs.getBoolean("completed", false)) return;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("WELCOME TO PANOTI.")
+                .setMessage("Create a room and share its six-character code with your crew. Choose a game, respect the play zone, and use chat moderation if needed. Offline Radio connects nearby devices; keep it open while broadcasting. PANOTI is a beta, so play safely and report anything broken.")
+                .setPositiveButton("LET'S PLAY", (d, which) ->
+                        prefs.edit().putBoolean("completed", true).apply())
+                .setNeutralButton("PRIVACY & SAFETY", (d, which) -> {
+                    prefs.edit().putBoolean("completed", true).apply();
+                    startActivity(new Intent(this, LegalActivity.class));
+                })
+                .setNegativeButton("LATER", (d, which) ->
+                        prefs.edit().putBoolean("completed", true).apply())
+                .create();
+        dialog.setOnDismissListener(d ->
+                prefs.edit().putBoolean("completed", true).apply());
+        dialog.show();
     }
 
     private GradientDrawable shape(int fill, int stroke, int radius) {
