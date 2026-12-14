@@ -11,7 +11,7 @@ service cloud.firestore {
     }
 
     // Room documents contain lobby metadata only. Keep game secrets in
-    // the private subcollection with owner-only access below.
+    // the private subcollection with owner and moderator access below.
     match /rooms/{roomId} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -59,6 +59,7 @@ service cloud.firestore {
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
         allow create, update: if signedIn()
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['game', 'round', 'role', 'secretWord', 'assignedAt'])
           && request.resource.data.game == 'IMPOSTER'
           && request.resource.data.role in ['IMPOSTER', 'CREW'];
         allow delete: if false;
@@ -70,8 +71,10 @@ service cloud.firestore {
           && request.auth.uid == voterUid
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(voterUid))
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'VOTING'
+          && request.resource.data.keys().hasOnly(['voterUid', 'targetUid', 'createdAt'])
           && request.resource.data.voterUid == request.auth.uid
           && request.resource.data.targetUid is string
+          && request.resource.data.targetUid != request.auth.uid
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.resource.data.targetUid));
         allow read: if signedIn()
           && (request.auth.uid == voterUid
