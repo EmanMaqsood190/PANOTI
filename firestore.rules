@@ -76,6 +76,7 @@ service cloud.firestore {
           && request.resource.data.voterUid == request.auth.uid
           && request.resource.data.targetUid is string
           && request.resource.data.targetUid != request.auth.uid
+          && request.resource.data.targetUid != get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.resource.data.targetUid));
         allow read: if signedIn()
           && (request.auth.uid == voterUid
