@@ -55,7 +55,7 @@ The Android project is now wired to the Firebase SDK:
 - Imposter rooms require one host moderator plus at least three participating players (four people total).
 - Imposter uses a host-moderator model so the game can run without Cloud Functions or a billing account. The host is a moderator, not a player; at least three other players are required. Players can read only their own private role. The moderator can assign and inspect roles and resolve votes.
 - Barf Pani has a live player list, per-player QR tags and host QR scanning to freeze a tagged player. Balanced A/B teams are assigned at round start and individual/team survival scores are calculated at round end. It requires one host moderator plus at least two participating players.
-- Hide & Seek uses a host-calibrated GPS zone centre and local device-side distance checks. Hiders' precise GPS coordinates are not uploaded. The seeker can scan hider QR tags.
+- Hide & Seek uses a host-calibrated GPS zone centre and local device-side distance checks. Hiders' precise GPS coordinates are not uploaded. The seeker can scan hider QR tags. Any room member can close the round after the shared ten-minute Firestore timestamp deadline, even if the host disconnects.
 - Mafia uses host-assigned private roles (Mafia, Doctor, Detective, Villager), night choices and town voting. It requires a host moderator plus at least five players.
 - Room chat, username-based friend requests and the XP leaderboard use Firestore collections protected by the current rules.
 - Players submit one vote each through Firestore; the moderator can read the vote collection to tally results. This is a trusted-host design, not a tamper-proof competitive system.
