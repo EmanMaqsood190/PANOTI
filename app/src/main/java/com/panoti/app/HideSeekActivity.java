@@ -46,6 +46,7 @@ public class HideSeekActivity extends AppCompatActivity {
     private float radius=120f;
     private double pointALat,pointALon;
     private boolean pointASet=false;
+    private boolean endingRound=false;
     private boolean lastWasOutside=false;
     private long activeEndMillis=-1L;
     private CountDownTimer roundTimer;
@@ -253,7 +254,7 @@ public class HideSeekActivity extends AppCompatActivity {
         if(activeEndMillis==endMillis&&roundTimer!=null)return;
         activeEndMillis=endMillis;
         if(roundTimer!=null)roundTimer.cancel();
-        long remaining=Math.max(0L,endMillis-System.currentTimeMillis());
+        long remaining=Math.max(0L,endMillis-System.currentTimeMillis())+2000L;
         roundTimer=new CountDownTimer(remaining,1000L){
             @Override public void onTick(long millis){
                 long seconds=millis/1000L;
@@ -262,17 +263,30 @@ public class HideSeekActivity extends AppCompatActivity {
             }
             @Override public void onFinish(){
                 if(timerStatus!=null)timerStatus.setText("00:00  /  TIME");
-                if(uid.equals(hostUid))endRound();
+                endRound();
             }
         }.start();
     }
     private void endRound(){
-        if(!uid.equals(hostUid)||!"IN_PROGRESS".equals(phase))return;
+        if(uid==null||!"IN_PROGRESS".equals(phase)||endingRound)return;
+        endingRound=true;
         if(roundTimer!=null){roundTimer.cancel();roundTimer=null;}
-        db.collection("rooms").document(roomId).update("gameState.phase","FINISHED",
-                "gameState.finishedAt",FieldValue.serverTimestamp())
-                .addOnSuccessListener(v->toast("Round finished. The hiders' locations stayed private."))
-                .addOnFailureListener(e->toast(e.getLocalizedMessage()));
+        com.google.firebase.firestore.DocumentReference roomRef=db.collection("rooms").document(roomId);
+        db.runTransaction(transaction->{
+            DocumentSnapshot snapshot=transaction.get(roomRef);
+            Map<String,Object> state=(Map<String,Object>)snapshot.get("gameState");
+            if(state==null||!"HIDE_SEEK".equals(state.get("type"))
+                    ||!"IN_PROGRESS".equals(state.get("phase")))return false;
+            transaction.update(roomRef,"gameState.phase","FINISHED",
+                    "gameState.finishedAt",FieldValue.serverTimestamp());
+            return true;
+        }).addOnSuccessListener(ended->{
+            endingRound=false;
+            if(ended)toast("Round finished. The hiders' locations stayed private.");
+        }).addOnFailureListener(error->{
+            endingRound=false;
+            toast("Could not finish the round yet: "+error.getLocalizedMessage());
+        });
     }
     private void scanHiderTag(){
         GmsBarcodeScannerOptions options=new GmsBarcodeScannerOptions.Builder()
