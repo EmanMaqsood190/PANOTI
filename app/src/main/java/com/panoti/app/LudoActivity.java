@@ -47,6 +47,9 @@ public class LudoActivity extends AppCompatActivity {
     private LinearLayout playersPanel;
     private GridLayout trackGrid;
     private int[] trackIndexByCell = new int[0];
+    private int[] homeLanePlayerByCell = new int[0];
+    private int[] homeLaneStepByCell = new int[0];
+    private boolean actionInFlight;
     private TextView statusText;
     private TextView diceText;
     private TextView turnText;
@@ -171,6 +174,22 @@ public class LudoActivity extends AppCompatActivity {
         Arrays.fill(trackIndexByCell, -1);
         List<Integer> pathCells = buildTrackPath();
         for (int i = 0; i < pathCells.size(); i++) trackIndexByCell[pathCells.get(i)] = i;
+        homeLanePlayerByCell = new int[196];
+        homeLaneStepByCell = new int[196];
+        Arrays.fill(homeLanePlayerByCell, -1);
+        Arrays.fill(homeLaneStepByCell, -1);
+        int[][] lanes = {
+                {6 * 14 + 1, 6 * 14 + 2, 6 * 14 + 3, 6 * 14 + 4, 6 * 14 + 5},
+                {1 * 14 + 7, 2 * 14 + 7, 3 * 14 + 7, 4 * 14 + 7, 5 * 14 + 7},
+                {7 * 14 + 12, 7 * 14 + 11, 7 * 14 + 10, 7 * 14 + 9, 7 * 14 + 8},
+                {12 * 14 + 6, 11 * 14 + 6, 10 * 14 + 6, 9 * 14 + 6, 8 * 14 + 6}
+        };
+        for (int p = 0; p < lanes.length; p++) {
+            for (int step = 0; step < lanes[p].length; step++) {
+                homeLanePlayerByCell[lanes[p][step]] = p;
+                homeLaneStepByCell[lanes[p][step]] = step + 1;
+            }
+        }
         LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(-1, -2);
         trackParams.topMargin = dp(12);
         boardCard.addView(track, trackParams);
@@ -178,15 +197,22 @@ public class LudoActivity extends AppCompatActivity {
             int row = cellIndex / 14;
             int column = cellIndex % 14;
             int pathIndex = trackIndexByCell[cellIndex];
-            TextView cell = label(pathIndex < 0 ? "" : String.valueOf(pathIndex + 1), 7,
+            int lanePlayer = homeLanePlayerByCell[cellIndex];
+            int laneStep = homeLaneStepByCell[cellIndex];
+            TextView cell = label(pathIndex >= 0 ? String.valueOf(pathIndex + 1)
+                    : lanePlayer >= 0 ? String.valueOf(laneStep + 51)
+                    : "", 7,
                     color(R.color.panoti_muted), true);
             cell.setGravity(Gravity.CENTER);
-            int fill = pathIndex >= 0 ? color(R.color.panoti_surface_2) : color(R.color.panoti_bg);
+            int fill = pathIndex >= 0 ? color(R.color.panoti_surface_2)
+                    : lanePlayer >= 0 ? PLAYER_COLORS[lanePlayer] & 0x55FFFFFF
+                    : color(R.color.panoti_bg);
             if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 2 && column <= 5) fill = 0x55FF5B62;
             if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 8 && column <= 11) fill = 0x5537C9A5;
             if (pathIndex < 0 && row >= 8 && row <= 11 && column >= 8 && column <= 11) fill = 0x55FFC857;
             if (pathIndex < 0 && row >= 8 && row <= 11 && column >= 2 && column <= 5) fill = 0x558D83FF;
-            if (pathIndex < 0 && row == 6 && column == 6) cell.setText("P");
+            if (pathIndex < 0 && row == 6 && column == 6) cell.setText("HOME");
+            if (pathIndex < 0 && lanePlayer >= 0) cell.setTextColor(PLAYER_COLORS[lanePlayer]);
             cell.setBackground(shape(fill, 0, 3));
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.width = 0;
@@ -355,7 +381,7 @@ public class LudoActivity extends AppCompatActivity {
             statusText.setText(lastMove);
             turnText.setText("TURN: " + turnName.toUpperCase());
             diceText.setText(dice == 0 ? "—" : String.valueOf(dice));
-            boolean hostCanRoll = host && turnUid != null && dice == 0;
+            boolean hostCanRoll = host && turnUid != null && dice == 0 && !actionInFlight;
             rollButton.setEnabled(hostCanRoll);
             rollButton.setText(host ? (dice == 0 ? "ROLL DICE" : "SELECT A TOKEN BELOW") : "HOST CONTROLS THE DICE");
             rematchButton.setVisibility(android.view.View.GONE);
@@ -403,7 +429,7 @@ public class LudoActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(42), 1);
                 pp.setMargins(dp(2), 0, dp(2), 0);
                 tokenRow.addView(pawn, pp);
-                boolean selectable = host && i == index && dice > 0
+                boolean selectable = host && !actionInFlight && i == index && dice > 0
                         && (progress == 0 ? dice == 6 : progress < 57 && progress + dice <= 57);
                 pawn.setEnabled(selectable && !"FINISHED".equals(phase()));
                 pawn.setAlpha(pawn.isEnabled() ? 1f : 0.48f);
@@ -413,7 +439,7 @@ public class LudoActivity extends AppCompatActivity {
     }
 
     private void rollDice() {
-        if (!host || !"PLAYING".equals(phase()) || diceValue() != 0) return;
+        if (!host || actionInFlight || !"PLAYING".equals(phase()) || diceValue() != 0) return;
         List<String> players = players();
         if (players.isEmpty()) return;
         String uid = players.get(Math.max(0, Math.min(turnIndex(), players.size() - 1)));
@@ -439,11 +465,12 @@ public class LudoActivity extends AppCompatActivity {
     }
 
     private void moveToken(String uid, int tokenIndex) {
-        if (!host || diceValue() == 0 || !"PLAYING".equals(phase())) return;
+        if (!host || actionInFlight || diceValue() == 0 || !"PLAYING".equals(phase())) return;
         List<String> players = players();
         if (players.isEmpty() || !players.get(turnIndex()).equals(uid)) return;
         int roll = diceValue();
         ArrayList<Long> moving = tokenPositions(uid);
+        if (tokenIndex < 0 || tokenIndex >= moving.size()) return;
         long old = moving.get(tokenIndex);
         if (old == 0 && roll != 6) return;
         if (old > 0 && (old == 57 || old + roll > 57)) return;
@@ -553,6 +580,28 @@ public class LudoActivity extends AppCompatActivity {
             view.setText((pathIndex+1)+(markers.length()==0?"": "\n"+markers.toString().trim()));
             view.setTextColor(markerColor);
         }
+        for(int cell=0;cell<homeLanePlayerByCell.length;cell++){
+            int lanePlayer=homeLanePlayerByCell[cell];
+            if(lanePlayer<0||lanePlayer>=players.size())continue;
+            TextView view=(TextView)trackGrid.getChildAt(cell);
+            if(view==null)continue;
+            int laneStep=homeLaneStepByCell[cell];
+            StringBuilder markers=new StringBuilder();
+            for(long progress:tokenPositions(players.get(lanePlayer))){
+                if(progress==51L+laneStep)markers.append("●");
+            }
+            view.setText(String.valueOf(laneStep+51)+(markers.length()==0?"":"\n"+markers));
+            view.setTextColor(PLAYER_COLORS[lanePlayer]);
+        }
+        int[] baseCells={3*14+3,3*14+10,10*14+10,10*14+3};
+        for(int p=0;p<Math.min(players.size(),4);p++){
+            TextView base=(TextView)trackGrid.getChildAt(baseCells[p]);
+            if(base==null)continue;
+            int baseCount=0;
+            for(long progress:tokenPositions(players.get(p)))if(progress==0)baseCount++;
+            base.setText("BASE\n"+baseCount);
+            base.setTextColor(PLAYER_COLORS[p]);
+        }
     }
 
     private boolean isSafeCell(int cell) {
@@ -561,8 +610,15 @@ public class LudoActivity extends AppCompatActivity {
     }
 
     private void saveState(Map<String, Object> next) {
+        actionInFlight = true;
+        renderGame();
         roomRef.update("gameState", next)
-                .addOnFailureListener(error -> toast("Move was not saved: " + error.getLocalizedMessage()));
+                .addOnSuccessListener(unused -> actionInFlight = false)
+                .addOnFailureListener(error -> {
+                    actionInFlight = false;
+                    renderGame();
+                    toast("Move was not saved: " + error.getLocalizedMessage());
+                });
     }
 
     private void startRematch() {
