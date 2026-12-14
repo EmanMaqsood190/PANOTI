@@ -613,7 +613,7 @@ public class LudoActivity extends AppCompatActivity {
         actionInFlight = true;
         renderGame();
         roomRef.update("gameState", next)
-                .addOnSuccessListener(unused -> actionInFlight = false)
+                .addOnSuccessListener(unused -> { actionInFlight = false; renderGame(); })
                 .addOnFailureListener(error -> {
                     actionInFlight = false;
                     renderGame();
