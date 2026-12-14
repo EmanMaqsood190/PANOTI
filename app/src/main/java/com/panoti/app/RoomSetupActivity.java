@@ -96,7 +96,7 @@ public class RoomSetupActivity extends AppCompatActivity {
 
             gamePicker = new Spinner(this);
             // Keep this list in sync with the playable game cards on the home screen.
-            String[] games = {"Imposter", "Hide & Seek", "Barf Pani", "Mafia"};
+            String[] games = {"Imposter", "Hide & Seek", "Barf Pani", "Mafia", "Ludo"};
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                     android.R.layout.simple_spinner_dropdown_item, games);
             gamePicker.setAdapter(adapter);
@@ -127,6 +127,9 @@ public class RoomSetupActivity extends AppCompatActivity {
                         break;
                     case "Mafia":
                         gameNote.setText("MAFIA  /  HOST MODERATED\nThe host manages night and day phases. Invite at least five other players.");
+                        break;
+                    case "Ludo":
+                        gameNote.setText("LUDO  /  HOST MODERATED\nTwo to four players race four tokens around the board. The host rolls and moves tokens for the room.");
                         break;
                     case "Barf Pani":
                     default:
