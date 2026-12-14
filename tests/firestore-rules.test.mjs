@@ -580,3 +580,13 @@ test("only the active Hide and Seek seeker can record a tag audit event", async 
     createdAt: serverTimestamp()
   }));
 });
+
+test("players can edit only their own public display name", async () => {
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertSucceeds(updateDoc(doc(playerDb, "publicProfiles/player"), {
+    displayName: "Updated Player"
+  }));
+  await assertFails(updateDoc(doc(playerDb, "publicProfiles/muted"), {
+    displayName: "Impersonated Player"
+  }));
+});
