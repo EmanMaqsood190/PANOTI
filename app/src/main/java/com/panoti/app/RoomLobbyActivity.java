@@ -233,6 +233,12 @@ public class RoomLobbyActivity extends AppCompatActivity {
             } else if ("Barf Pani".equalsIgnoreCase(gameType)) {
                 gameIntent = new Intent(this, BarfPaniActivity.class);
                 gameIntent.putExtra(BarfPaniActivity.EXTRA_ROOM_ID, roomId);
+            } else if ("Hide & Seek".equalsIgnoreCase(gameType)) {
+                gameIntent = new Intent(this, HideSeekActivity.class);
+                gameIntent.putExtra(HideSeekActivity.EXTRA_ROOM_ID, roomId);
+            } else if ("Mafia".equalsIgnoreCase(gameType)) {
+                gameIntent = new Intent(this, MafiaActivity.class);
+                gameIntent.putExtra(MafiaActivity.EXTRA_ROOM_ID, roomId);
             }
             if (gameIntent != null) {
                 gameOpened = true;
