@@ -8,7 +8,7 @@ Last updated: 14 December 2026
 - Native Android app using Java and programmatic Android views.
 - Dark Neon Arcade visual identity: midnight charcoal, electric lime, restrained purple/cyan accents, condensed display typography and solid-color surfaces.
 - Home game hub, Play / Friends / Scores / Profile navigation, dedicated Offline Radio entry point, a first-run welcome guide, and an in-app beta privacy/safety information screen.
-- Firebase email/password authentication, player profile creation, sign-out and password-reset email flow.
+- Firebase email/password authentication, player profile creation, editable display name, sign-out and password-reset email flow.
 - Room creation, six-character invite codes, joining, live lobby membership, host start and leave/close flow.
 - Room-only live chat with a 500-character message limit.
 - Host-only pre-game lobby mute and kick controls, in-game chat mute/removal controls, message reporting, host report review and a host-only moderation audit history for mute, unmute, kick and report-review actions. Muted members cannot send room chat messages. Firestore rules enforce a two-second per-member cooldown and bind each rate-limit update to exactly one message ID.
