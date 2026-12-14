@@ -34,7 +34,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Remaining work
 
-- Server-enforced chat anti-spam/rate limits and more extensive moderation audit history. Message reports, host review, in-game mute and removal controls are implemented; chat cooldown is currently client-side.
+- More extensive moderation audit history and adversarial testing of rate limits. Message reports, host review, in-game mute/removal controls and a Firestore-enforced two-second per-member chat cooldown are implemented.
 - More robust Mafia role-action validation and adversarial multi-client race testing.
 - Barf Pani team assignment and team-based scoring; current scoring is individual survival points stored in the room game state.
 - Hide & Seek server-authoritative timer handling and real-device GPS accuracy testing; current zone checks and out-of-zone warnings run locally.
