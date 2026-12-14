@@ -11,6 +11,7 @@ Last updated: 14 December 2026
 - Firebase email/password authentication, player profile creation and sign-out.
 - Room creation, six-character invite codes, joining, live lobby membership, host start and leave/close flow.
 - Room-only live chat with a 500-character message limit.
+- Host-only pre-game lobby mute and kick controls; muted members cannot send room chat messages.
 
 ### Social features
 - Search public player cards by PANOTI username.
@@ -33,7 +34,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Remaining work
 
-- Full moderation: host kick, mute, report and anti-spam controls.
+- Full moderation: report flow, in-game mute controls, anti-spam/rate limits and an in-game host moderation panel. Pre-game host kick/mute is implemented.
 - A richer Mafia endgame / win-condition flow and more robust role action validation.
 - Barf Pani round timer, automatic unfreeze / team scoring and game-end logic.
 - Hide & Seek two-point campus calibration, configurable zone size, out-of-zone warnings and round timer. Current milestone uses one calibrated centre with a 120 m radius.
