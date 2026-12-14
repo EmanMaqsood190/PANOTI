@@ -7,7 +7,7 @@ PANOTI is a campus multiplayer party-game companion. This repository began as a 
 - Dark Neon Arcade design foundation and Home / Game Hub
 - Firebase Authentication email/password sign-up and sign-in screen (Spark no-billing plan)
 - Firestore player profile creation at `users/{uid}`
-- Signed-in Home screen with profile initial and sign-out action
+- Signed-in Home screen, working Play/Friends/Scores/Profile navigation, profile details and sign-out action
 - Owner-only player profiles and authenticated Firestore room/lobby rules
 - Transactional room creation with six-character join codes
 - Room-code joining and live Firestore player lobby
@@ -21,14 +21,14 @@ PANOTI is a campus multiplayer party-game companion. This repository began as a 
 2. Allow Gradle sync to complete (Android Studio may download Gradle and Android SDK components).
 3. Select an emulator or Android device and press Run.
 
-Requirements: Android Studio with JDK 17, Android SDK 35, and internet access for the first Gradle sync.
+Requirements: Android Studio with JDK 17, Android SDK 35, minimum Android 7.0 (API 24), and internet access for the first Gradle sync.
 
 ## Firebase setup
 
 Follow [`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md) to create and connect your own Firebase project. The repository intentionally does not contain `google-services.json` or any account credentials.
 
 ## Important implementation status
-Firebase Authentication and the first Firestore profile workflow are implemented in source. Firebase Cloud Functions are not required or included in the current app. They require your own local `app/google-services.json`, Email/Password sign-in enabled in Firebase Console, published rules from `firestore.rules`, and a successful Android Studio Gradle sync. Room creation, room-code joining, and live lobby membership are implemented in source. Hide & Seek, Mafia, friend requests, chat, location/geofencing, QR tagging, and Nearby Connections are still planned. Imposter and the first Barf Pani freeze/unfreeze flow are implemented in source. The host is a trusted moderator, not a player, to keep this game on Firebase Spark without paid Cloud Functions. The project has not yet been verified with a successful Android build or device test.
+Firebase Authentication and the first Firestore profile workflow are implemented in source. The app deliberately does not use Firebase Cloud Functions or other paid backend services. Runtime Firebase access requires your own local `app/google-services.json`, Email/Password sign-in enabled in Firebase Console, published rules from `firestore.rules`, and a successful Android Studio Gradle sync. Room creation, room-code joining, and live lobby membership are implemented in source. Hide & Seek, Mafia, friend requests, chat, location/geofencing, QR tagging, and Nearby Connections are still planned. Imposter and the first Barf Pani freeze/unfreeze flow are implemented in source. The host is a trusted moderator, not a player, to keep this game on Firebase Spark without paid Cloud Functions. The project has not yet been verified with a successful Android build or device test.
 
 ## Design direction
 Midnight charcoal surfaces, electric-lime primary actions, purple/cyan game accents, expressive condensed headings, generous spacing, and accessible body text.
