@@ -109,6 +109,39 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      match /reports/{reportId} {
+        // Members can report a message once. Only the host can review reports.
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly([
+            'reporterUid', 'reportedUid', 'messageId', 'reason', 'status', 'createdAt'
+          ])
+          && request.resource.data.reporterUid == request.auth.uid
+          && request.resource.data.reportedUid is string
+          && request.resource.data.reportedUid != request.auth.uid
+          && request.resource.data.messageId is string
+          && reportId == request.auth.uid + '_' + request.resource.data.messageId
+          && request.resource.data.reason in [
+            'Harassment or bullying',
+            'Hate or abusive language',
+            'Spam or flooding',
+            'Inappropriate content',
+            'Threatening behaviour'
+          ]
+          && request.resource.data.status == 'OPEN'
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.resource.data.reportedUid))
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/messages/$(request.resource.data.messageId))
+          && get(/databases/$(database)/documents/rooms/$(roomId)/messages/$(request.resource.data.messageId)).data.senderUid
+            == request.resource.data.reportedUid;
+        allow read: if signedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid;
+        allow update: if signedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])
+          && request.resource.data.status == 'REVIEWED';
+        allow delete: if false;
+      }
+
       match /private/{playerUid} {
         // The room host is the round moderator on the Spark (no-billing) plan.
         // Each player can read only their own secret role.
