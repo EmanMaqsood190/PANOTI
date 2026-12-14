@@ -3,6 +3,23 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
+def signingProperties = new Properties()
+def signingPropertiesFile = rootProject.file('keystore.properties')
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+}
+def signingValue = { String key, String envName ->
+    def envValue = System.getenv(envName)
+    return envValue != null && !envValue.trim().isEmpty()
+            ? envValue : signingProperties.getProperty(key)
+}
+def releaseStorePath = signingValue('storeFile', 'PANOTI_KEYSTORE_PATH')
+def releaseStorePassword = signingValue('storePassword', 'PANOTI_KEYSTORE_PASSWORD')
+def releaseKeyAlias = signingValue('keyAlias', 'PANOTI_KEY_ALIAS')
+def releaseKeyPassword = signingValue('keyPassword', 'PANOTI_KEY_PASSWORD')
+def hasReleaseSigning = [releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+        .every { it != null && !it.toString().trim().isEmpty() }
+
 android {
     namespace 'com.panoti.app'
     compileSdk 35
@@ -11,20 +28,17 @@ android {
         applicationId 'com.panoti.app'
         minSdk 24
         targetSdk 35
-        versionCode 3
-        versionName '0.3.0'
+        versionCode 4
+        versionName '0.4.0'
     }
 
-    // Release credentials are read only from the local build environment.
-    // Never commit a keystore or passwords to this repository.
     signingConfigs {
         release {
-            def keystorePath = System.getenv('PANOTI_KEYSTORE_PATH')
-            if (keystorePath != null && !keystorePath.trim().isEmpty()) {
-                storeFile file(keystorePath)
-                storePassword System.getenv('PANOTI_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('PANOTI_KEY_ALIAS')
-                keyPassword System.getenv('PANOTI_KEY_PASSWORD')
+            if (hasReleaseSigning) {
+                storeFile file(releaseStorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
             }
         }
     }
@@ -32,7 +46,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            if (System.getenv('PANOTI_KEYSTORE_PATH') != null) {
+            if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
             }
         }
