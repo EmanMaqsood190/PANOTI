@@ -119,8 +119,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
         TextView copy = text("TAP TO COPY", 10, white, true);
         LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(-1, -2);
         copyParams.topMargin = dp(9);
-        copy.addView(copy, copyParams);
-        codeCard.addView(copy);
+        codeCard.addView(copy, copyParams);
         codeCard.setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             clipboard.setPrimaryClip(ClipData.newPlainText("PANOTI room code", joinCode));
