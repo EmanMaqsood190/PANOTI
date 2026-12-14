@@ -43,6 +43,7 @@ public class LudoActivity extends AppCompatActivity {
     private Map<String, Object> game = new HashMap<>();
     private LinearLayout root;
     private LinearLayout playersPanel;
+    private GridLayout trackGrid;
     private TextView statusText;
     private TextView diceText;
     private TextView turnText;
@@ -160,6 +161,7 @@ public class LudoActivity extends AppCompatActivity {
         bhp.topMargin = dp(4);
         boardCard.addView(boardHint, bhp);
         GridLayout track = new GridLayout(this);
+        trackGrid = track;
         track.setColumnCount(13);
         track.setRowCount(4);
         LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(-1, -2);
@@ -342,6 +344,7 @@ public class LudoActivity extends AppCompatActivity {
             rollButton.setText(host ? (dice == 0 ? "ROLL DICE" : "SELECT A TOKEN BELOW") : "HOST CONTROLS THE DICE");
             rematchButton.setVisibility(android.view.View.GONE);
         }
+        updateTrackMarkers(players);
         playersPanel.removeAllViews();
         for (int i = 0; i < players.size(); i++) {
             String uid = players.get(i);
@@ -433,7 +436,7 @@ public class LudoActivity extends AppCompatActivity {
         Map<String, Object> allPositions = new HashMap<>(positions());
         allPositions.put(uid, moving);
         boolean captured = false;
-        if (updated < 57) {
+        if (updated <= 51) {
             int playerIndex = players.indexOf(uid);
             int cell = (playerIndex * 13 + (int) updated - 1) % 52;
             if (!isSafeCell(cell)) {
@@ -471,6 +474,27 @@ public class LudoActivity extends AppCompatActivity {
             next.put("lastMove", "Token moved. Next player's turn.");
         }
         saveState(next);
+    }
+
+    private void updateTrackMarkers(List<String> players) {
+        if(trackGrid==null)return;
+        for(int cell=0;cell<52;cell++){
+            TextView view=(TextView)trackGrid.getChildAt(cell);
+            if(view==null)continue;
+            StringBuilder markers=new StringBuilder();
+            int markerColor=color(R.color.panoti_muted);
+            for(int p=0;p<players.size();p++){
+                String uid=players.get(p);
+                for(long progress:tokenPositions(uid)){
+                    if(progress>=1&&progress<=51&&(p*13+(int)progress-1)%52==cell){
+                        markers.append(" ●");
+                        markerColor=PLAYER_COLORS[p%PLAYER_COLORS.length];
+                    }
+                }
+            }
+            view.setText((cell+1)+(markers.length()==0?"": "\\n"+markers.toString().trim()));
+            view.setTextColor(markerColor);
+        }
     }
 
     private boolean isSafeCell(int cell) {
