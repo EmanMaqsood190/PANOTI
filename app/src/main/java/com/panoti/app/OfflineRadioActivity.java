@@ -203,7 +203,8 @@ public class OfflineRadioActivity extends AppCompatActivity {
         liveVoiceActive=false;
         if(liveThread!=null){liveThread.interrupt();liveThread=null;}
         releaseLiveAudio();
-        if(liveVoiceButton!=null){liveVoiceButton.setText("START LIVE VOICE  /  CONNECTED CREW ONLY");liveVoiceButton.setTextColor(color(R.color.panoti_text));}\n        if(voiceButton!=null)voiceButton.setEnabled(true);
+        if(liveVoiceButton!=null){liveVoiceButton.setText("START LIVE VOICE  /  CONNECTED CREW ONLY");liveVoiceButton.setTextColor(color(R.color.panoti_text));}
+        if(voiceButton!=null)voiceButton.setEnabled(true);
         addLine("SYSTEM","Live voice stopped.");
     }
     private void configureVoiceAudioMode(){
