@@ -180,8 +180,8 @@ public class LudoActivity extends AppCompatActivity {
                     color(R.color.panoti_muted), true);
             cell.setGravity(Gravity.CENTER);
             int fill = pathIndex >= 0 ? color(R.color.panoti_surface_2) : color(R.color.panoti_bg);
-            if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 2 && column <= 5) fill = 0x5537C9A5;
-            if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 8 && column <= 11) fill = 0x55FF5B62;
+            if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 2 && column <= 5) fill = 0x55FF5B62;
+            if (pathIndex < 0 && row >= 2 && row <= 5 && column >= 8 && column <= 11) fill = 0x5537C9A5;
             if (pathIndex < 0 && row >= 8 && row <= 11 && column >= 8 && column <= 11) fill = 0x55FFC857;
             if (pathIndex < 0 && row >= 8 && row <= 11 && column >= 2 && column <= 5) fill = 0x558D83FF;
             if (pathIndex < 0 && row == 6 && column == 6) cell.setText("P");
