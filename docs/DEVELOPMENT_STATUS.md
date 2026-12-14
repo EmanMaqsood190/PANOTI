@@ -11,7 +11,7 @@ Last updated: 14 December 2026
 - Firebase email/password authentication, player profile creation and sign-out.
 - Room creation, six-character invite codes, joining, live lobby membership, host start and leave/close flow.
 - Room-only live chat with a 500-character message limit.
-- Host-only pre-game lobby mute and kick controls; muted members cannot send room chat messages.
+- Host-only pre-game lobby mute and kick controls, in-game chat mute/removal controls, message reporting and host report review; muted members cannot send room chat messages. Chat send cooldown is client-side and is not a server-enforced anti-spam guarantee.
 
 ### Social features
 - Search public player cards by PANOTI username.
@@ -21,9 +21,9 @@ Last updated: 14 December 2026
 
 ### Game flows
 - **Imposter:** host-moderated round; host is not a player. Three additional players are required. Host assigns private roles, opens discussion/voting and resolves votes. Players read only their own role; host can moderate.
-- **Barf Pani:** live roster, individual QR tags, host QR scanning to freeze a tagged player, and host freeze/unfreeze controls.
-- **Hide & Seek:** host calibrates a campus-zone centre using the device's location, starts a round with a randomly selected seeker, players check their own distance to the zone locally, and the seeker can scan a hider's QR tag. Hiders' precise GPS coordinates are not uploaded.
-- **Mafia:** host assigns private Mafia / Doctor / Detective / Villager roles, runs night choices, doctor protection, detective checks, day discussion, town voting and player elimination.
+- **Barf Pani:** live roster, individual QR tags, host QR scanning to freeze a tagged player, host freeze/unfreeze controls, a three-minute shared round timer, individual survivor scoring (10 points for survivors, 0 for frozen players), and automatic unfreeze at round end.
+- **Hide & Seek:** host calibrates opposite edges of the campus play area with two GPS points; the app calculates the centre and radius, with configurable radius presets. A ten-minute round timer, local out-of-zone warnings and seeker QR tagging are implemented. Hiders' precise GPS coordinates are not uploaded.
+- **Mafia:** host assigns private Mafia / Doctor / Detective / Villager roles, runs night choices, doctor protection, detective checks, day discussion, town voting and player elimination. Host-side win-condition checks end the match when Mafia is eliminated or reaches parity with the living town; rematches reset roles and elimination flags.
 - **Offline Radio:** nearby-device advertising/discovery, confirmation-code pairing and text messages over Google Nearby Connections. Radio messages are peer-to-peer and are not sent through Firestore.
 
 ## No-billing architecture
@@ -34,10 +34,10 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Remaining work
 
-- Full moderation: report flow, in-game mute controls, anti-spam/rate limits and an in-game host moderation panel. Pre-game host kick/mute is implemented.
-- A richer Mafia endgame / win-condition flow and more robust role action validation.
-- Barf Pani round timer, automatic unfreeze / team scoring and game-end logic.
-- Hide & Seek two-point campus calibration, configurable zone size, out-of-zone warnings and round timer. Current milestone uses one calibrated centre with a 120 m radius.
+- Server-enforced chat anti-spam/rate limits and more extensive moderation audit history. Message reports, host review, in-game mute and removal controls are implemented; chat cooldown is currently client-side.
+- More robust Mafia role-action validation and adversarial multi-client race testing.
+- Barf Pani team assignment and team-based scoring; current scoring is individual survival points stored in the room game state.
+- Hide & Seek server-authoritative timer handling and real-device GPS accuracy testing; current zone checks and out-of-zone warnings run locally.
 - Offline Radio audio/voice mode, background behavior and device compatibility testing. Current milestone is nearby text radio.
 - Ludo, push notifications, onboarding polish, release signing and store-ready privacy/legal pages.
 - Automated Firestore Rules tests and multi-device testing.
