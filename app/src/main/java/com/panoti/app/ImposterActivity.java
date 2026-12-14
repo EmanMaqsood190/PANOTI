@@ -173,7 +173,7 @@ public class ImposterActivity extends AppCompatActivity {
                 }));
         registrations.add(db.collection("rooms").document(roomId).collection("votes")
                 .document(currentUid).addSnapshotListener((snapshot, error) -> {
-                    if (snapshot != null && snapshot.exists()) voteSent = true;
+                    voteSent = snapshot != null && snapshot.exists();
                     renderState();
                 }));
     }
@@ -203,7 +203,7 @@ public class ImposterActivity extends AppCompatActivity {
         actionHint.setText("Players: " + members.size() + "   •   Votes: " + votesSubmitted + "/" +
                 (playerCount > 0 ? playerCount : members.size()));
 
-        while (content.getChildCount() > 5) content.removeViewAt(5);
+        while (content.getChildCount() > 6) content.removeViewAt(6);
 
         if ("WAITING".equals(phase)) {
             addHint("The host is preparing the round. Keep your secret role private.");
