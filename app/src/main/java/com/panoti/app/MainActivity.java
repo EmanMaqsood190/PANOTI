@@ -181,11 +181,11 @@ public class MainActivity extends AppCompatActivity {
         content.addView(gameCard("01", "IMPOSTER", "One word. One liar. Zero trust.",
                 "♟", color(R.color.panoti_purple), "Imposter", true));
         content.addView(gameCard("02", "HIDE & SEEK", "Run smart. Stay in the zone.",
-                "⌖", color(R.color.panoti_cyan), "Hide & Seek", false));
+                "⌖", color(R.color.panoti_cyan), "Hide & Seek", true));
         content.addView(gameCard("03", "BARF PANI", "Freeze them. Free your team.",
                 "✳", lime, "Barf Pani", true));
         content.addView(gameCard("04", "MAFIA", "Trust nobody after dark.",
-                "♠", 0xFFFF8B65, "Mafia", false));
+                "♠", 0xFFFF8B65, "Mafia", true));
 
         TextView footer = text("PANOTI TITLE  /  EARNED, NEVER GIVEN", 9, muted, true);
         footer.setGravity(Gravity.CENTER);
@@ -300,6 +300,13 @@ public class MainActivity extends AppCompatActivity {
         descriptionParams.topMargin = dp(9);
         content.addView(description, descriptionParams);
 
+        if ("FRIENDS".equals(tab) || "SCORES".equals(tab)) {
+            Intent social = new Intent(this, SocialActivity.class);
+            social.putExtra(SocialActivity.EXTRA_TAB, tab);
+            startActivity(social);
+            finish();
+            return;
+        }
         if ("PROFILE".equals(tab)) {
             loadProfile(content);
         } else {
