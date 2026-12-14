@@ -82,6 +82,8 @@ public class HideSeekActivity extends AppCompatActivity {
                 phaseStatus.setText("FIELD STATUS  /  "+phase.replace('_',' '));
                 roleStatus.setText(uid.equals(seekerUid)?"YOU ARE THE SEEKER":("IN_PROGRESS".equals(phase)?"YOU ARE A HIDER":"WAITING FOR HOST"));
                 refreshActions();updateZoneStatus();
+            } else {
+                refreshActions();
             }
         }));
         listeners.add(room.collection("members").addSnapshotListener((snapshots,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}playerIds.clear();playerNames.clear();players.removeAllViews();
@@ -102,8 +104,10 @@ public class HideSeekActivity extends AppCompatActivity {
         try{
             for(String provider:locationManager.getProviders(true)){Location l=locationManager.getLastKnownLocation(provider);if(l!=null&&(lastLocation==null||l.getTime()>lastLocation.getTime()))lastLocation=l;}
             locationListener=location->{lastLocation=location;updateZoneStatus();};
-            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,5000,5,locationListener);
-            locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,7000,8,locationListener);
+            if(locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER))
+                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,5000,5,locationListener);
+            if(locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
+                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,7000,8,locationListener);
             updateZoneStatus();
         }catch(SecurityException error){toast("Location access was not granted.");}
     }
@@ -133,6 +137,7 @@ public class HideSeekActivity extends AppCompatActivity {
     }
     private void startRound(){
         if(!uid.equals(hostUid)||playerIds.isEmpty()){toast("Invite players before starting.");return;}
+        if(centerLat==0&&centerLon==0){toast("Calibrate the campus zone before starting.");return;}
         String seeker=playerIds.get(new Random().nextInt(playerIds.size()));Map<String,Object> state=new HashMap<>();
         state.put("type","HIDE_SEEK");state.put("phase","IN_PROGRESS");state.put("seekerUid",seeker);state.put("zoneLat",centerLat);state.put("zoneLon",centerLon);state.put("zoneRadius",radius);state.put("startedAt",FieldValue.serverTimestamp());
         db.collection("rooms").document(roomId).update("gameState",state).addOnSuccessListener(v->toast("The seeker is chosen. GO!")).addOnFailureListener(e->toast(e.getLocalizedMessage()));
