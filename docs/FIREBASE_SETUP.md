@@ -61,7 +61,13 @@ In Android Studio:
 3. If Android Studio reports that Email/Password is not enabled, go to Firebase Console > Authentication > Sign-in method and enable it.
 4. Run the app on a device/emulator with internet access.
 
-## 5. Free-plan gameplay architecture\n\nPANOTI deliberately avoids Firebase Cloud Functions so the app does not require the Blaze plan or a billing account. The Imposter host acts as a moderator and is excluded from the round; at least three other players are required. The moderator assigns private roles and tallies votes. Security Rules allow each player to read only their own role while the moderator can read role documents and votes. This is suitable for a trusted campus host, but it is not a tamper-proof competitive backend.\n\n## 6. Publish the Firestore security rules
+## 5. Free-plan gameplay architecture
+
+PANOTI deliberately avoids Firebase Cloud Functions so the app does not require the Blaze plan or a billing account. The Imposter host acts as a moderator and is excluded from the round; at least three other players are required. The moderator assigns private roles and tallies votes. Security Rules allow each player to read only their own role while the moderator can read role documents and votes. This is suitable for a trusted campus host, but it is not a tamper-proof competitive backend.
+
+Barf Pani also uses the host-moderator model for manual freeze/unfreeze actions. QR tagging and automatic location-based mechanics remain future work.
+
+## 6. Publish the Firestore security rules
 
 The repository includes `firestore.rules`. In Firebase Console:
 1. Open **Firestore Database > Rules**.
