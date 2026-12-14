@@ -25,7 +25,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.auth.uid == memberUid
           && existsAfter(/databases/$(database)/documents/rooms/$(roomId));
-        allow update: if signedIn() && request.auth.uid == memberUid;
+        allow update: if false;
         allow delete: if signedIn()
           && (request.auth.uid == memberUid
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
@@ -35,11 +35,6 @@ service cloud.firestore {
         allow read, write: if signedIn() && request.auth.uid == playerUid;
       }
 
-      match /messages/{messageId} {
-        allow read, create: if signedIn();
-        allow update, delete: if signedIn()
-          && resource.data.senderUid == request.auth.uid;
-      }
     }
 
     match /roomCodes/{code} {
