@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.app.AlertDialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -67,7 +69,7 @@ public class RoomChatActivity extends AppCompatActivity {
                     for(DocumentSnapshot d:snapshots.getDocuments()){String sender=d.getString("senderUid");String name=d.getString("displayName");String body=d.getString("text");boolean mine=uid.equals(sender);
                         LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(LinearLayout.VERTICAL);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(color(mine?R.color.panoti_surface_2:R.color.panoti_surface),14));
                         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(7);bp.leftMargin=mine?dp(42):0;bp.rightMargin=mine?0:dp(42);messages.addView(bubble,bp);
-                        bubble.addView(text(mine?"YOU":(name==null?"PLAYER":name.toUpperCase()),9,mine?color(R.color.panoti_lime):color(R.color.panoti_cyan),true));
+                        bubble.addView(text(mine?"YOU":(name==null?"PLAYER":name.toUpperCase(Locale.ROOT)),9,mine?color(R.color.panoti_lime):color(R.color.panoti_cyan),true));
                         TextView content=text(body==null?"":body,14,color(R.color.panoti_text),false);content.setPadding(0,dp(4),0,0);bubble.addView(content);
                         if(!mine&&sender!=null){
                             TextView report=text("REPORT MESSAGE",9,color(R.color.panoti_muted),true);
