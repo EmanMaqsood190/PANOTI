@@ -94,7 +94,8 @@ public class RoomSetupActivity extends AppCompatActivity {
             content.addView(gameLabel, glp);
 
             gamePicker = new Spinner(this);
-            String[] games = {"Imposter", "Hide & Seek", "Barf Pani", "Mafia"};
+            // Only show a game with a complete playable flow. More modes will be enabled as they ship.
+            String[] games = {"Imposter"};
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                     android.R.layout.simple_spinner_dropdown_item, games);
             gamePicker.setAdapter(adapter);
@@ -108,6 +109,12 @@ public class RoomSetupActivity extends AppCompatActivity {
             LinearLayout.LayoutParams pickerParams = new LinearLayout.LayoutParams(-1, dp(54));
             pickerParams.topMargin = dp(10);
             content.addView(gamePicker, pickerParams);
+
+            TextView gameNote = label("IMPOSTER  /  HOST MODERATED\\nThe host runs the round and does not vote. Invite at least three other players.", 11, muted, false);
+            gameNote.setLineSpacing(dp(3), 1f);
+            LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+            noteParams.topMargin = dp(13);
+            content.addView(gameNote, noteParams);
         } else {
             codeInput = new EditText(this);
             codeInput.setSingleLine(true);
