@@ -82,6 +82,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
         allow create: if signedIn()
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+          && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isMuted != true
           && request.resource.data.senderUid == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
