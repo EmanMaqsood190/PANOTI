@@ -205,8 +205,8 @@ public class RoomRepository {
                 if (members.size() < minimumPlayers) {
                     String requirement = "Imposter".equalsIgnoreCase(gameType)
                             ? "Imposter needs a host moderator plus at least three players."
-                            : "Mafia needs a host moderator plus at least five players."
-                            .equalsIgnoreCase(gameType) ? "Mafia needs a host moderator plus at least five players."
+                            : "Mafia".equalsIgnoreCase(gameType)
+                            ? "Mafia needs a host moderator plus at least five players."
                             : "This game needs more players before it can start.";
                     callback.onError(new IllegalStateException(requirement));
                     return;
