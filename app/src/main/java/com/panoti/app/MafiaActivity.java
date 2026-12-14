@@ -112,10 +112,11 @@ public class MafiaActivity extends AppCompatActivity {
     }
      private void action(String label,Runnable run){TextView b=text(label,12,color(R.color.panoti_bg),true);b.setGravity(Gravity.CENTER);b.setPadding(dp(15),dp(17),dp(15),dp(17));b.setBackground(shape(color(R.color.panoti_lime),0,13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);actions.addView(b,p);b.setOnClickListener(v->run.run());}
     private void startGame(){
-        if(!isHost())return;List<Map<String,Object>> players=activePlayers();if(players.size()<5){toast("Mafia needs at least five players plus the host moderator.");return;}
+        if(!isHost())return;List<Map<String,Object>> players=new ArrayList<>();for(Map<String,Object> member:members)if(!uidOf(member).equals(hostUid))players.add(member);if(players.size()<5){toast("Mafia needs at least five players plus the host moderator.");return;}
         List<Map<String,Object>> shuffled=new ArrayList<>(players);java.util.Collections.shuffle(shuffled);
         int mafiaCount=players.size()>=8?2:1;WriteBatch batch=db.batch();int assigned=0;
         for(Map<String,Object> player:shuffled){String playerUid=uidOf(player);String playerRole;
+            batch.update(db.collection("rooms").document(roomId).collection("members").document(playerUid),"isEliminated",false);
             if(assigned<mafiaCount){playerRole="MAFIA";assigned++;}else if(assigned==mafiaCount){playerRole="DOCTOR";assigned++;}else if(assigned==mafiaCount+1){playerRole="DETECTIVE";assigned++;}else playerRole="VILLAGER";
             Map<String,Object> secret=new HashMap<>();secret.put("game","MAFIA");secret.put("round",round+1);secret.put("role",playerRole);secret.put("assignedAt",FieldValue.serverTimestamp());
             batch.set(db.collection("rooms").document(roomId).collection("private").document(playerUid),secret);
@@ -216,23 +217,24 @@ public class MafiaActivity extends AppCompatActivity {
                 if(mafiaAlive==0)winner="TOWN";
                 else if(mafiaAlive*2>=living)winner="MAFIA";
                 if(winner==null)return;
+                final String resolvedWinner=winner;
                 Map<String,Object> finalState=new HashMap<>();
                 finalState.put("type","MAFIA");
                 finalState.put("phase","GAME_OVER");
                 finalState.put("round",round);
-                finalState.put("winner",winner);
+                finalState.put("winner",resolvedWinner);
                 finalState.put("livingPlayers",living);
                 finalState.put("mafiaPlayers",mafiaAlive);
                 finalState.put("finishedAt",FieldValue.serverTimestamp());
                 db.collection("rooms").document(roomId).update("gameState",finalState)
                         .addOnSuccessListener(done->{
                             phase="GAME_OVER";
-                            phaseLabel.setText("GAME OVER  /  "+winner);
-                            voteLabel.setText("TOWN".equals(winner)
+                            phaseLabel.setText("GAME OVER  /  "+resolvedWinner);
+                            voteLabel.setText("TOWN".equals(resolvedWinner)
                                     ?"The town survived. Every Mafia member has been eliminated."
                                     :"Mafia controls the majority. The town has fallen.");
                             refreshActions();
-                            toast("GAME OVER  /  "+("TOWN".equals(winner)?"Town wins!":"Mafia wins!"));
+                            toast("GAME OVER  /  "+("TOWN".equals(resolvedWinner)?"Town wins!":"Mafia wins!"));
                         })
                         .addOnFailureListener(error->toast("Could not save the final result: "+error.getLocalizedMessage()));
             }).addOnFailureListener(error->toast("Could not verify Mafia roles: "+error.getLocalizedMessage()));
