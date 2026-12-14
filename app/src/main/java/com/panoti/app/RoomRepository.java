@@ -141,6 +141,16 @@ public class RoomRepository {
                 throw new IllegalStateException("This room has already started or closed.");
             }
 
+            com.google.firebase.firestore.QuerySnapshot currentMembers =
+                    transaction.get(roomRef.collection("members"));
+            long maxPlayers = roomSnapshot.getLong("maxPlayers") == null
+                    ? 12L : roomSnapshot.getLong("maxPlayers");
+            if (currentMembers.size() >= maxPlayers
+                    && !currentMembers.getDocuments().stream()
+                    .anyMatch(document -> user.getUid().equals(document.getId()))) {
+                throw new IllegalStateException("This room is full.");
+            }
+
             com.google.firebase.firestore.DocumentSnapshot memberSnapshot = transaction.get(memberRef);
             if (!memberSnapshot.exists()) {
                 Map<String, Object> member = new HashMap<>();
