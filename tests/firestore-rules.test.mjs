@@ -92,6 +92,35 @@ test("chat requires a paired server timestamp, message ID and message write", as
   await assertSucceeds(batch.commit());
 });
 
+test("a second chat message inside the two-second cooldown is rejected", async () => {
+  const db = env.authenticatedContext("player").firestore();
+  const first = writeBatch(db);
+  first.update(doc(db, "rooms/room1/members/player"), {
+    lastMessageAt: serverTimestamp(),
+    lastMessageId: "first-message"
+  });
+  first.set(doc(db, "rooms/room1/messages/first-message"), {
+    senderUid: "player",
+    displayName: "Player",
+    text: "First message",
+    createdAt: serverTimestamp()
+  });
+  await assertSucceeds(first.commit());
+
+  const second = writeBatch(db);
+  second.update(doc(db, "rooms/room1/members/player"), {
+    lastMessageAt: serverTimestamp(),
+    lastMessageId: "second-message"
+  });
+  second.set(doc(db, "rooms/room1/messages/second-message"), {
+    senderUid: "player",
+    displayName: "Player",
+    text: "Too soon",
+    createdAt: serverTimestamp()
+  });
+  await assertFails(second.commit());
+});
+
 test("chat cannot be sent without its paired member rate-limit update", async () => {
   const db = env.authenticatedContext("player").firestore();
   await assertFails(setDoc(doc(db, "rooms/room1/messages/unpaired"), {
