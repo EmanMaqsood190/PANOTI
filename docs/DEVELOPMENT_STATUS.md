@@ -51,7 +51,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Build and test status
 
-GitHub Actions successfully assembled the debug APK for the latest source checkpoint `2e512b03` (workflow run 187). The workflow also builds an unsigned release AAB; the same workflow completed both debug and unsigned release artifacts on run 183 for an earlier checkpoint, while the latest run's release step was still running at the time of this update. Each new source commit triggers a fresh build. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior. Check the latest workflow run before treating later source changes as build-verified.
+GitHub Actions successfully assembled both artifacts for source checkpoint `2e512b03` (workflow run 187): `panoti-debug-apk` and `panoti-release-unsigned-aab`. The artifacts are available from the [workflow run](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49295022182) and expire after 14 days. The AAB is unsigned because no owner keystore is stored in GitHub. Each app/build/rules change triggers a fresh build; documentation-only commits do not. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior. Check the latest workflow run before treating later source changes as build-verified.
 
 Real testing still requires the owner's local `app/google-services.json`, current published Firestore rules, Google Play services on supported devices, location/nearby permissions, and multiple Android devices/accounts. No end-to-end device test is claimed yet.
 
