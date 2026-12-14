@@ -1,0 +1,60 @@
+# PANOTI — first phone-testing guide
+
+This guide is for installing the Android app and testing the current multiplayer milestone.
+
+## APK or AAB?
+
+- **APK = installable Android app.** Download the file ending in `.apk` and install it directly on an Android phone. This is the file to use for testing with friends.
+- **AAB = Google Play upload package.** It is not the file to tap-install. It is for a later Play Store release.
+
+## 1. Download the test APK
+
+1. Open the latest successful [Android build workflow](https://github.com/EmanMaqsood190/PANOTI/actions).
+2. Open the newest green **Android build** run.
+3. Scroll to **Artifacts** and download `panoti-debug-apk`.
+4. Extract the downloaded ZIP. Inside it is `app-debug.apk`.
+5. Transfer `app-debug.apk` to your Android phone and tap it to install. Android may ask you to allow installation from that source.
+
+The workflow also uploads `panoti-release-unsigned-aab`. Ignore that file for phone testing.
+
+## 2. Important Firebase limitation
+
+The GitHub test build creates a temporary placeholder Firebase configuration so Gradle can compile. It is **not connected to your PANOTI Firebase project**, so sign-up, sign-in, rooms, friends and cloud multiplayer will not work against your real data in that APK.
+
+Before a real Firebase test build:
+1. Create your Firebase project and register Android package `com.panoti.app`.
+2. Enable Email/Password Authentication.
+3. Create Cloud Firestore.
+4. Download your project's `google-services.json`.
+5. Put it in the local project at `app/google-services.json`. Do not commit this file or share its contents publicly.
+6. Publish the repository's complete `firestore.rules` in Firebase Console > Firestore Database > Rules.
+7. Build a debug APK locally from the project root:
+   - Windows: `gradlew.bat assembleDebug`
+   - macOS/Linux: `./gradlew assembleDebug`
+8. The real-config APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
+
+The Firebase setup checklist is in [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+
+## 3. Multiplayer test plan
+
+Use at least two Android phones and separate Firebase accounts. For each game, use one host account and join with player accounts.
+
+- **Account:** sign up, sign out, sign in, profile loads.
+- **Rooms:** create a room, copy the six-character code, join from another phone, confirm the lobby updates, start the game.
+- **Imposter:** confirm each player sees only their own role, host can moderate, players vote, result appears.
+- **Barf Pani:** start a round, confirm A/B teams are assigned, scan a player's QR tag, freeze/free players, wait for the timer or test round completion, confirm individual and team scores and that frozen players are unfrozen.
+- **Hide & Seek:** grant location permission, calibrate the play area on the host, start a round, confirm the zone and timer appear, test a seeker QR tag on another device.
+- **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
+- **Chat/moderation:** send messages, confirm the two-second cooldown, report a message, review it as host, mute a player and confirm they cannot send.
+- **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note.
+
+## 4. Current limitations
+
+- The GitHub APK is a compile/test artifact until it is built with your real Firebase configuration.
+- The game moderator is the trusted host because the project intentionally avoids paid Firebase Cloud Functions.
+- Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
+- Offline Radio voice notes are implemented; continuous live voice and reliable background operation are not.
+- Ludo and background push notifications are not included in this test milestone.
+- A Play Store release requires a private release keystore and signed AAB. Follow [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
+
+Do not use real personal or sensitive information in early testing. Use test accounts and a controlled play area.
