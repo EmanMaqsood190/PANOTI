@@ -179,7 +179,7 @@ public class MainActivity extends AppCompatActivity {
         sectionHeader.addView(text("01 — 04", 10, muted, true));
 
         content.addView(gameCard("01", "IMPOSTER", "One word. One liar. Zero trust.",
-                "?", color(R.color.panoti_purple), "Imposter", true));
+                "♟", color(R.color.panoti_purple), "Imposter", true));
         content.addView(gameCard("02", "HIDE & SEEK", "Run smart. Stay in the zone.",
                 "⌖", color(R.color.panoti_cyan), "Hide & Seek", false));
         content.addView(gameCard("03", "BARF PANI", "Freeze them. Free your team.",
