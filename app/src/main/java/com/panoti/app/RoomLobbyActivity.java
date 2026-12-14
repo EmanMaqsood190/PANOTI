@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.List;
 import java.util.Map;
@@ -288,7 +289,36 @@ public class RoomLobbyActivity extends AppCompatActivity {
             LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, -2, 1);
             pp.leftMargin = dp(12);
             row.addView(player, pp);
-            if (host) row.addView(text("HOST", 10, color(R.color.panoti_lime), true));
+            if (host) {
+                row.addView(text("HOST", 10, color(R.color.panoti_lime), true));
+            } else if (isHost && "WAITING".equals(statusValue)) {
+                String memberUid = String.valueOf(member.get("_uid"));
+                boolean muted = Boolean.TRUE.equals(member.get("isMuted"));
+                TextView mute = text(muted ? "UNMUTE" : "MUTE", 9,
+                        color(R.color.panoti_cyan), true);
+                LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-2, -2);
+                mp.leftMargin = dp(8);
+                row.addView(mute, mp);
+                mute.setOnClickListener(v -> FirebaseFirestore.getInstance()
+                        .collection("rooms").document(roomId).collection("members")
+                        .document(memberUid).update("isMuted", !muted)
+                        .addOnFailureListener(error -> Toast.makeText(this,
+                                error.getLocalizedMessage(), Toast.LENGTH_LONG).show()));
+                TextView kick = text("KICK", 9, 0xFFFF786F, true);
+                LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, -2);
+                kp.leftMargin = dp(10);
+                row.addView(kick, kp);
+                kick.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                        .setTitle("Remove " + name + "?")
+                        .setMessage("They will need a new room code to rejoin.")
+                        .setNegativeButton("CANCEL", null)
+                        .setPositiveButton("REMOVE", (dialog, which) ->
+                                FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+                                        .collection("members").document(memberUid).delete()
+                                        .addOnFailureListener(error -> Toast.makeText(this,
+                                                error.getLocalizedMessage(), Toast.LENGTH_LONG).show()))
+                        .show());
+            }
             memberList.addView(row, rp);
         }
     }
