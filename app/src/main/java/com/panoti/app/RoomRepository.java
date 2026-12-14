@@ -171,6 +171,43 @@ public class RoomRepository {
           .addOnFailureListener(callback::onError);
     }
 
+    public void startRoom(String roomId, RoomCallback callback) {
+        FirebaseUser user;
+        try { user = requireUser(); } catch (Exception error) { callback.onError(error); return; }
+        final String uid = user.getUid();
+        DocumentReference roomRef = db.collection("rooms").document(roomId);
+        db.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot room = transaction.get(roomRef);
+            if (!room.exists()) throw new IllegalStateException("This room no longer exists.");
+            if (!uid.equals(room.getString("hostUid"))) throw new IllegalStateException("Only the host can start this game.");
+            if (!"WAITING".equals(room.getString("status"))) throw new IllegalStateException("This room is not waiting to start.");
+            com.google.firebase.firestore.QuerySnapshot members = transaction.get(roomRef.collection("members"));
+            if (members.size() < 2) throw new IllegalStateException("Invite at least one more player before starting.");
+            transaction.update(roomRef, "status", "IN_PROGRESS", "startedAt", FieldValue.serverTimestamp());
+            return null;
+        }).addOnSuccessListener(unused -> callback.onSuccess(roomId, ""))
+          .addOnFailureListener(callback::onError);
+    }
+
+    public void leaveRoom(String roomId, RoomCallback callback) {
+        FirebaseUser user;
+        try { user = requireUser(); } catch (Exception error) { callback.onError(error); return; }
+        final String uid = user.getUid();
+        DocumentReference roomRef = db.collection("rooms").document(roomId);
+        DocumentReference memberRef = roomRef.collection("members").document(uid);
+        db.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot room = transaction.get(roomRef);
+            if (!room.exists()) return null;
+            if (uid.equals(room.getString("hostUid"))) {
+                transaction.update(roomRef, "status", "CLOSED", "closedAt", FieldValue.serverTimestamp());
+            } else {
+                transaction.delete(memberRef);
+            }
+            return null;
+        }).addOnSuccessListener(unused -> callback.onSuccess(roomId, ""))
+          .addOnFailureListener(callback::onError);
+    }
+
     public com.google.firebase.firestore.ListenerRegistration listen(String roomId, RoomListener listener) {
         DocumentReference roomRef = db.collection("rooms").document(roomId);
         final Map<String, Object>[] latestRoom = new Map[]{null};
