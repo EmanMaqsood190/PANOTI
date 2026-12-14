@@ -53,6 +53,11 @@ service cloud.firestore {
           && request.resource.data.isFrozen is bool
           || (signedIn()
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'WAITING'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isMuted'])
+            && request.resource.data.isMuted is bool)
+          || (signedIn()
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isEliminated'])
             && request.resource.data.isEliminated == true)
