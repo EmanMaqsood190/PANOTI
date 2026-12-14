@@ -51,6 +51,16 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['isFrozen', 'frozenAt', 'freedAt'])
           && request.resource.data.isFrozen is bool
+          // Team assignment is permitted only in the same atomic batch that
+          // starts a Barf Pani round. Players cannot change their own team.
+          || (signedIn()
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'BARF_PANI'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'RUNNING'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'isFrozen', 'freedAt'])
+            && request.resource.data.team in ['A', 'B']
+            && (!('isFrozen' in request.resource.data) || request.resource.data.isFrozen == false))
           || (signedIn()
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'WAITING'
