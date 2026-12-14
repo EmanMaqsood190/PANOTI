@@ -3,7 +3,7 @@
 PANOTI is a campus multiplayer party-game companion. This repository began as a concept/design brief; the Android Studio project is now being added in incremental milestones.
 
 ## Current milestone
-- Native Android app (Java + XML-built views)
+- Native Android app (Java + native Android views)
 - Dark Neon Arcade design foundation and Home / Game Hub
 - Firebase Authentication email/password sign-up and sign-in screen (Spark no-billing plan)
 - Firestore player profile creation at `users/{uid}`
