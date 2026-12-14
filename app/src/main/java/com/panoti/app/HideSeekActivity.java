@@ -144,7 +144,7 @@ public class HideSeekActivity extends AppCompatActivity {
         float[] distance=new float[1];Location.distanceBetween(lastLocation.getLatitude(),lastLocation.getLongitude(),centerLat,centerLon,distance);
         boolean inside=distance[0]<=radius;
         zoneStatus.setText((inside?"INSIDE THE ZONE  ✓":"OUTSIDE THE ZONE  !")+"  /  "+Math.round(distance[0])+"m from centre");
-        if(!inside&&"IN_PROGRESS".equals(phase)&&!uid.equals(seekerUid)&&!lastWasOutside){
+        if(!inside&&"IN_PROGRESS".equals(phase)&&!uid.equals(seekerUid)&&!uid.equals(hostUid)&&!lastWasOutside){
             lastWasOutside=true;toast("ZONE WARNING  /  You're outside the play area. Head back inside.");
         }else if(inside){lastWasOutside=false;}
     }
