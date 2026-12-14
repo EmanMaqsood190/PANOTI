@@ -42,7 +42,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - **Account:** sign up, sign out, sign in, profile loads.
 - **Rooms:** create a room, copy the six-character code, join from another phone, confirm the lobby updates, start the game.
 - **Imposter:** confirm each player sees only their own role, host can moderate, players vote, result appears.
-- **Barf Pani:** start a round, confirm A/B teams are assigned, scan a player's QR tag, freeze/free players, wait for the timer or test round completion, confirm individual and team scores and that frozen players are unfrozen.
+- **Barf Pani:** start a round, confirm A/B teams are assigned, scan a player's QR tag, freeze/free players, wait for the three-minute timer, confirm any active member's phone can finish the round if the host disconnects, verify individual/team scores and that each player's frozen flag clears.
 - **Hide & Seek:** grant location permission, calibrate the play area on the host, start a round, confirm the zone and timer appear, test a seeker QR tag on another device, then let the ten-minute timer expire with the host phone offline and confirm a room member can close the round.
 - **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
 - **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, move through the coloured home lane, finish with an exact roll, win with all four tokens home and start a rematch. Confirm each player receives one score award per round and can receive another after a rematch. All devices should show the same turn, dice and token positions.
