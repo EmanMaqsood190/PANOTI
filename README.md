@@ -12,6 +12,7 @@ PANOTI is a campus multiplayer party-game companion. This repository began as a 
 - Transactional room creation with six-character join codes
 - Room-code joining and live Firestore player lobby
 - Host-controlled room start and member leave/host close flow
+- Imposter game screen with private server-assigned roles, discussion, voting and results (requires deployed Cloud Functions)
 - Game cards for Imposter, Hide & Seek, Barf Pani and Mafia
 
 ## Open in Android Studio
