@@ -97,6 +97,7 @@ export const submitImposterVote = onCall(async (request) => {
   if (typeof roomId !== "string" || typeof targetUid !== "string" || !targetUid) {
     throw new HttpsError("invalid-argument", "Room and target player are required.");
   }
+  if (targetUid === uid) throw new HttpsError("invalid-argument", "You cannot vote for yourself.");
   const roomRef = db.collection("rooms").doc(roomId);
   const voteRef = roomRef.collection("votes").doc(uid);
   await db.runTransaction(async (tx) => {
