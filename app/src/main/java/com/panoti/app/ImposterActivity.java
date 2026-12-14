@@ -265,7 +265,7 @@ public class ImposterActivity extends AppCompatActivity {
 
         actionHint.setText("Players: " + activePlayers().size() + "   •   Votes: " +
                 (isHost() ? votesSubmitted + "/" + playerCount : voteSent ? "SUBMITTED" : "NOT OPEN"));
-        while (content.getChildCount() > 6) content.removeViewAt(6);
+        while (content.getChildCount() > 7) content.removeViewAt(7);
 
         if ("WAITING".equals(phase)) {
             addHint(isHost()
@@ -409,6 +409,8 @@ public class ImposterActivity extends AppCompatActivity {
                         }
                     }
                     if (tied) eliminated = "";
+                    final String eliminatedResult = eliminated;
+                    final boolean tiedResult = tied;
                     db.collection("rooms").document(roomId).collection("private").get()
                             .addOnSuccessListener(secrets -> {
                                 String imposter = "";
@@ -419,7 +421,7 @@ public class ImposterActivity extends AppCompatActivity {
                                         break;
                                     }
                                 }
-                                finishResolution(eliminated, imposter, tied);
+                                finishResolution(eliminatedResult, imposter, tiedResult);
                             }).addOnFailureListener(error -> toast(error.getLocalizedMessage()));
                 }).addOnFailureListener(error -> toast(error.getLocalizedMessage()));
     }
