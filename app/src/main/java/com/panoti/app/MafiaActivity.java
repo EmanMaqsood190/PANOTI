@@ -53,19 +53,19 @@ public class MafiaActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state){super.onCreate(state);roomId=getIntent().getStringExtra(EXTRA_ROOM_ID);if(roomId==null||FirebaseAuth.getInstance().getCurrentUser()==null){finish();return;}uid=FirebaseAuth.getInstance().getCurrentUser().getUid();render();listen();}
     private void render(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(color(R.color.panoti_bg));
-        body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(22),dp(24),dp(22),dp(32));
+        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(22),dp(24),dp(22),dp(32));
         TextView back=text("←  ROOM LOBBY",11,color(R.color.panoti_lime),true);body.addView(back);back.setOnClickListener(v->finish());
         TextView brand=text("PANOTI.",27,color(R.color.panoti_lime),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(20);body.addView(brand,bp);
         TextView kicker=text("AFTER DARK  /  SOCIAL DEDUCTION",10,color(R.color.panoti_muted),true);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(28);body.addView(kicker,kp);
         TextView title=text("MAFIA.",40,color(R.color.panoti_text),true);body.addView(title);
         TextView subtitle=text("The town sleeps. Someone doesn't.",13,color(R.color.panoti_muted),false);body.addView(subtitle);
-        LinearLayout secret=new LinearLayout(this);secret.setOrientation(1);secret.setPadding(dp(16),dp(17),dp(16),dp(17));secret.setBackground(shape(color(R.color.panoti_surface),color(R.color.panoti_purple),18));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(22);body.addView(secret,rp);
+        LinearLayout secret=new LinearLayout(this);secret.setOrientation(LinearLayout.VERTICAL);secret.setPadding(dp(16),dp(17),dp(16),dp(17));secret.setBackground(shape(color(R.color.panoti_surface),color(R.color.panoti_purple),18));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(22);body.addView(secret,rp);
         phaseLabel=text("WAITING FOR THE HOST",10,color(R.color.panoti_lime),true);secret.addView(phaseLabel);
         roleCard=text("YOUR ROLE IS HIDDEN",24,color(R.color.panoti_text),true);LinearLayout.LayoutParams rcp=new LinearLayout.LayoutParams(-1,-2);rcp.topMargin=dp(9);secret.addView(roleCard,rcp);
         voteLabel=text("Your role is private. Keep it secret.",12,color(R.color.panoti_muted),false);LinearLayout.LayoutParams vlp=new LinearLayout.LayoutParams(-1,-2);vlp.topMargin=dp(7);secret.addView(voteLabel,vlp);
-        actions=new LinearLayout(this);actions.setOrientation(1);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(18);body.addView(actions,ap);
+        actions=new LinearLayout(this);actions.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(18);body.addView(actions,ap);
         TextView rosterTitle=text("THE TOWN",11,color(R.color.panoti_text),true);LinearLayout.LayoutParams rtp=new LinearLayout.LayoutParams(-1,-2);rtp.topMargin=dp(28);body.addView(rosterTitle,rtp);
-        roster=new LinearLayout(this);roster.setOrientation(1);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(9);body.addView(roster,lp);
+        roster=new LinearLayout(this);roster.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(9);body.addView(roster,lp);
         scroll.addView(body);setContentView(scroll);
     }
     private void listen(){
