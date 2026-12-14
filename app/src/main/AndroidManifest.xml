@@ -15,6 +15,12 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".RoomLobbyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".RoomSetupActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="false" />
     </application>
