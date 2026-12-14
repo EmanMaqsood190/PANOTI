@@ -36,6 +36,7 @@ public class ImposterActivity extends AppCompatActivity {
     private String secretWord = "";
     private String winner = "";
     private String eliminatedUid = "";
+    private String imposterUid = "";
     private int votesSubmitted;
     private int playerCount;
     private boolean voteSent;
@@ -146,6 +147,7 @@ public class ImposterActivity extends AppCompatActivity {
                         playerCount = number(state.get("playerCount"));
                         winner = string(state.get("winner"));
                         eliminatedUid = string(state.get("eliminatedUid"));
+                        imposterUid = string(state.get("imposterUid"));
                     }
                     renderState();
                 }));
@@ -232,7 +234,8 @@ public class ImposterActivity extends AppCompatActivity {
         } else if ("RESULT".equals(phase)) {
             String result = "CREW".equals(winner) ? "THE CREW WINS!" : "THE IMPOSTER WINS!";
             addHint(result + (eliminatedUid.isEmpty() ? "\nThe vote was tied." :
-                    "\nEliminated: " + displayName(eliminatedUid)));
+                    "\nEliminated: " + displayName(eliminatedUid)) +
+                    (imposterUid.isEmpty() ? "" : "\nThe imposter was: " + displayName(imposterUid)));
             if (isHost()) addAction("PLAY ANOTHER ROUND", "startImposterRound");
         }
     }
