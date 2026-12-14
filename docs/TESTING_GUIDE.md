@@ -9,7 +9,7 @@ This guide is for installing the Android app and testing the current multiplayer
 
 ## 1. Download the test APK
 
-1. Open the [successful PANOTI 0.7.0 / versionCode 7 build #262](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49317489737), or a newer green Android build in [GitHub Actions](https://github.com/EmanMaqsood190/PANOTI/actions).
+1. Open the [successful PANOTI 0.7.0 / versionCode 7 build #283](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49320528256), or a newer green Android build in [GitHub Actions](https://github.com/EmanMaqsood190/PANOTI/actions).
 2. Open the green **Android build** run.
 3. Scroll to **Artifacts** and download `panoti-debug-apk`.
 4. Extract the downloaded ZIP. Inside it is `app-debug.apk`.
