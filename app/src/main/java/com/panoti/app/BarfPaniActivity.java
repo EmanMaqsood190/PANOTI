@@ -3,6 +3,7 @@ package com.panoti.app;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
@@ -14,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.Timestamp;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
@@ -38,6 +40,12 @@ public class BarfPaniActivity extends AppCompatActivity {
     private LinearLayout list;
     private TextView countLabel;
     private TextView scanTagButton;
+    private TextView timerLabel;
+    private TextView startRoundButton;
+    private CountDownTimer roundTimer;
+    private long activeEndMillis=-1L;
+    private String roundPhase="READY";
+    private boolean finishingRound=false;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -125,6 +133,29 @@ public class BarfPaniActivity extends AppCompatActivity {
         ip.topMargin = dp(12);
         content.addView(instruction, ip);
 
+        LinearLayout roundPanel = new LinearLayout(this);
+        roundPanel.setOrientation(LinearLayout.VERTICAL);
+        roundPanel.setPadding(dp(15), dp(15), dp(15), dp(15));
+        roundPanel.setBackground(shape(color(R.color.panoti_surface), color(R.color.panoti_lime), 16));
+        LinearLayout.LayoutParams roundPanelParams = new LinearLayout.LayoutParams(-1, -2);
+        roundPanelParams.topMargin = dp(16);
+        content.addView(roundPanel, roundPanelParams);
+        TextView roundKicker = text("LIVE ROUND  /  THREE MINUTES", 10, color(R.color.panoti_muted), true);
+        roundPanel.addView(roundKicker);
+        timerLabel = text("READY TO PLAY", 27, color(R.color.panoti_lime), true);
+        LinearLayout.LayoutParams timerParams = new LinearLayout.LayoutParams(-1, -2);
+        timerParams.topMargin = dp(5);
+        roundPanel.addView(timerLabel, timerParams);
+        startRoundButton = text("START ROUND  /  03:00", 12, color(R.color.panoti_bg), true);
+        startRoundButton.setGravity(Gravity.CENTER);
+        startRoundButton.setPadding(dp(14), dp(15), dp(14), dp(15));
+        startRoundButton.setBackground(shape(color(R.color.panoti_lime), 0, 12));
+        LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(-1, -2);
+        startParams.topMargin = dp(12);
+        roundPanel.addView(startRoundButton, startParams);
+        startRoundButton.setVisibility(android.view.View.GONE);
+        startRoundButton.setOnClickListener(v -> startRound());
+
         TextView qrHeading = text("YOUR PLAYER TAG  /  SHOW THIS TO THE HOST", 10,
                 color(R.color.panoti_cyan), true);
         LinearLayout.LayoutParams qhp = new LinearLayout.LayoutParams(-1, -2);
@@ -168,6 +199,8 @@ public class BarfPaniActivity extends AppCompatActivity {
             if (error != null) { toast(error.getLocalizedMessage()); return; }
             if (snapshot == null || !snapshot.exists()) { finish(); return; }
             hostUid = snapshot.getString("hostUid");
+            Object state = snapshot.get("gameState");
+            handleRoundState(state instanceof Map ? (Map<String,Object>) state : null);
             renderMembers();
         }));
         registrations.add(room.collection("members").addSnapshotListener((snapshots, error) -> {
@@ -186,7 +219,8 @@ public class BarfPaniActivity extends AppCompatActivity {
 
     private void renderMembers() {
         if (list == null) return;
-        if (scanTagButton != null) scanTagButton.setVisibility(isHost() ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (scanTagButton != null) scanTagButton.setVisibility(isHost() && "RUNNING".equals(roundPhase) ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (startRoundButton != null) startRoundButton.setVisibility(isHost() && !"RUNNING".equals(roundPhase) && !"FINISHING".equals(roundPhase) ? android.view.View.VISIBLE : android.view.View.GONE);
         list.removeAllViews();
         int frozen = 0;
         int players = 0;
@@ -226,7 +260,7 @@ public class BarfPaniActivity extends AppCompatActivity {
             stateParams.topMargin = dp(3);
             info.addView(state, stateParams);
 
-            if (isHost()) {
+            if (isHost() && "RUNNING".equals(roundPhase)) {
                 TextView action = text(isFrozen ? "FREE" : "FREEZE", 10,
                         color(R.color.panoti_bg), true);
                 action.setGravity(Gravity.CENTER);
@@ -243,6 +277,7 @@ public class BarfPaniActivity extends AppCompatActivity {
     }
 
     private void scanPlayerTag() {
+        if (!isHost() || !"RUNNING".equals(roundPhase)) { toast("Start a round before tagging players."); return; }
         GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
                 .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
                 .enableAutoZoom()
@@ -270,12 +305,138 @@ public class BarfPaniActivity extends AppCompatActivity {
                 .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
     }
 
+    private void handleRoundState(Map<String,Object> state) {
+        if (state == null || !"BARF_PANI".equals(state.get("type"))) {
+            roundPhase = "READY";
+            activeEndMillis = -1L;
+            if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
+            if (timerLabel != null) timerLabel.setText("READY TO PLAY");
+            if (startRoundButton != null) startRoundButton.setText("START ROUND  /  03:00");
+            return;
+        }
+        String nextPhase = String.valueOf(state.get("phase"));
+        roundPhase = nextPhase;
+        if ("FINISHED".equals(nextPhase)) {
+            finishingRound = false;
+            if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
+            activeEndMillis = -1L;
+            if (timerLabel != null) {
+                Object survivors = state.get("survivorCount");
+                Object frozen = state.get("frozenCount");
+                timerLabel.setText("ROUND COMPLETE");
+                countLabel.setText(String.valueOf(survivors == null ? 0 : survivors)
+                        + " SURVIVED   /   " + String.valueOf(frozen == null ? 0 : frozen) + " FROZEN");
+            }
+            if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
+            return;
+        }
+        if (!"RUNNING".equals(nextPhase)) return;
+        finishingRound = false;
+        Object endValue = state.get("endsAt");
+        long endMillis = endValue instanceof Timestamp
+                ? ((Timestamp) endValue).toDate().getTime()
+                : endValue instanceof Number ? ((Number) endValue).longValue() : -1L;
+        if (endMillis <= 0L) {
+            if (timerLabel != null) timerLabel.setText("ROUND IN PROGRESS");
+            return;
+        }
+        if (activeEndMillis == endMillis && roundTimer != null) return;
+        activeEndMillis = endMillis;
+        if (roundTimer != null) roundTimer.cancel();
+        long remaining = Math.max(0L, endMillis - System.currentTimeMillis());
+        roundTimer = new CountDownTimer(remaining, 1000L) {
+            @Override public void onTick(long millisUntilFinished) {
+                long seconds = millisUntilFinished / 1000L;
+                if (timerLabel != null) timerLabel.setText(String.format(java.util.Locale.ROOT,
+                        "%02d:%02d", seconds / 60L, seconds % 60L));
+            }
+            @Override public void onFinish() {
+                if (timerLabel != null) timerLabel.setText("00:00");
+                if (isHost()) finishRound();
+            }
+        }.start();
+        renderMembers();
+    }
+
+    private void startRound() {
+        if (!isHost()) return;
+        if (members.size() < 3) { toast("Invite at least two players before starting."); return; }
+        if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
+        finishingRound = false;
+        long endMillis = System.currentTimeMillis() + 180000L;
+        Timestamp endsAt = new Timestamp(endMillis / 1000L,
+                (int) ((endMillis % 1000L) * 1000000L));
+        Map<String,Object> state = new HashMap<>();
+        state.put("type", "BARF_PANI");
+        state.put("phase", "RUNNING");
+        state.put("durationSeconds", 180);
+        state.put("startedAt", FieldValue.serverTimestamp());
+        state.put("endsAt", endsAt);
+        db.collection("rooms").document(roomId).update("gameState", state)
+                .addOnSuccessListener(unused -> toast("Round started. Three minutes on the clock!"))
+                .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+    }
+
+    private void finishRound() {
+        if (!isHost() || !"RUNNING".equals(roundPhase) || finishingRound) return;
+        finishingRound = true;
+        roundPhase = "FINISHING";
+        if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
+        db.collection("rooms").document(roomId).collection("members").get()
+                .addOnSuccessListener(snapshot -> {
+                    Map<String,Object> scores = new HashMap<>();
+                    int survivors = 0;
+                    int frozenCount = 0;
+                    com.google.firebase.firestore.WriteBatch batch = db.batch();
+                    for (DocumentSnapshot member : snapshot.getDocuments()) {
+                        if (member.getId().equals(hostUid)) continue;
+                        boolean frozen = Boolean.TRUE.equals(member.getBoolean("isFrozen"));
+                        if (frozen) frozenCount++; else survivors++;
+                        scores.put(member.getId(), frozen ? 0 : 10);
+                        if (frozen) {
+                            batch.update(member.getReference(), "isFrozen", false,
+                                    "freedAt", FieldValue.serverTimestamp());
+                        }
+                    }
+                    Map<String,Object> state = new HashMap<>();
+                    state.put("type", "BARF_PANI");
+                    state.put("phase", "FINISHED");
+                    state.put("durationSeconds", 180);
+                    state.put("survivorCount", survivors);
+                    state.put("frozenCount", frozenCount);
+                    state.put("scores", scores);
+                    state.put("finishedAt", FieldValue.serverTimestamp());
+                    db.collection("rooms").document(roomId).update("gameState", state)
+                            .addOnSuccessListener(unused -> {
+                                roundPhase = "FINISHED";
+                                finishingRound = false;
+                                if (timerLabel != null) timerLabel.setText("ROUND COMPLETE");
+                                if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
+                                batch.commit().addOnFailureListener(error ->
+                                        toast("Round ended, but automatic unfreeze needs a retry: " + error.getLocalizedMessage()));
+                                toast("Time! " + survivors + " players survived and earned 10 points.");
+                                renderMembers();
+                            })
+                            .addOnFailureListener(error -> {
+                                roundPhase = "RUNNING";
+                                finishingRound = false;
+                                toast("Could not finish the round: " + error.getLocalizedMessage());
+                            });
+                })
+                .addOnFailureListener(error -> {
+                    roundPhase = "RUNNING";
+                    finishingRound = false;
+                    toast("Could not calculate scores: " + error.getLocalizedMessage());
+                });
+    }
+
     private boolean isHost() {
         return currentUid != null && currentUid.equals(hostUid);
     }
 
     private void setFrozen(String uid, boolean frozen) {
         if (!isHost()) return;
+        if (!"RUNNING".equals(roundPhase)) { toast("Start a round before changing player status."); return; }
         Map<String, Object> update = new HashMap<>();
         update.put("isFrozen", frozen);
         update.put(frozen ? "frozenAt" : "freedAt", FieldValue.serverTimestamp());
@@ -292,6 +453,7 @@ public class BarfPaniActivity extends AppCompatActivity {
 
     @Override protected void onDestroy() {
         for (ListenerRegistration registration : registrations) registration.remove();
+        if (roundTimer != null) roundTimer.cancel();
         super.onDestroy();
     }
 }
