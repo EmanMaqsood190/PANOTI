@@ -31,7 +31,7 @@ Last updated: 14 December 2026
 
 The app uses Firebase Authentication and Cloud Firestore on the Spark plan. It does not deploy Firebase Cloud Functions, Cloud Storage, paid map APIs or a billing account. Nearby Connections and Google Code Scanner are Google Play services libraries; they do not require Firebase billing. Device-to-device discovery requires Google Play services and nearby-device permissions.
 
-The host-moderator model is a deliberate Spark-plan compromise. The host is trusted and does not participate as a player in Imposter, Mafia or Barf Pani. This is suitable for casual campus play, not a tamper-proof competitive game server.
+The host-moderator model is a deliberate Spark-plan compromise. The host is trusted and does not participate as a player in Imposter, Mafia, Barf Pani or Ludo. This is suitable for casual campus play, not a tamper-proof competitive game server.
 
 ## Remaining work
 
