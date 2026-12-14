@@ -1,0 +1,508 @@
+package com.panoti.app;
+
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.GridLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
+
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class LudoActivity extends AppCompatActivity {
+    public static final String EXTRA_ROOM_ID = "room_id";
+    private static final int[] PLAYER_COLORS = {
+            0xFFFF5B62, 0xFF37C9A5, 0xFFFFC857, 0xFF8D83FF
+    };
+    private final SecureRandom random = new SecureRandom();
+    private FirebaseFirestore db;
+    private DocumentReference roomRef;
+    private ListenerRegistration registration;
+    private String roomId;
+    private String currentUid;
+    private boolean host;
+    private boolean initializing;
+    private Map<String, Object> game = new HashMap<>();
+    private LinearLayout root;
+    private LinearLayout playersPanel;
+    private TextView statusText;
+    private TextView diceText;
+    private TextView turnText;
+    private Button rollButton;
+    private Button rematchButton;
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private int color(int id) {
+        return ContextCompat.getColor(this, id);
+    }
+
+    private TextView label(String value, int size, int tint, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(tint);
+        view.setTypeface(Typeface.create("sans-serif-condensed",
+                bold ? Typeface.BOLD : Typeface.NORMAL));
+        return view;
+    }
+
+    private GradientDrawable shape(int fill, int stroke, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(dp(radius));
+        if (stroke != 0) drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        roomId = getIntent().getStringExtra(EXTRA_ROOM_ID);
+        currentUid = FirebaseAuth.getInstance().getUid();
+        if (roomId == null || currentUid == null) {
+            finish();
+            return;
+        }
+        db = FirebaseFirestore.getInstance();
+        roomRef = db.collection("rooms").document(roomId);
+        buildScreen();
+        registration = roomRef.addSnapshotListener((snapshot, error) -> {
+            if (error != null) {
+                toast("Ludo sync error: " + error.getLocalizedMessage());
+                return;
+            }
+            if (snapshot == null || !snapshot.exists()) {
+                toast("This Ludo room is no longer available.");
+                finish();
+                return;
+            }
+            host = currentUid.equals(snapshot.getString("hostUid"));
+            Object stateValue = snapshot.get("gameState");
+            if (stateValue instanceof Map) {
+                // Firestore snapshots return a detached map; rebuild nested collections
+                // before applying local display logic.
+                game = new HashMap<>((Map<String, Object>) stateValue);
+                renderGame();
+            } else if (host && !initializing) {
+                initializeGame();
+            } else {
+                statusText.setText("WAITING FOR HOST TO SET UP THE BOARD");
+            }
+        });
+    }
+
+    private void buildScreen() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(color(R.color.panoti_bg));
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(24), dp(20), dp(30));
+
+        TextView back = label("←  BACK TO ROOM", 11, color(R.color.panoti_lime), true);
+        root.addView(back);
+        back.setOnClickListener(v -> finish());
+
+        TextView brand = label("PANOTI.", 27, color(R.color.panoti_lime), true);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = dp(22);
+        root.addView(brand, bp);
+
+        TextView heading = label("LUDO.", 38, color(R.color.panoti_text), true);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = dp(7);
+        root.addView(heading, hp);
+
+        TextView subtitle = label("FOUR TOKENS. ONE FINISH LINE.", 10,
+                color(R.color.panoti_cyan), true);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(2);
+        root.addView(subtitle, sp);
+
+        statusText = label("SYNCING THE BOARD...", 11, color(R.color.panoti_muted), true);
+        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(-1, -2);
+        stp.topMargin = dp(18);
+        root.addView(statusText, stp);
+
+        LinearLayout boardCard = new LinearLayout(this);
+        boardCard.setOrientation(LinearLayout.VERTICAL);
+        boardCard.setPadding(dp(12), dp(14), dp(12), dp(14));
+        boardCard.setBackground(shape(color(R.color.panoti_surface), 0, 17));
+        LinearLayout.LayoutParams bcp = new LinearLayout.LayoutParams(-1, -2);
+        bcp.topMargin = dp(15);
+        root.addView(boardCard, bcp);
+        boardCard.addView(label("THE 52-STEP RACE TRACK", 11,
+                color(R.color.panoti_text), true));
+        TextView boardHint = label("Each square is one space around the board. Tokens need a six to leave base and an exact roll to finish.", 10,
+                color(R.color.panoti_muted), false);
+        boardHint.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams bhp = new LinearLayout.LayoutParams(-1, -2);
+        bhp.topMargin = dp(4);
+        boardCard.addView(boardHint, bhp);
+        GridLayout track = new GridLayout(this);
+        track.setColumnCount(13);
+        track.setRowCount(4);
+        LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(-1, -2);
+        trackParams.topMargin = dp(12);
+        boardCard.addView(track, trackParams);
+        for (int i = 0; i < 52; i++) {
+            TextView cell = label(String.valueOf(i + 1), 9,
+                    color(R.color.panoti_muted), true);
+            cell.setGravity(Gravity.CENTER);
+            cell.setBackground(shape(color(R.color.panoti_surface_2), 0, 5));
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+            params.width = 0;
+            params.height = dp(29);
+            params.columnSpec = GridLayout.spec(i % 13, 1f);
+            params.rowSpec = GridLayout.spec(i / 13);
+            params.setMargins(dp(2), dp(2), dp(2), dp(2));
+            track.addView(cell, params);
+        }
+
+        LinearLayout diceCard = new LinearLayout(this);
+        diceCard.setOrientation(LinearLayout.VERTICAL);
+        diceCard.setGravity(Gravity.CENTER);
+        diceCard.setPadding(dp(15), dp(15), dp(15), dp(15));
+        diceCard.setBackground(shape(color(R.color.panoti_surface_2), color(R.color.panoti_lime), 16));
+        LinearLayout.LayoutParams dcp = new LinearLayout.LayoutParams(-1, -2);
+        dcp.topMargin = dp(14);
+        root.addView(diceCard, dcp);
+        turnText = label("WAITING FOR PLAYERS", 13, color(R.color.panoti_text), true);
+        diceCard.addView(turnText);
+        diceText = label("—", 42, color(R.color.panoti_lime), true);
+        LinearLayout.LayoutParams dtp = new LinearLayout.LayoutParams(-1, -2);
+        dtp.topMargin = dp(4);
+        diceText.setGravity(Gravity.CENTER);
+        diceCard.addView(diceText, dtp);
+        rollButton = new Button(this);
+        rollButton.setText("ROLL DICE");
+        rollButton.setAllCaps(false);
+        rollButton.setTextColor(color(R.color.panoti_bg));
+        rollButton.setBackground(shape(color(R.color.panoti_lime), 0, 12));
+        LinearLayout.LayoutParams rbp = new LinearLayout.LayoutParams(-1, dp(48));
+        rbp.topMargin = dp(9);
+        diceCard.addView(rollButton, rbp);
+        rollButton.setOnClickListener(v -> rollDice());
+
+        TextView playersHeading = label("CREW / TOKENS", 11, color(R.color.panoti_muted), true);
+        LinearLayout.LayoutParams php = new LinearLayout.LayoutParams(-1, -2);
+        php.topMargin = dp(23);
+        root.addView(playersHeading, php);
+        playersPanel = new LinearLayout(this);
+        playersPanel.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ppp = new LinearLayout.LayoutParams(-1, -2);
+        ppp.topMargin = dp(9);
+        root.addView(playersPanel, ppp);
+
+        rematchButton = new Button(this);
+        rematchButton.setText("PLAY AGAIN");
+        rematchButton.setAllCaps(false);
+        rematchButton.setTextColor(color(R.color.panoti_text));
+        rematchButton.setBackground(shape(color(R.color.panoti_surface), color(R.color.panoti_surface_2), 12));
+        LinearLayout.LayoutParams rmp = new LinearLayout.LayoutParams(-1, dp(46));
+        rmp.topMargin = dp(18);
+        root.addView(rematchButton, rmp);
+        rematchButton.setVisibility(android.view.View.GONE);
+        rematchButton.setOnClickListener(v -> startRematch());
+
+        TextView note = label("HOST-MODERATED MODE / The host operates the shared dice and token controls. All players see the same synced board.", 10,
+                color(R.color.panoti_muted), false);
+        note.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        np.topMargin = dp(14);
+        root.addView(note, np);
+
+        scroll.addView(root);
+        setContentView(scroll);
+    }
+
+    private void initializeGame() {
+        initializing = true;
+        roomRef.collection("members").get().addOnSuccessListener(snapshot -> {
+            List<String> players = new ArrayList<>();
+            Map<String, Object> names = new HashMap<>();
+            for (DocumentSnapshot member : snapshot.getDocuments()) {
+                if (!currentUid.equals(member.getId())) {
+                    players.add(member.getId());
+                    names.put(member.getId(), member.getString("displayName") == null
+                            ? "Player" : member.getString("displayName"));
+                }
+            }
+            if (players.size() < 2 || players.size() > 4) {
+                initializing = false;
+                statusText.setText("LUDO NEEDS 2–4 PLAYERS PLUS THE HOST");
+                toast("Ludo needs two to four players, plus the host moderator.");
+                return;
+            }
+            Map<String, Object> positions = new HashMap<>();
+            for (String uid : players) positions.put(uid, new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L)));
+            Map<String, Object> fresh = new HashMap<>();
+            fresh.put("type", "LUDO");
+            fresh.put("phase", "PLAYING");
+            fresh.put("players", players);
+            fresh.put("names", names);
+            fresh.put("positions", positions);
+            fresh.put("turnIndex", 0L);
+            fresh.put("diceValue", 0L);
+            fresh.put("lastMove", "The game is ready. Roll a six to bring a token out.");
+            roomRef.update("gameState", fresh)
+                    .addOnSuccessListener(unused -> initializing = false)
+                    .addOnFailureListener(error -> {
+                        initializing = false;
+                        toast("Could not set up Ludo: " + error.getLocalizedMessage());
+                    });
+        }).addOnFailureListener(error -> {
+            initializing = false;
+            toast("Could not load the players: " + error.getLocalizedMessage());
+        });
+    }
+
+    private List<String> players() {
+        Object value = game.get("players");
+        List<String> result = new ArrayList<>();
+        if (value instanceof List) for (Object item : (List<?>) value) result.add(String.valueOf(item));
+        return result;
+    }
+
+    private Map<String, Object> names() {
+        Object value = game.get("names");
+        return value instanceof Map ? (Map<String, Object>) value : new HashMap<>();
+    }
+
+    private Map<String, Object> positions() {
+        Object value = game.get("positions");
+        return value instanceof Map ? (Map<String, Object>) value : new HashMap<>();
+    }
+
+    private ArrayList<Long> tokenPositions(String uid) {
+        Object value = positions().get(uid);
+        ArrayList<Long> result = new ArrayList<>();
+        if (value instanceof List) {
+            for (Object item : (List<?>) value) result.add(((Number) item).longValue());
+        }
+        while (result.size() < 4) result.add(0L);
+        return result;
+    }
+
+    private int turnIndex() {
+        Object value = game.get("turnIndex");
+        return value instanceof Number ? ((Number) value).intValue() : 0;
+    }
+
+    private int diceValue() {
+        Object value = game.get("diceValue");
+        return value instanceof Number ? ((Number) value).intValue() : 0;
+    }
+
+    private String phase() {
+        Object value = game.get("phase");
+        return value == null ? "PLAYING" : String.valueOf(value);
+    }
+
+    private void renderGame() {
+        List<String> players = players();
+        if (players.isEmpty()) return;
+        int index = Math.max(0, Math.min(turnIndex(), players.size() - 1));
+        String turnUid = players.get(index);
+        String turnName = String.valueOf(names().getOrDefault(turnUid, "Player " + (index + 1)));
+        int dice = diceValue();
+        String lastMove = String.valueOf(game.getOrDefault("lastMove", "Game in progress."));
+        if ("FINISHED".equals(phase())) {
+            statusText.setText("GAME FINISHED / " + lastMove);
+            turnText.setText("WINNER: " + turnName);
+            diceText.setText("🏆");
+            rollButton.setEnabled(false);
+            rematchButton.setVisibility(host ? android.view.View.VISIBLE : android.view.View.GONE);
+        } else {
+            statusText.setText(lastMove);
+            turnText.setText("TURN: " + turnName.toUpperCase());
+            diceText.setText(dice == 0 ? "—" : String.valueOf(dice));
+            boolean hostCanRoll = host && turnUid != null && dice == 0;
+            rollButton.setEnabled(hostCanRoll);
+            rollButton.setText(host ? (dice == 0 ? "ROLL DICE" : "SELECT A TOKEN BELOW") : "HOST CONTROLS THE DICE");
+            rematchButton.setVisibility(android.view.View.GONE);
+        }
+        playersPanel.removeAllViews();
+        for (int i = 0; i < players.size(); i++) {
+            String uid = players.get(i);
+            String name = String.valueOf(names().getOrDefault(uid, "Player " + (i + 1)));
+            int tint = PLAYER_COLORS[i % PLAYER_COLORS.length];
+            ArrayList<Long> tokens = tokenPositions(uid);
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(12), dp(11), dp(12), dp(11));
+            card.setBackground(shape(color(R.color.panoti_surface), tint, 13));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+            cp.topMargin = dp(7);
+            playersPanel.addView(card, cp);
+            LinearLayout top = new LinearLayout(this);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            card.addView(top);
+            TextView player = label((i == index ? "▶  " : "") + name.toUpperCase(), 12, tint, true);
+            top.addView(player, new LinearLayout.LayoutParams(0, -2, 1));
+            int homeCount = 0;
+            for (Long position : tokens) if (position == 57L) homeCount++;
+            top.addView(label(homeCount + "/4 HOME", 9, color(R.color.panoti_muted), true));
+            LinearLayout tokenRow = new LinearLayout(this);
+            tokenRow.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams trp = new LinearLayout.LayoutParams(-1, -2);
+            trp.topMargin = dp(8);
+            card.addView(tokenRow, trp);
+            for (int token = 0; token < 4; token++) {
+                final int tokenIndex = token;
+                long progress = tokens.get(token);
+                String text = "P" + (token + 1) + "  " + (progress == 0 ? "BASE" : progress == 57 ? "HOME" : progress + "/57");
+                Button pawn = new Button(this);
+                pawn.setText(text);
+                pawn.setTextSize(9);
+                pawn.setAllCaps(false);
+                pawn.setMinWidth(0);
+                pawn.setPadding(dp(3), 0, dp(3), 0);
+                pawn.setTextColor(color(R.color.panoti_text));
+                pawn.setBackground(shape(color(R.color.panoti_surface_2), tint, 9));
+                LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(42), 1);
+                pp.setMargins(dp(2), 0, dp(2), 0);
+                tokenRow.addView(pawn, pp);
+                boolean selectable = host && i == index && dice > 0
+                        && (progress == 0 ? dice == 6 : progress < 57 && progress + dice <= 57);
+                pawn.setEnabled(selectable && !"FINISHED".equals(phase()));
+                pawn.setAlpha(pawn.isEnabled() ? 1f : 0.48f);
+                pawn.setOnClickListener(v -> moveToken(uid, tokenIndex));
+            }
+        }
+    }
+
+    private void rollDice() {
+        if (!host || !"PLAYING".equals(phase()) || diceValue() != 0) return;
+        List<String> players = players();
+        if (players.isEmpty()) return;
+        String uid = players.get(Math.max(0, Math.min(turnIndex(), players.size() - 1)));
+        ArrayList<Long> tokens = tokenPositions(uid);
+        int roll = random.nextInt(6) + 1;
+        boolean legal = false;
+        for (long progress : tokens) {
+            if ((progress == 0 && roll == 6) || (progress > 0 && progress < 57 && progress + roll <= 57)) {
+                legal = true;
+                break;
+            }
+        }
+        Map<String, Object> next = new HashMap<>(game);
+        if (!legal) {
+            next.put("diceValue", 0L);
+            next.put("turnIndex", (long) ((turnIndex() + 1) % players.size()));
+            next.put("lastMove", "Rolled " + roll + ". No legal move; turn passed.");
+        } else {
+            next.put("diceValue", (long) roll);
+            next.put("lastMove", "Rolled " + roll + ". Choose one highlighted token.");
+        }
+        saveState(next);
+    }
+
+    private void moveToken(String uid, int tokenIndex) {
+        if (!host || diceValue() == 0 || !"PLAYING".equals(phase())) return;
+        List<String> players = players();
+        if (players.isEmpty() || !players.get(turnIndex()).equals(uid)) return;
+        int roll = diceValue();
+        ArrayList<Long> moving = tokenPositions(uid);
+        long old = moving.get(tokenIndex);
+        if (old == 0 && roll != 6) return;
+        if (old > 0 && (old == 57 || old + roll > 57)) return;
+        long updated = old == 0 ? 1 : old + roll;
+        moving.set(tokenIndex, updated);
+
+        Map<String, Object> allPositions = new HashMap<>(positions());
+        allPositions.put(uid, moving);
+        boolean captured = false;
+        if (updated < 57) {
+            int playerIndex = players.indexOf(uid);
+            int cell = (playerIndex * 13 + (int) updated - 1) % 52;
+            if (!isSafeCell(cell)) {
+                for (int p = 0; p < players.size(); p++) {
+                    String opponentUid = players.get(p);
+                    if (opponentUid.equals(uid)) continue;
+                    ArrayList<Long> opponentTokens = tokenPositions(opponentUid);
+                    for (int t = 0; t < opponentTokens.size(); t++) {
+                        long progress = opponentTokens.get(t);
+                        if (progress > 0 && progress < 57
+                                && (p * 13 + (int) progress - 1) % 52 == cell) {
+                            opponentTokens.set(t, 0L);
+                            captured = true;
+                        }
+                    }
+                    allPositions.put(opponentUid, opponentTokens);
+                }
+            }
+        }
+        boolean won = true;
+        for (long progress : moving) if (progress != 57) won = false;
+
+        Map<String, Object> next = new HashMap<>(game);
+        next.put("positions", allPositions);
+        if (won) {
+            next.put("phase", "FINISHED");
+            next.put("winnerUid", uid);
+            next.put("lastMove", String.valueOf(names().getOrDefault(uid, "Player")) + " brought all four tokens home!");
+        } else if (roll == 6 || captured) {
+            next.put("diceValue", 0L);
+            next.put("lastMove", captured ? "Capture! The opponent token returns to base. Roll again." : "Six! Roll again.");
+        } else {
+            next.put("diceValue", 0L);
+            next.put("turnIndex", (long) ((turnIndex() + 1) % players.size()));
+            next.put("lastMove", "Token moved. Next player's turn.");
+        }
+        saveState(next);
+    }
+
+    private boolean isSafeCell(int cell) {
+        return cell == 0 || cell == 8 || cell == 13 || cell == 21
+                || cell == 26 || cell == 34 || cell == 39 || cell == 47;
+    }
+
+    private void saveState(Map<String, Object> next) {
+        roomRef.update("gameState", next)
+                .addOnFailureListener(error -> toast("Move was not saved: " + error.getLocalizedMessage()));
+    }
+
+    private void startRematch() {
+        if (!host) return;
+        Map<String, Object> next = new HashMap<>(game);
+        Map<String, Object> positions = new HashMap<>();
+        for (String uid : players()) positions.put(uid, new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L)));
+        next.put("positions", positions);
+        next.put("turnIndex", 0L);
+        next.put("diceValue", 0L);
+        next.put("phase", "PLAYING");
+        next.remove("winnerUid");
+        next.put("lastMove", "Rematch ready. Roll a six to leave base.");
+        saveState(next);
+    }
+
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    @Override protected void onDestroy() {
+        if (registration != null) registration.remove();
+        super.onDestroy();
+    }
+}
