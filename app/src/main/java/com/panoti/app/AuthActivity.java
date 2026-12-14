@@ -322,17 +322,24 @@ public class AuthActivity extends AppCompatActivity {
     }
 
     private void publishPublicProfile(String playerUid, String displayName, String username) {
-        Map<String, Object> publicProfile = new HashMap<>();
-        publicProfile.put("displayName", displayName);
-        publicProfile.put("username", username);
-        publicProfile.put("score", 0);
-        db.collection("publicProfiles").document(playerUid).set(publicProfile,
-                com.google.firebase.firestore.SetOptions.merge())
-                .addOnSuccessListener(unused -> openHome())
-                .addOnFailureListener(error -> {
-                    setLoading(false);
-                    showError(error, "Could not publish your player card.");
-                });
+        db.collection("publicProfiles").document(playerUid).get().addOnSuccessListener(existing -> {
+            Map<String, Object> publicProfile = new HashMap<>();
+            publicProfile.put("displayName", displayName);
+            publicProfile.put("username", username);
+            if (!existing.exists() || existing.getLong("score") == null) {
+                publicProfile.put("score", 0);
+            }
+            db.collection("publicProfiles").document(playerUid)
+                    .set(publicProfile, com.google.firebase.firestore.SetOptions.merge())
+                    .addOnSuccessListener(unused -> openHome())
+                    .addOnFailureListener(error -> {
+                        setLoading(false);
+                        showError(error, "Could not publish your player card.");
+                    });
+        }).addOnFailureListener(error -> {
+            setLoading(false);
+            showError(error, "Could not load your player card.");
+        });
     }
 
     private void setLoading(boolean loading) {
