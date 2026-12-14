@@ -464,6 +464,16 @@ test("Barf Pani members cannot finish the round before the three-minute deadline
     });
   });
 
+  const hostDb = env.authenticatedContext("host").firestore();
+  await assertFails(updateDoc(doc(hostDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.survivorCount": 1,
+    "gameState.frozenCount": 1,
+    "gameState.scores": { player: 10, muted: 0 },
+    "gameState.teamScores": { A: 10, B: 0 },
+    "gameState.finishedAt": serverTimestamp()
+  }));
+
   const playerDb = env.authenticatedContext("player").firestore();
   await assertFails(updateDoc(doc(playerDb, "rooms/room1"), {
     "gameState.phase": "FINISHED",
