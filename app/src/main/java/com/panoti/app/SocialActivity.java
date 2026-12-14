@@ -23,6 +23,9 @@ import com.google.firebase.firestore.Query;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class SocialActivity extends AppCompatActivity {
     public static final String EXTRA_TAB = "social_tab";
@@ -30,6 +33,10 @@ public class SocialActivity extends AppCompatActivity {
     private ListenerRegistration incomingListener;
     private ListenerRegistration outgoingListener;
     private ListenerRegistration leaderboardListener;
+    private ListenerRegistration acceptedIncomingListener;
+    private ListenerRegistration acceptedOutgoingListener;
+    private final Set<String> acceptedIncoming = new HashSet<>();
+    private final Set<String> acceptedOutgoing = new HashSet<>();
     private LinearLayout body;
     private EditText usernameInput;
     private String uid;
@@ -147,21 +154,40 @@ public class SocialActivity extends AppCompatActivity {
                 });
             }
         });
-        db.collection("friendRequests").whereEqualTo("status","ACCEPTED").whereEqualTo("toUid",uid)
-                .addSnapshotListener((snapshots,error)->renderFriendsList("friends",snapshots,error,false));
-        db.collection("friendRequests").whereEqualTo("status","ACCEPTED").whereEqualTo("fromUid",uid)
-                .addSnapshotListener((snapshots,error)->renderFriendsList("friends",snapshots,error,true));
+        acceptedIncomingListener=db.collection("friendRequests").whereEqualTo("status","ACCEPTED").whereEqualTo("toUid",uid)
+                .addSnapshotListener((snapshots,error)->updateAcceptedFriends(snapshots,error,false));
+        acceptedOutgoingListener=db.collection("friendRequests").whereEqualTo("status","ACCEPTED").whereEqualTo("fromUid",uid)
+                .addSnapshotListener((snapshots,error)->updateAcceptedFriends(snapshots,error,true));
     }
 
-    private void renderFriendsList(String tag, com.google.firebase.firestore.QuerySnapshot snapshots, Exception error, boolean outgoing) {
-        if(error!=null||snapshots==null)return;
-        LinearLayout list=(LinearLayout)body.findViewWithTag(tag);
-        for(DocumentSnapshot request:snapshots.getDocuments()){
-            String friend=outgoing?request.getString("toUid"):request.getString("fromUid");
-            if(friend==null)continue;
-            db.collection("publicProfiles").document(friend).get().addOnSuccessListener(profile->{
-                String name=profile.getString("displayName");String username=profile.getString("username");
-                requestCard(list,(name==null?"Player":name)+"  @"+(username==null?"player":username),"CREW",null);
+    private void updateAcceptedFriends(com.google.firebase.firestore.QuerySnapshot snapshots,
+                                        Exception error, boolean outgoing) {
+        if (error != null || snapshots == null) return;
+        Set<String> destination = outgoing ? acceptedOutgoing : acceptedIncoming;
+        destination.clear();
+        for (DocumentSnapshot request : snapshots.getDocuments()) {
+            String friend = outgoing ? request.getString("toUid") : request.getString("fromUid");
+            if (friend != null) destination.add(friend);
+        }
+        renderAcceptedFriends();
+    }
+
+    private void renderAcceptedFriends() {
+        LinearLayout list = (LinearLayout) body.findViewWithTag("friends");
+        list.removeAllViews();
+        Set<String> all = new LinkedHashSet<>();
+        all.addAll(acceptedIncoming);
+        all.addAll(acceptedOutgoing);
+        if (all.isEmpty()) {
+            empty(list, "Your crew list is empty. Send a request to change that.");
+            return;
+        }
+        for (String friend : all) {
+            db.collection("publicProfiles").document(friend).get().addOnSuccessListener(profile -> {
+                String name = profile.getString("displayName");
+                String username = profile.getString("username");
+                requestCard(list, (name == null ? "Player" : name) + "  @" +
+                        (username == null ? "player" : username), "CREW", null);
             });
         }
     }
@@ -194,5 +220,5 @@ public class SocialActivity extends AppCompatActivity {
                 });
     }
     private void toast(String message){Toast.makeText(this,message==null?"PANOTI update":message,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){if(incomingListener!=null)incomingListener.remove();if(outgoingListener!=null)outgoingListener.remove();if(leaderboardListener!=null)leaderboardListener.remove();super.onDestroy();}
+    @Override protected void onDestroy(){if(incomingListener!=null)incomingListener.remove();if(outgoingListener!=null)outgoingListener.remove();if(acceptedIncomingListener!=null)acceptedIncomingListener.remove();if(acceptedOutgoingListener!=null)acceptedOutgoingListener.remove();if(leaderboardListener!=null)leaderboardListener.remove();super.onDestroy();}
 }
