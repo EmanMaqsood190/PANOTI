@@ -76,7 +76,7 @@ public class RoomSetupActivity extends AppCompatActivity {
         brandParams.topMargin = dp(42);
         content.addView(brand, brandParams);
 
-        heading = label(createMode ? "BUILD YOUR\\nGAME ROOM." : "JOIN THE\\nCHAOS.", 34, white, true);
+        heading = label(createMode ? "BUILD YOUR\nGAME ROOM." : "JOIN THE\nCHAOS.", 34, white, true);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
         headingParams.topMargin = dp(18);
         content.addView(heading, headingParams);
@@ -120,17 +120,17 @@ public class RoomSetupActivity extends AppCompatActivity {
                 String selected = String.valueOf(gamePicker.getSelectedItem());
                 switch (selected) {
                     case "Imposter":
-                        gameNote.setText("IMPOSTER  /  HOST MODERATED\\nThe host runs the round and does not vote. Invite at least three other players.");
+                        gameNote.setText("IMPOSTER  /  HOST MODERATED\nThe host runs the round and does not vote. Invite at least three other players.");
                         break;
                     case "Hide & Seek":
-                        gameNote.setText("HIDE & SEEK  /  CAMPUS ZONE\\nThe host sets the play zone and starts the timer. Invite at least two other players.");
+                        gameNote.setText("HIDE & SEEK  /  CAMPUS ZONE\nThe host sets the play zone and starts the timer. Invite at least two other players.");
                         break;
                     case "Mafia":
-                        gameNote.setText("MAFIA  /  HOST MODERATED\\nThe host manages night and day phases. Invite at least five other players.");
+                        gameNote.setText("MAFIA  /  HOST MODERATED\nThe host manages night and day phases. Invite at least five other players.");
                         break;
                     case "Barf Pani":
                     default:
-                        gameNote.setText("BARF PANI  /  HOST MODERATED\\nThe host controls teams and freeze actions. Invite at least two other players.");
+                        gameNote.setText("BARF PANI  /  HOST MODERATED\nThe host controls teams and freeze actions. Invite at least two other players.");
                         break;
                 }
             };
