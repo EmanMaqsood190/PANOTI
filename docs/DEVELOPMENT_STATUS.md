@@ -4,39 +4,55 @@ Last updated: 14 December 2026
 
 ## Implemented in source
 
-### App foundation
+### App foundation and visual direction
 - Native Android app using Java and programmatic Android views.
-- Dark Neon Arcade visual system: midnight charcoal, electric lime, restrained purple/cyan accents, condensed display typography and solid-color surfaces.
-- Home game hub and Play / Friends / Scores / Profile navigation.
-- Profile display and sign-out.
-- Email/password Firebase Authentication.
-- Firestore user profile creation.
+- Dark Neon Arcade visual identity: midnight charcoal, electric lime, restrained purple/cyan accents, condensed display typography and solid-color surfaces.
+- Home game hub, Play / Friends / Scores / Profile navigation and dedicated Offline Radio entry point.
+- Firebase email/password authentication, player profile creation and sign-out.
 - Room creation, six-character invite codes, joining, live lobby membership, host start and leave/close flow.
+- Room-only live chat with a 500-character message limit.
 
-### Playable game flows in this milestone
-- **Imposter:** host-moderated round; the host is not a player. Three additional players are required. The host assigns private roles, opens discussion/voting and resolves votes. Each player can read only their own role; the host can inspect roles and votes to moderate the round.
-- **Barf Pani:** live player list with host-controlled freeze/unfreeze state updates. The current milestone is a manual moderator control; QR tagging and automatic nearby interactions are not implemented yet.
+### Social features
+- Search public player cards by PANOTI username.
+- Send, view and accept friend requests.
+- Campus leaderboard with XP.
+- Imposter and Mafia round participation/win XP is written by each signed-in player to their own public profile. This is a casual score system, not a cheat-proof ranking service.
 
-## Firebase cost constraint
+### Game flows
+- **Imposter:** host-moderated round; host is not a player. Three additional players are required. Host assigns private roles, opens discussion/voting and resolves votes. Players read only their own role; host can moderate.
+- **Barf Pani:** live roster, individual QR tags, host QR scanning to freeze a tagged player, and host freeze/unfreeze controls.
+- **Hide & Seek:** host calibrates a campus-zone centre using the device's location, starts a round with a randomly selected seeker, players check their own distance to the zone locally, and the seeker can scan a hider's QR tag. Hiders' precise GPS coordinates are not uploaded.
+- **Mafia:** host assigns private Mafia / Doctor / Detective / Villager roles, runs night choices, doctor protection, detective checks, day discussion, town voting and player elimination.
+- **Offline Radio:** nearby-device advertising/discovery, confirmation-code pairing and text messages over Google Nearby Connections. Radio messages are peer-to-peer and are not sent through Firestore.
 
-The current architecture intentionally uses Firebase Authentication and Cloud Firestore on the Spark plan. It does not require Cloud Functions, Cloud Storage, paid map services or a billing account. The host-moderator approach is a deliberate compromise for game authority: the host is trusted and is not a participant in Imposter or Barf Pani.
+## No-billing architecture
 
-Firestore rules are in `firestore.rules`. Publish the current repository version in Firebase Console > Firestore Database > Rules. Never replace it with public test rules.
+The app uses Firebase Authentication and Cloud Firestore on the Spark plan. It does not deploy Firebase Cloud Functions, Cloud Storage, paid map APIs or a billing account. Nearby Connections and Google Code Scanner are Google Play services libraries; they do not require Firebase billing. Device-to-device discovery requires Google Play services and nearby-device permissions.
 
-## Not implemented yet
+The host-moderator model is a deliberate Spark-plan compromise. The host is trusted and does not participate as a player in Imposter, Mafia or Barf Pani. This is suitable for casual campus play, not a tamper-proof competitive game server.
 
-- Hide & Seek GPS zones, campus calibration, location privacy and QR catch flow.
-- Barf Pani QR scanning and automatic tag/unfreeze mechanics.
-- Mafia roles, night/day phases and voting.
-- Friends, friend requests and leaderboard scoring.
-- Room chat, moderation, mute/report and host kick controls.
-- Nearby Connections offline radio.
-- Push notifications, onboarding polish and release signing.
-- Automated Firestore Rules tests and device-level multiplayer testing.
+## Remaining work
+
+- Full moderation: host kick, mute, report and anti-spam controls.
+- A richer Mafia endgame / win-condition flow and more robust role action validation.
+- Barf Pani round timer, automatic unfreeze / team scoring and game-end logic.
+- Hide & Seek two-point campus calibration, configurable zone size, out-of-zone warnings and round timer. Current milestone uses one calibrated centre with a 120 m radius.
+- Offline Radio audio/voice mode, background behavior and device compatibility testing. Current milestone is nearby text radio.
+- Ludo, push notifications, onboarding polish, release signing and store-ready privacy/legal pages.
+- Automated Firestore Rules tests and multi-device testing.
+
+## Firebase rules and setup
+
+- Rules source: `firestore.rules`.
+- Owner setup: `docs/FIREBASE_SETUP.md`.
+- The latest rules include public player cards, friend requests, room chat, Mafia night actions, QR tagging and private roles. Publish the current repository file in Firebase Console > Firestore Database > Rules. Never replace it with public test rules.
+- `app/google-services.json` is local configuration and remains ignored by Git.
 
 ## Build and test status
 
-GitHub Actions assembles a debug APK using a temporary placeholder Firebase configuration. This verifies compilation only; it does not connect to the owner's Firebase project or prove runtime behavior. A GitHub Actions debug APK build completed successfully for source commit `ff00a98` and uploaded the `panoti-debug-apk` artifact. This verifies compilation, not runtime Firebase behavior. Real testing still requires the owner's local `app/google-services.json`, the current published Firestore rules and at least two or more Android devices/accounts as required by each game.
+GitHub Actions has successfully assembled a debug APK for an earlier source milestone. Each new source commit triggers a fresh build. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior. Check the latest workflow run before treating the newest source as build-verified.
+
+Real testing still requires the owner's local `app/google-services.json`, current published Firestore rules, Google Play services on supported devices, location/nearby permissions, and multiple Android devices/accounts. No end-to-end device test is claimed yet.
 
 ## UI references reviewed
 
