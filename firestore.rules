@@ -63,7 +63,9 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['game', 'round', 'role', 'secretWord', 'assignedAt'])
           && request.resource.data.game == 'IMPOSTER'
           && request.resource.data.role in ['IMPOSTER', 'CREW'];
-        allow delete: if false;
+        allow delete: if signedIn()
+          && (request.auth.uid == playerUid
+            || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
       }
 
       match /votes/{voterUid} {
