@@ -30,6 +30,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
     private LinearLayout memberList;
     private TextView gameTitle;
     private TextView status;
+    private TextView roomNote;
     private TextView startButton;
     private TextView leaveButton;
     private ListenerRegistration registration;
@@ -105,6 +106,12 @@ public class RoomLobbyActivity extends AppCompatActivity {
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(-1, -2);
         stp.topMargin = dp(9);
         content.addView(status, stp);
+        roomNote = text("", 11, muted, false);
+        roomNote.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+        noteParams.topMargin = dp(9);
+        content.addView(roomNote, noteParams);
+        roomNote.setVisibility(android.view.View.GONE);
 
         LinearLayout codeCard = new LinearLayout(this);
         codeCard.setOrientation(LinearLayout.VERTICAL);
@@ -207,7 +214,12 @@ public class RoomLobbyActivity extends AppCompatActivity {
 
     private void updateRoom(Map<String, Object> room, List<Map<String, Object>> members) {
         Object game = room.get("gameType");
-        if (game != null) gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
+        if (game != null) {
+            gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
+            boolean imposter = "Imposter".equalsIgnoreCase(String.valueOf(game));
+            roomNote.setVisibility(imposter ? android.view.View.VISIBLE : android.view.View.GONE);
+            if (imposter) roomNote.setText("HOST MODERATED  /  Host does not vote. Three additional players are required.");
+        }
         Object roomStatus = room.get("status");
         String statusValue = String.valueOf(roomStatus == null ? "WAITING" : roomStatus);
         status.setText(statusValue.replace('_', ' '));
