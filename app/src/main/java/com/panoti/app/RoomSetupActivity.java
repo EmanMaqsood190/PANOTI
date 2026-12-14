@@ -8,6 +8,7 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -95,7 +96,7 @@ public class RoomSetupActivity extends AppCompatActivity {
 
             gamePicker = new Spinner(this);
             // Only show a game with a complete playable flow. More modes will be enabled as they ship.
-            String[] games = {"Imposter"};
+            String[] games = {"Imposter", "Barf Pani"};
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                     android.R.layout.simple_spinner_dropdown_item, games);
             gamePicker.setAdapter(adapter);
@@ -110,11 +111,26 @@ public class RoomSetupActivity extends AppCompatActivity {
             pickerParams.topMargin = dp(10);
             content.addView(gamePicker, pickerParams);
 
-            TextView gameNote = label("IMPOSTER  /  HOST MODERATED\\nThe host runs the round and does not vote. Invite at least three other players.", 11, muted, false);
+            TextView gameNote = label("", 11, muted, false);
             gameNote.setLineSpacing(dp(3), 1f);
             LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
             noteParams.topMargin = dp(13);
             content.addView(gameNote, noteParams);
+            Runnable updateGameNote = () -> {
+                String selected = String.valueOf(gamePicker.getSelectedItem());
+                if ("Imposter".equals(selected)) {
+                    gameNote.setText("IMPOSTER  /  HOST MODERATED\\nThe host runs the round and does not vote. Invite at least three other players.");
+                } else {
+                    gameNote.setText("BARF PANI  /  HOST MODERATED\\nThe host controls freeze and free actions. Invite at least two other players.");
+                }
+            };
+            gamePicker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override public void onItemSelected(AdapterView<?> parent, android.view.View view, int position, long id) {
+                    updateGameNote.run();
+                }
+                @Override public void onNothingSelected(AdapterView<?> parent) { }
+            });
+            updateGameNote.run();
         } else {
             codeInput = new EditText(this);
             codeInput.setSingleLine(true);
