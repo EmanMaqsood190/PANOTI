@@ -16,6 +16,10 @@ PANOTI is a campus multiplayer party-game companion. This repository began as a 
 
 Requirements: Android Studio with JDK 17, Android SDK 35, and internet access for the first Gradle sync.
 
+## Firebase setup
+
+Follow [`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md) to create and connect your own Firebase project. The repository intentionally does not contain `google-services.json` or any account credentials.
+
 ## Important implementation status
 The current home screen is a UI foundation. Authentication, Firebase, real multiplayer rooms, location/geofencing, QR tagging, Mafia narration, and Nearby Connections are not yet wired. Buttons currently provide honest placeholder feedback rather than pretending those services work.
 
