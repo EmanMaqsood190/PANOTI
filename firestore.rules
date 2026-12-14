@@ -40,7 +40,11 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.auth.uid == memberUid
           && existsAfter(/databases/$(database)/documents/rooms/$(roomId))
-          && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'WAITING';
+          && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'WAITING'
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'joinedAt'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.displayName is string
+          && request.resource.data.role == (getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == memberUid ? 'HOST' : 'PLAYER');
         allow update: if signedIn()
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
