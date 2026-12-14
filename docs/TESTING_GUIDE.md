@@ -9,13 +9,13 @@ This guide is for installing the Android app and testing the current multiplayer
 
 ## 1. Download the test APK
 
-1. Open the [successful PANOTI Android build #207 (version 0.4.0)](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49303860610).
+1. Open the latest successful PANOTI Android build in [GitHub Actions](https://github.com/EmanMaqsood190/PANOTI/actions). Wait until the build for version 0.6.0 / versionCode 6 is marked successful before downloading.
 2. Open the green **Android build** run.
 3. Scroll to **Artifacts** and download `panoti-debug-apk`.
 4. Extract the downloaded ZIP. Inside it is `app-debug.apk`.
 5. Transfer `app-debug.apk` to your Android phone and tap it to install. Android may ask you to allow installation from that source.
 
-The workflow also uploads `panoti-release-unsigned-aab`. Ignore that file for phone testing. These artifacts expire on 28 December 2026.
+The workflow also uploads `panoti-release-unsigned-aab`. Ignore that file for phone testing. Artifacts expire according to the retention date shown in the workflow.
 
 ## 2. Important Firebase limitation
 
@@ -45,7 +45,9 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - **Barf Pani:** start a round, confirm A/B teams are assigned, scan a player's QR tag, freeze/free players, wait for the timer or test round completion, confirm individual and team scores and that frozen players are unfrozen.
 - **Hide & Seek:** grant location permission, calibrate the play area on the host, start a round, confirm the zone and timer appear, test a seeker QR tag on another device.
 - **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
-- **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, finish with an exact roll, win with all four tokens home and start a rematch. All devices should show the same turn, dice and token positions. Confirm the winner receives 25 campus points and each other player receives 5, with no duplicate award after reopening the same round, and a fresh award after a rematch.
+- **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, move through the coloured home lane, finish with an exact roll, win with all four tokens home and start a rematch. Confirm each player receives one score award per round and can receive another after a rematch. All devices should show the same turn, dice and token positions.
+- **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note, then start live voice on both phones. Check two-way audio, echo, disconnect/reconnect and stop the microphone. Live audio must stop and release audio resources when the radio screen is left.
+- **Moderation history:** as host, mute, unmute and remove a player, review a report, and check that the host-only history lists the actions. Confirm the winner receives 25 campus points and each other player receives 5, with no duplicate award after reopening the same round, and a fresh award after a rematch.
 - **Chat/moderation:** send messages, confirm the two-second cooldown, report a message, review it as host, mute a player and confirm they cannot send. Check that host moderation history records lobby mute/unmute, kick and report-review actions.
 - **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note, then start live voice on both devices and check two-way audio, echo, disconnect/reconnect and stopping the microphone.
 
