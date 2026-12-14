@@ -51,7 +51,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Build and test status
 
-GitHub Actions has successfully assembled a debug APK for an earlier source milestone. Each new source commit triggers a fresh build. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior. Check the latest workflow run before treating the newest source as build-verified.
+GitHub Actions successfully assembled a debug APK for source commit `b012899` (workflow run 141) and uploaded the `panoti-debug-apk` artifact. Each new source commit triggers a fresh build. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior. Check the latest workflow run before treating later source changes as build-verified.
 
 Real testing still requires the owner's local `app/google-services.json`, current published Firestore rules, Google Play services on supported devices, location/nearby permissions, and multiple Android devices/accounts. No end-to-end device test is claimed yet.
 
