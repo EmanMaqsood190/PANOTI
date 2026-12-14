@@ -38,6 +38,8 @@ public class BarfPaniActivity extends AppCompatActivity {
     private String currentUid;
     private String hostUid;
     private LinearLayout list;
+    private LinearLayout scoreList;
+    private final Map<String,Object> roundScores=new HashMap<>();
     private TextView countLabel;
     private TextView scanTagButton;
     private TextView timerLabel;
@@ -180,6 +182,15 @@ public class BarfPaniActivity extends AppCompatActivity {
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(-1, -2);
         listParams.topMargin = dp(10);
         content.addView(list, listParams);
+        TextView scoreHeading = text("ROUND SCOREBOARD", 10, color(R.color.panoti_cyan), true);
+        LinearLayout.LayoutParams scoreHeadingParams = new LinearLayout.LayoutParams(-1, -2);
+        scoreHeadingParams.topMargin = dp(24);
+        content.addView(scoreHeading, scoreHeadingParams);
+        scoreList = new LinearLayout(this);
+        scoreList.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams scoreListParams = new LinearLayout.LayoutParams(-1, -2);
+        scoreListParams.topMargin = dp(8);
+        content.addView(scoreList, scoreListParams);
         scanTagButton = text("SCAN PLAYER QR  /  TAG", 12, color(R.color.panoti_bg), true);
         scanTagButton.setGravity(Gravity.CENTER);
         scanTagButton.setBackground(shape(color(R.color.panoti_lime), 0, 13));
@@ -274,6 +285,29 @@ public class BarfPaniActivity extends AppCompatActivity {
         countLabel.setText(frozen + " FROZEN   /   " + players + " PLAYERS");
         if (players == 0) list.addView(text("Waiting for players...", 12,
                 color(R.color.panoti_muted), false));
+        renderScoreboard();
+    }
+
+    private void renderScoreboard() {
+        if (scoreList == null) return;
+        scoreList.removeAllViews();
+        if (!"FINISHED".equals(roundPhase) || roundScores.isEmpty()) {
+            scoreList.addView(text("Scores appear here when the round ends.", 11,
+                    color(R.color.panoti_muted), false));
+            return;
+        }
+        for (Map<String,Object> member : members) {
+            String playerUid=String.valueOf(member.get("_uid"));
+            if (playerUid.equals(hostUid)) continue;
+            Object points=roundScores.get(playerUid);
+            String name=String.valueOf(member.get("displayName")==null?"Player":member.get("displayName"));
+            TextView row=text(name.toUpperCase()+"   /   "+String.valueOf(points==null?0:points)+" PTS",
+                    12,color(R.color.panoti_text),true);
+            row.setPadding(dp(12),dp(12),dp(12),dp(12));
+            row.setBackground(shape(color(R.color.panoti_surface),0,11));
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+            params.topMargin=dp(5);scoreList.addView(row,params);
+        }
     }
 
     private void scanPlayerTag() {
@@ -320,6 +354,9 @@ public class BarfPaniActivity extends AppCompatActivity {
             finishingRound = false;
             if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
             activeEndMillis = -1L;
+            roundScores.clear();
+            Object scoresValue = state.get("scores");
+            if (scoresValue instanceof Map) roundScores.putAll((Map<String,Object>) scoresValue);
             if (timerLabel != null) {
                 Object survivors = state.get("survivorCount");
                 Object frozen = state.get("frozenCount");
@@ -327,6 +364,7 @@ public class BarfPaniActivity extends AppCompatActivity {
                 countLabel.setText(String.valueOf(survivors == null ? 0 : survivors)
                         + " SURVIVED   /   " + String.valueOf(frozen == null ? 0 : frozen) + " FROZEN");
             }
+            renderMembers();
             if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
             return;
         }
@@ -363,6 +401,8 @@ public class BarfPaniActivity extends AppCompatActivity {
         if (members.size() < 3) { toast("Invite at least two players before starting."); return; }
         if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
         finishingRound = false;
+        roundScores.clear();
+        renderScoreboard();
         long endMillis = System.currentTimeMillis() + 180000L;
         Timestamp endsAt = new Timestamp(endMillis / 1000L,
                 (int) ((endMillis % 1000L) * 1000000L));
