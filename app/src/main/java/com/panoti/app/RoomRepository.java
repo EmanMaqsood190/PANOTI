@@ -76,7 +76,7 @@ public class RoomRepository {
             room.put("hostUid", user.getUid());
             room.put("gameType", gameType);
             room.put("status", "WAITING");
-            room.put("maxPlayers", 12);
+            room.put("maxPlayers", "Ludo".equalsIgnoreCase(gameType) ? 5 : 12);
             room.put("createdAt", FieldValue.serverTimestamp());
             transaction.set(roomRef, room);
 
@@ -201,12 +201,19 @@ public class RoomRepository {
                 int minimumPlayers = "Imposter".equalsIgnoreCase(gameType) ? 4
                         : ("Barf Pani".equalsIgnoreCase(gameType)
                         || "Hide & Seek".equalsIgnoreCase(gameType)) ? 3
-                        : "Mafia".equalsIgnoreCase(gameType) ? 6 : 2;
+                        : "Mafia".equalsIgnoreCase(gameType) ? 6
+                        : "Ludo".equalsIgnoreCase(gameType) ? 3 : 2;
+                if ("Ludo".equalsIgnoreCase(gameType) && members.size() > 5) {
+                    callback.onError(new IllegalStateException("Ludo supports up to four players plus the host."));
+                    return;
+                }
                 if (members.size() < minimumPlayers) {
                     String requirement = "Imposter".equalsIgnoreCase(gameType)
                             ? "Imposter needs a host moderator plus at least three players."
                             : "Mafia".equalsIgnoreCase(gameType)
                             ? "Mafia needs a host moderator plus at least five players."
+                            : "Ludo".equalsIgnoreCase(gameType)
+                            ? "Ludo needs a host moderator plus at least two players."
                             : "This game needs more players before it can start.";
                     callback.onError(new IllegalStateException(requirement));
                     return;
