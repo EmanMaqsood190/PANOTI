@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -118,7 +120,7 @@ public class MainActivity extends AppCompatActivity {
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         String initial = user != null && user.getEmail() != null && !user.getEmail().isEmpty()
-                ? user.getEmail().substring(0, 1).toUpperCase() : "P";
+                ? user.getEmail().substring(0, 1).toUpperCase(Locale.ROOT) : "P";
 
         LinearLayout top = row();
         TextView brand = text("PANOTI.", 28, lime, true);
@@ -138,7 +140,7 @@ public class MainActivity extends AppCompatActivity {
                     .addOnSuccessListener(snapshot -> {
                         String name = snapshot.getString("displayName");
                         if (name != null && !name.trim().isEmpty()) {
-                            avatar.setText(name.trim().substring(0, 1).toUpperCase());
+                            avatar.setText(name.trim().substring(0, 1).toUpperCase(Locale.ROOT));
                         }
                     });
         }
@@ -424,7 +426,7 @@ public class MainActivity extends AppCompatActivity {
                     .addOnSuccessListener(snapshot -> {
                         String displayName = snapshot.getString("displayName");
                         name.setText(displayName == null || displayName.trim().isEmpty()
-                                ? "PANOTI PLAYER" : displayName.toUpperCase());
+                                ? "PANOTI PLAYER" : displayName.toUpperCase(Locale.ROOT));
                     })
                     .addOnFailureListener(error -> name.setText("PANOTI PLAYER"));
         }
@@ -465,7 +467,7 @@ public class MainActivity extends AppCompatActivity {
                                     batch.update(FirebaseFirestore.getInstance().collection("publicProfiles").document(user.getUid()),
                                             "displayName", updatedName);
                                     batch.commit().addOnSuccessListener(unused -> {
-                                        name.setText(updatedName.toUpperCase());
+                                        name.setText(updatedName.toUpperCase(Locale.ROOT));
                                         Toast.makeText(this, "Player name updated.", Toast.LENGTH_SHORT).show();
                                     }).addOnFailureListener(error -> Toast.makeText(this,
                                             "Could not update your name: " + error.getLocalizedMessage(),
