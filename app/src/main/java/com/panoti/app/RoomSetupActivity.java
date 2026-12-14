@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat;
 
 public class RoomSetupActivity extends AppCompatActivity {
     public static final String EXTRA_MODE = "room_mode";
+    public static final String EXTRA_GAME_TYPE = "game_type";
     private EditText codeInput;
     private Spinner gamePicker;
     private Button actionButton;
@@ -97,6 +98,12 @@ public class RoomSetupActivity extends AppCompatActivity {
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                     android.R.layout.simple_spinner_dropdown_item, games);
             gamePicker.setAdapter(adapter);
+            String requestedGame = getIntent().getStringExtra(EXTRA_GAME_TYPE);
+            if (requestedGame != null) {
+                for (int i = 0; i < games.length; i++) {
+                    if (games[i].equalsIgnoreCase(requestedGame)) gamePicker.setSelection(i);
+                }
+            }
             gamePicker.setBackground(rounded(surface, 14));
             LinearLayout.LayoutParams pickerParams = new LinearLayout.LayoutParams(-1, dp(54));
             pickerParams.topMargin = dp(10);
