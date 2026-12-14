@@ -34,10 +34,10 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Remaining work
 
-- More extensive moderation audit history and adversarial testing of rate limits. Message reports, host review, in-game mute/removal controls and a Firestore-enforced two-second per-member chat cooldown are implemented.
-- Adversarial multi-client race testing and server-authoritative Mafia resolution; host-side validation now ignores eliminated players and stale targets.
-- Barf Pani team assignment and team-based scoring; current scoring is individual survival points stored in the room game state.
-- Host-independent server-side round completion is still unavailable without a trusted backend; the displayed Hide & Seek and Barf Pani countdowns now use Firestore's server timestamp as their shared start-time reference, while the host device still performs round-end writes. Real-device GPS accuracy testing remains.
+- More extensive moderation audit history and adversarial testing of rate limits remain. Message reports, host review, in-game mute/removal controls and a Firestore-enforced two-second per-member chat cooldown are implemented.
+- Adversarial multi-client race testing and server-authoritative Mafia resolution remain; host-side validation currently ignores eliminated players and stale targets.
+- Barf Pani now assigns balanced A/B teams and stores both individual survival points and team totals in the room game state. Host-only team assignment is covered by a Firestore Rules emulator test.
+- Host-independent server-side round completion is still unavailable without a trusted backend; Hide & Seek and Barf Pani countdowns use Firestore's server timestamp as their shared start-time reference, while the host device still performs round-end writes. Real-device GPS accuracy testing remains.
 - Live Offline Radio voice mode, background behavior and device compatibility testing. Current milestone supports nearby text and short voice notes.
 - Ludo, push notifications, onboarding polish, owner-generated keystore and signed release bundle, and store-ready privacy/legal pages. Environment-based signing configuration and local keystore instructions are now in the repository; no signing credentials are included.
 - Expand automated Firestore Rules tests to cover the remaining game/social flows, and complete multi-device testing. Six emulator tests currently pass for private-role access, host moderation, paired chat writes, muted chat blocking and host-only Barf Pani team assignment.
