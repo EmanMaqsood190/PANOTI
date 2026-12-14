@@ -314,9 +314,15 @@ BACK, PANOTI.");
     }
 
     private void setLoading(boolean loading) {
-        progress.setVisibility(loading ? View.VISIBLE : View.GONE);
-        submitButton.setEnabled(!loading);
-        modeSwitch.setEnabled(!loading);
+        if (progress != null) {
+            progress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        }
+        if (submitButton != null) {
+            submitButton.setEnabled(!loading);
+        }
+        if (modeSwitch != null) {
+            modeSwitch.setEnabled(!loading);
+        }
     }
 
     private void showError(Exception error, String fallback) {
