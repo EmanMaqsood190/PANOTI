@@ -40,7 +40,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 - Host-independent server-side round completion is still unavailable without a trusted backend; the displayed Hide & Seek and Barf Pani countdowns now use Firestore's server timestamp as their shared start-time reference, while the host device still performs round-end writes. Real-device GPS accuracy testing remains.
 - Live Offline Radio voice mode, background behavior and device compatibility testing. Current milestone supports nearby text and short voice notes.
 - Ludo, push notifications, onboarding polish, owner-generated keystore and signed release bundle, and store-ready privacy/legal pages. Environment-based signing configuration and local keystore instructions are now in the repository; no signing credentials are included.
-- Expand automated Firestore Rules tests to cover the remaining game/social flows, and complete multi-device testing. Five emulator tests currently pass for private-role access, host moderation, paired chat writes, muted chat blocking and host-only Barf Pani team assignment.
+- Expand automated Firestore Rules tests to cover the remaining game/social flows, and complete multi-device testing. Six emulator tests currently pass for private-role access, host moderation, paired chat writes, muted chat blocking and host-only Barf Pani team assignment.
 
 ## Firebase rules and setup
 
@@ -51,7 +51,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Build and test status
 
-GitHub Actions successfully assembled both artifacts for source checkpoint `a2048219` (workflow run 194): `panoti-debug-apk` and `panoti-release-unsigned-aab`. The artifacts are available from the [successful workflow run](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49296825609) until 28 December 2026. The AAB is unsigned because no owner keystore is stored in GitHub. The Android build compiles the current app source and uploads both artifacts. A separate Firestore emulator workflow passes five security tests for private roles, paired chat writes, muted chat blocking and host-only team assignment. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior.
+GitHub Actions successfully assembled both artifacts for PANOTI `0.3.0` / versionCode `3` at source checkpoint `fbb2f50d` (workflow run 195): `panoti-debug-apk` and `panoti-release-unsigned-aab`. The artifacts are available from the [successful workflow run](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49297292761) until 28 December 2026. The AAB is unsigned because no owner keystore is stored in GitHub. The Android build compiles the current app source and uploads both artifacts. A separate Firestore emulator workflow passes five security tests for private roles, paired chat writes, muted chat blocking and host-only team assignment. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior.
 
 Real testing still requires the owner's local `app/google-services.json`, current published Firestore rules, Google Play services on supported devices, location/nearby permissions, and multiple Android devices/accounts. No end-to-end device test is claimed yet.
 
