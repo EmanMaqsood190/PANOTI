@@ -394,6 +394,15 @@ public class MainActivity extends AppCompatActivity {
                     .addOnFailureListener(error -> name.setText("PANOTI PLAYER"));
         }
 
+        TextView privacy = text("PRIVACY, SAFETY & BETA TERMS  ↗", 11,
+                color(R.color.panoti_lime), true);
+        privacy.setGravity(Gravity.CENTER);
+        privacy.setBackground(shape(color(R.color.panoti_surface_2), 0, 13));
+        LinearLayout.LayoutParams privacyParams = new LinearLayout.LayoutParams(-1, dp(50));
+        privacyParams.topMargin = dp(18);
+        content.addView(privacy, privacyParams);
+        privacy.setOnClickListener(v -> startActivity(new Intent(this, LegalActivity.class)));
+
         TextView signOut = text("SIGN OUT", 12, color(R.color.panoti_text), true);
         signOut.setGravity(Gravity.CENTER);
         signOut.setBackground(shape(color(R.color.panoti_surface_2), 0, 13));
