@@ -42,7 +42,9 @@ service cloud.firestore {
       }
 
       match /private/{playerUid} {
-        allow read, write: if signedIn() && request.auth.uid == playerUid;
+        // Only trusted Admin SDK Cloud Functions may assign secret roles.
+        allow read: if signedIn() && request.auth.uid == playerUid;
+        allow write: if false;
       }
 
       // A player can observe only whether their own vote was recorded.
