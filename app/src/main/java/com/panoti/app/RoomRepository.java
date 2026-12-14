@@ -118,83 +118,102 @@ public class RoomRepository {
                     ? email.substring(0, email.indexOf('@')) : "Player";
         }
         final String playerName = displayName;
+        final String uid = user.getUid();
         final DocumentReference codeRef = db.collection("roomCodes").document(code);
 
-        db.runTransaction(transaction -> {
-            com.google.firebase.firestore.DocumentSnapshot codeSnapshot = transaction.get(codeRef);
+        codeRef.get().addOnSuccessListener(codeSnapshot -> {
             if (!codeSnapshot.exists()) {
-                throw new IllegalStateException("That room code was not found.");
+                callback.onError(new IllegalStateException("That room code was not found."));
+                return;
             }
-
             String roomId = codeSnapshot.getString("roomId");
             if (roomId == null || roomId.isEmpty()) {
-                throw new IllegalStateException("This room code is invalid.");
+                callback.onError(new IllegalStateException("This room code is invalid."));
+                return;
             }
-
             DocumentReference roomRef = db.collection("rooms").document(roomId);
-            DocumentReference memberRef = roomRef.collection("members").document(user.getUid());
-            com.google.firebase.firestore.DocumentSnapshot roomSnapshot = transaction.get(roomRef);
-            if (!roomSnapshot.exists()) {
-                throw new IllegalStateException("This room is no longer available.");
-            }
-            if (!"WAITING".equals(roomSnapshot.getString("status"))) {
-                throw new IllegalStateException("This room has already started or closed.");
-            }
-
-            com.google.firebase.firestore.QuerySnapshot currentMembers =
-                    transaction.get(roomRef.collection("members"));
-            long maxPlayers = roomSnapshot.getLong("maxPlayers") == null
-                    ? 12L : roomSnapshot.getLong("maxPlayers");
-            boolean alreadyMember = false;
-            for (com.google.firebase.firestore.QueryDocumentSnapshot existingMember
-                    : currentMembers.getDocuments()) {
-                if (user.getUid().equals(existingMember.getId())) {
-                    alreadyMember = true;
-                    break;
+            roomRef.get().addOnSuccessListener(room -> {
+                if (!room.exists()) {
+                    callback.onError(new IllegalStateException("This room is no longer available."));
+                    return;
                 }
-            }
-            if (currentMembers.size() >= maxPlayers && !alreadyMember) {
-                throw new IllegalStateException("This room is full.");
-            }
-
-            com.google.firebase.firestore.DocumentSnapshot memberSnapshot = transaction.get(memberRef);
-            if (!memberSnapshot.exists()) {
-                Map<String, Object> member = new HashMap<>();
-                member.put("uid", user.getUid());
-                member.put("displayName", playerName);
-                member.put("role", "PLAYER");
-                member.put("joinedAt", FieldValue.serverTimestamp());
-                transaction.set(memberRef, member);
-            }
-            return roomId;
-        }).addOnSuccessListener(roomId -> callback.onSuccess((String) roomId, code))
-          .addOnFailureListener(callback::onError);
+                if (!"WAITING".equals(room.getString("status"))) {
+                    callback.onError(new IllegalStateException("This room has already started or closed."));
+                    return;
+                }
+                roomRef.collection("members").get().addOnSuccessListener(currentMembers -> {
+                    boolean alreadyMember = false;
+                    for (DocumentSnapshot existing : currentMembers.getDocuments()) {
+                        if (uid.equals(existing.getId())) {
+                            alreadyMember = true;
+                            break;
+                        }
+                    }
+                    long maxPlayers = room.getLong("maxPlayers") == null
+                            ? 12L : room.getLong("maxPlayers");
+                    if (currentMembers.size() >= maxPlayers && !alreadyMember) {
+                        callback.onError(new IllegalStateException("This room is full."));
+                        return;
+                    }
+                    if (alreadyMember) {
+                        callback.onSuccess(roomId, code);
+                        return;
+                    }
+                    Map<String, Object> member = new HashMap<>();
+                    member.put("uid", uid);
+                    member.put("displayName", playerName);
+                    member.put("role", "PLAYER");
+                    member.put("joinedAt", FieldValue.serverTimestamp());
+                    roomRef.collection("members").document(uid).set(member)
+                            .addOnSuccessListener(unused -> callback.onSuccess(roomId, code))
+                            .addOnFailureListener(callback::onError);
+                }).addOnFailureListener(callback::onError);
+            }).addOnFailureListener(callback::onError);
+        }).addOnFailureListener(callback::onError);
     }
 
     public void startRoom(String roomId, RoomCallback callback) {
         FirebaseUser user;
-        try { user = requireUser(); } catch (Exception error) { callback.onError(error); return; }
+        try {
+            user = requireUser();
+        } catch (Exception error) {
+            callback.onError(error);
+            return;
+        }
         final String uid = user.getUid();
         DocumentReference roomRef = db.collection("rooms").document(roomId);
-        db.runTransaction(transaction -> {
-            com.google.firebase.firestore.DocumentSnapshot room = transaction.get(roomRef);
-            if (!room.exists()) throw new IllegalStateException("This room no longer exists.");
-            if (!uid.equals(room.getString("hostUid"))) throw new IllegalStateException("Only the host can start this game.");
-            if (!"WAITING".equals(room.getString("status"))) throw new IllegalStateException("This room is not waiting to start.");
-            com.google.firebase.firestore.QuerySnapshot members = transaction.get(roomRef.collection("members"));
-            String gameType = room.getString("gameType");
-            int minimumPlayers = "Imposter".equalsIgnoreCase(gameType) ? 4
-                    : "Barf Pani".equalsIgnoreCase(gameType) ? 3 : 2;
-            if (members.size() < minimumPlayers) {
-                String requirement = "Imposter".equalsIgnoreCase(gameType)
-                        ? "Imposter needs a host moderator plus at least three players."
-                        : "Barf Pani needs a host moderator plus at least two players.";
-                throw new IllegalStateException(requirement);
+        roomRef.get().addOnSuccessListener(room -> {
+            if (!room.exists()) {
+                callback.onError(new IllegalStateException("This room no longer exists."));
+                return;
             }
-            transaction.update(roomRef, "status", "IN_PROGRESS", "startedAt", FieldValue.serverTimestamp());
-            return null;
-        }).addOnSuccessListener(unused -> callback.onSuccess(roomId, ""))
-          .addOnFailureListener(callback::onError);
+            if (!uid.equals(room.getString("hostUid"))) {
+                callback.onError(new IllegalStateException("Only the host can start this game."));
+                return;
+            }
+            if (!"WAITING".equals(room.getString("status"))) {
+                callback.onError(new IllegalStateException("This room is not waiting to start."));
+                return;
+            }
+            roomRef.collection("members").get().addOnSuccessListener(members -> {
+                String gameType = room.getString("gameType");
+                int minimumPlayers = "Imposter".equalsIgnoreCase(gameType) ? 4
+                        : "Barf Pani".equalsIgnoreCase(gameType) ? 3 : 2;
+                if (members.size() < minimumPlayers) {
+                    String requirement = "Imposter".equalsIgnoreCase(gameType)
+                            ? "Imposter needs a host moderator plus at least three players."
+                            : "Barf Pani needs a host moderator plus at least two players.";
+                    callback.onError(new IllegalStateException(requirement));
+                    return;
+                }
+                Map<String, Object> update = new HashMap<>();
+                update.put("status", "IN_PROGRESS");
+                update.put("startedAt", FieldValue.serverTimestamp());
+                roomRef.update(update)
+                        .addOnSuccessListener(unused -> callback.onSuccess(roomId, ""))
+                        .addOnFailureListener(callback::onError);
+            }).addOnFailureListener(callback::onError);
+        }).addOnFailureListener(callback::onError);
     }
 
     public void leaveRoom(String roomId, RoomCallback callback) {
