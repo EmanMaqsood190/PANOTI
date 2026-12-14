@@ -303,6 +303,7 @@ public class LudoActivity extends AppCompatActivity {
             Map<String, Object> fresh = new HashMap<>();
             fresh.put("type", "LUDO");
             fresh.put("phase", "PLAYING");
+            fresh.put("roundId", "1");
             fresh.put("players", players);
             fresh.put("names", names);
             fresh.put("positions", positions);
@@ -535,7 +536,8 @@ public class LudoActivity extends AppCompatActivity {
         if(!players.contains(currentUid))return;
         String winnerUid=String.valueOf(game.getOrDefault("winnerUid",""));
         int points=currentUid.equals(winnerUid)?25:5;
-        DocumentReference awardRef=roomRef.collection("gameAwards").document(currentUid);
+        String roundId=String.valueOf(game.getOrDefault("roundId","1"));
+        DocumentReference awardRef=roomRef.collection("gameAwards").document(roundId+"_"+currentUid);
         DocumentReference profileRef=db.collection("publicProfiles").document(currentUid);
         awardCheckInFlight=true;
         db.runTransaction(transaction->{
@@ -545,6 +547,7 @@ public class LudoActivity extends AppCompatActivity {
             if(!profile.exists())return false;
             Map<String,Object> award=new HashMap<>();
             award.put("uid",currentUid);
+            award.put("roundId",roundId);
             award.put("points",(long)points);
             award.put("createdAt",FieldValue.serverTimestamp());
             transaction.update(profileRef,"score",FieldValue.increment(points));
@@ -630,6 +633,9 @@ public class LudoActivity extends AppCompatActivity {
         next.put("turnIndex", 0L);
         next.put("diceValue", 0L);
         next.put("phase", "PLAYING");
+        long previousRound=1L;
+        try{previousRound=Long.parseLong(String.valueOf(game.getOrDefault("roundId","1")));}catch(NumberFormatException ignored){}
+        next.put("roundId",String.valueOf(previousRound+1));
         next.remove("winnerUid");
         next.put("lastMove", "Rematch ready. Roll a six to leave base.");
         saveState(next);
