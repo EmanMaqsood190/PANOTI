@@ -1,0 +1,195 @@
+package com.panoti.app;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.google.firebase.firestore.ListenerRegistration;
+
+import java.util.List;
+import java.util.Map;
+
+public class RoomLobbyActivity extends AppCompatActivity {
+    public static final String EXTRA_ROOM_ID = "room_id";
+    public static final String EXTRA_JOIN_CODE = "join_code";
+    private String roomId;
+    private String joinCode;
+    private LinearLayout memberList;
+    private TextView gameTitle;
+    private TextView status;
+    private ListenerRegistration registration;
+
+    private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+    private int color(int id) { return ContextCompat.getColor(this, id); }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        roomId = getIntent().getStringExtra(EXTRA_ROOM_ID);
+        joinCode = getIntent().getStringExtra(EXTRA_JOIN_CODE);
+        if (roomId == null || joinCode == null) {
+            finish();
+            return;
+        }
+        render();
+        registration = new RoomRepository().listen(roomId, new RoomRepository.RoomListener() {
+            @Override public void onRoomUpdated(Map<String, Object> room, List<Map<String, Object>> members) {
+                runOnUiThread(() -> updateRoom(room, members));
+            }
+            @Override public void onError(Exception error) {
+                runOnUiThread(() -> Toast.makeText(RoomLobbyActivity.this,
+                        error.getLocalizedMessage() == null ? "Unable to refresh room." : error.getLocalizedMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private GradientDrawable rounded(int fill, int stroke, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(radius));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private TextView text(String value, int size, int tint, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(tint);
+        t.setTypeface(Typeface.create("sans-serif-condensed", bold ? Typeface.BOLD : Typeface.NORMAL));
+        return t;
+    }
+
+    private void render() {
+        int bg = color(R.color.panoti_bg);
+        int surface = color(R.color.panoti_surface);
+        int lime = color(R.color.panoti_lime);
+        int white = color(R.color.panoti_text);
+        int muted = color(R.color.panoti_muted);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(bg);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(24), dp(30), dp(24), dp(26));
+
+        TextView brand = text("PANOTI.", 28, lime, true);
+        content.addView(brand);
+        TextView eyebrow = text("MULTIPLAYER  /  ROOM LOBBY", 10, muted, true);
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-1, -2);
+        ep.topMargin = dp(35);
+        content.addView(eyebrow, ep);
+        gameTitle = text("YOUR CREW IS ASSEMBLING.", 27, white, true);
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, -2);
+        gp.topMargin = dp(8);
+        content.addView(gameTitle, gp);
+        status = text("WAITING FOR PLAYERS", 11, lime, true);
+        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(-1, -2);
+        stp.topMargin = dp(9);
+        content.addView(status, stp);
+
+        LinearLayout codeCard = new LinearLayout(this);
+        codeCard.setOrientation(LinearLayout.VERTICAL);
+        codeCard.setGravity(Gravity.CENTER);
+        codeCard.setBackground(rounded(surface, 0, 18));
+        codeCard.setPadding(dp(18), dp(22), dp(18), dp(22));
+        LinearLayout.LayoutParams ccp = new LinearLayout.LayoutParams(-1, -2);
+        ccp.topMargin = dp(24);
+        content.addView(codeCard, ccp);
+        codeCard.addView(text("SHARE THIS ROOM CODE", 10, muted, true));
+        TextView code = text(joinCode, 34, lime, true);
+        code.setGravity(Gravity.CENTER);
+        code.setLetterSpacing(0.2f);
+        LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(-1, -2);
+        codeParams.topMargin = dp(8);
+        codeCard.addView(code, codeParams);
+        TextView copy = text("TAP TO COPY", 10, white, true);
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(-1, -2);
+        copyParams.topMargin = dp(9);
+        copy.addView(copy, copyParams);
+        codeCard.addView(copy);
+        codeCard.setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("PANOTI room code", joinCode));
+            Toast.makeText(this, "Room code copied.", Toast.LENGTH_SHORT).show();
+        });
+
+        TextView membersHeading = text("PLAYERS IN THIS ROOM", 12, muted, true);
+        LinearLayout.LayoutParams mhp = new LinearLayout.LayoutParams(-1, -2);
+        mhp.topMargin = dp(28);
+        content.addView(membersHeading, mhp);
+        memberList = new LinearLayout(this);
+        memberList.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+        mlp.topMargin = dp(12);
+        content.addView(memberList, mlp);
+
+        TextView note = text("The host can share the code with friends. Everyone who joins appears here live.", 12, muted, false);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        np.topMargin = dp(22);
+        content.addView(note, np);
+
+        TextView back = text("←  BACK TO HOME", 12, lime, true);
+        back.setGravity(Gravity.CENTER);
+        back.setBackground(rounded(surface, 0, 14));
+        back.setPadding(dp(12), dp(16), dp(12), dp(16));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = dp(28);
+        content.addView(back, bp);
+        back.setOnClickListener(v -> finish());
+
+        scroll.addView(content);
+        root.addView(scroll);
+        setContentView(root);
+    }
+
+    private void updateRoom(Map<String, Object> room, List<Map<String, Object>> members) {
+        Object game = room.get("gameType");
+        if (game != null) gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
+        status.setText(String.valueOf(room.getOrDefault("status", "WAITING")).replace('_', ' '));
+        memberList.removeAllViews();
+        if (members.isEmpty()) {
+            memberList.addView(text("Waiting for the first player...", 13, color(R.color.panoti_muted), false));
+            return;
+        }
+        for (Map<String, Object> member : members) {
+            String name = String.valueOf(member.getOrDefault("displayName", "Player"));
+            boolean host = "HOST".equals(member.get("role"));
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(15), dp(13), dp(15), dp(13));
+            row.setBackground(rounded(color(R.color.panoti_surface), 0, 13));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+            rp.topMargin = dp(7);
+            TextView initial = text(name.substring(0, 1).toUpperCase(), 16,
+                    color(R.color.panoti_bg), true);
+            initial.setGravity(Gravity.CENTER);
+            initial.setBackground(rounded(color(R.color.panoti_lime), 0, 20));
+            row.addView(initial, new LinearLayout.LayoutParams(dp(38), dp(38)));
+            TextView player = text(name, 14, color(R.color.panoti_text), true);
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, -2, 1);
+            pp.leftMargin = dp(12);
+            row.addView(player, pp);
+            if (host) row.addView(text("HOST", 10, color(R.color.panoti_lime), true));
+            memberList.addView(row, rp);
+        }
+    }
+
+    @Override protected void onDestroy() {
+        if (registration != null) registration.remove();
+        super.onDestroy();
+    }
+}
