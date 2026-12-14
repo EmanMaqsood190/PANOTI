@@ -36,7 +36,7 @@ Firestore rules are in `firestore.rules`. Publish the current repository version
 
 ## Build and test status
 
-GitHub Actions assembles a debug APK using a temporary placeholder Firebase configuration. This verifies compilation only; it does not connect to the owner's Firebase project or prove runtime behavior. A successful Android build is not claimed until the latest workflow run completes successfully. Real testing still requires the owner's local `app/google-services.json`, published Firestore rules and at least two or more Android devices/accounts as required by each game.
+GitHub Actions assembles a debug APK using a temporary placeholder Firebase configuration. This verifies compilation only; it does not connect to the owner's Firebase project or prove runtime behavior. A GitHub Actions debug APK build completed successfully for source commit `ff00a98` and uploaded the `panoti-debug-apk` artifact. This verifies compilation, not runtime Firebase behavior. Real testing still requires the owner's local `app/google-services.json`, the current published Firestore rules and at least two or more Android devices/accounts as required by each game.
 
 ## UI references reviewed
 
