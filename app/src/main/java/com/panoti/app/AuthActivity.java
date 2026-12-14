@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -244,6 +245,9 @@ BACK, PANOTI.");
                         return;
                     }
 
+                    UserProfileChangeRequest profileUpdate = new UserProfileChangeRequest.Builder()
+                            .setDisplayName(displayName).build();
+                    user.updateProfile(profileUpdate).addOnCompleteListener(profileTask -> {
                     Map<String, Object> profile = new HashMap<>();
                     profile.put("uid", user.getUid());
                     profile.put("displayName", displayName);
@@ -260,6 +264,7 @@ BACK, PANOTI.");
                                         "Account created, but profile save failed. Check Firestore rules and retry sign-in.",
                                         Toast.LENGTH_LONG).show();
                             });
+                    });
                 });
     }
 
