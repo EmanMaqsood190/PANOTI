@@ -292,11 +292,22 @@ test("Ludo winner can claim one 25-point award and cannot claim it twice", async
   });
   await assertSucceeds(losingAward.commit());
 
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), {
+      gameState: {
+        type: "LUDO",
+        phase: "FINISHED",
+        players: ["player", "muted"],
+        winnerUid: "player",
+        roundId: "3"
+      }
+    });
+  });
   const inflatedAward = writeBatch(losingPlayerDb);
   inflatedAward.update(doc(losingPlayerDb, "publicProfiles/muted"), { score: 40 });
-  inflatedAward.set(doc(losingPlayerDb, "rooms/room1/gameAwards/2_muted_inflated"), {
+  inflatedAward.set(doc(losingPlayerDb, "rooms/room1/gameAwards/3_muted"), {
     uid: "muted",
-    roundId: "2",
+    roundId: "3",
     points: 25,
     createdAt: serverTimestamp()
   });
