@@ -188,7 +188,7 @@ public class AuthActivity extends AppCompatActivity {
     }
 
     private void updateMode() {
-        title.setText(isRegisterMode ? "CREATE YOUR\\nPLAYER PROFILE." : "WELCOME\\nBACK, PANOTI.");
+        title.setText(isRegisterMode ? "CREATE YOUR\nPLAYER PROFILE." : "WELCOME\nBACK, PANOTI.");
         subtitle.setText(isRegisterMode
                 ? "One account. Your campus crew. Endless chaos."
                 : "Sign in and get back to your crew.");
