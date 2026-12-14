@@ -1,0 +1,138 @@
+import { before, after, beforeEach, test } from "node:test";
+import { readFileSync } from "node:fs";
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds
+} from "@firebase/rules-unit-testing";
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  writeBatch
+} from "firebase/firestore";
+
+const projectId = "demo-panoti-rules";
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId,
+    firestore: {
+      host: "127.0.0.1",
+      port: 8080,
+      rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8")
+    }
+  });
+});
+
+after(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "rooms/room1"), {
+      hostUid: "host",
+      status: "IN_PROGRESS",
+      gameType: "Barf Pani",
+      gameState: { type: "BARF_PANI", phase: "READY" }
+    });
+    await setDoc(doc(db, "rooms/room1/members/host"), {
+      uid: "host",
+      displayName: "Host",
+      role: "HOST"
+    });
+    await setDoc(doc(db, "rooms/room1/members/player"), {
+      uid: "player",
+      displayName: "Player",
+      role: "PLAYER",
+      isMuted: false
+    });
+    await setDoc(doc(db, "rooms/room1/members/muted"), {
+      uid: "muted",
+      displayName: "Muted",
+      role: "PLAYER",
+      isMuted: true
+    });
+    await setDoc(doc(db, "rooms/room1/private/player"), {
+      game: "MAFIA",
+      round: 1,
+      role: "VILLAGER"
+    });
+  });
+});
+
+test("a player can read only their own private role; the host can moderate", async () => {
+  const playerDb = env.authenticatedContext("player").firestore();
+  const otherDb = env.authenticatedContext("muted").firestore();
+  const hostDb = env.authenticatedContext("host").firestore();
+
+  await assertSucceeds(getDoc(doc(playerDb, "rooms/room1/private/player")));
+  await assertFails(getDoc(doc(otherDb, "rooms/room1/private/player")));
+  await assertSucceeds(getDoc(doc(hostDb, "rooms/room1/private/player")));
+});
+
+test("chat requires a paired server timestamp, message ID and message write", async () => {
+  const db = env.authenticatedContext("player").firestore();
+  const batch = writeBatch(db);
+  batch.update(doc(db, "rooms/room1/members/player"), {
+    lastMessageAt: serverTimestamp(),
+    lastMessageId: "message-1"
+  });
+  batch.set(doc(db, "rooms/room1/messages/message-1"), {
+    senderUid: "player",
+    displayName: "Player",
+    text: "Hello crew",
+    createdAt: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test("chat cannot be sent without its paired member rate-limit update", async () => {
+  const db = env.authenticatedContext("player").firestore();
+  await assertFails(setDoc(doc(db, "rooms/room1/messages/unpaired"), {
+    senderUid: "player",
+    displayName: "Player",
+    text: "Unpaired message",
+    createdAt: serverTimestamp()
+  }));
+});
+
+test("muted players cannot update their chat timestamp or send messages", async () => {
+  const db = env.authenticatedContext("muted").firestore();
+  const batch = writeBatch(db);
+  batch.update(doc(db, "rooms/room1/members/muted"), {
+    lastMessageAt: serverTimestamp(),
+    lastMessageId: "muted-message"
+  });
+  batch.set(doc(db, "rooms/room1/messages/muted-message"), {
+    senderUid: "muted",
+    displayName: "Muted",
+    text: "Should be blocked",
+    createdAt: serverTimestamp()
+  });
+  await assertFails(batch.commit());
+});
+
+test("only the host can assign Barf Pani teams in the atomic round-start batch", async () => {
+  const hostDb = env.authenticatedContext("host").firestore();
+  const batch = writeBatch(hostDb);
+  batch.update(doc(hostDb, "rooms/room1/members/player"), { team: "A" });
+  batch.update(doc(hostDb, "rooms/room1"), {
+    gameState: { type: "BARF_PANI", phase: "RUNNING" }
+  });
+  await assertSucceeds(batch.commit());
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertFails(setDoc(doc(playerDb, "rooms/room1/members/player"), {
+    uid: "player",
+    displayName: "Player",
+    role: "PLAYER",
+    isMuted: false,
+    team: "B"
+  }));
+});
