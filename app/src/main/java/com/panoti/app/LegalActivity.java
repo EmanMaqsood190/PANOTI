@@ -73,13 +73,13 @@ public class LegalActivity extends AppCompatActivity {
         page.addView(intro, ip);
 
         addSection(page, "01  /  ACCOUNT INFORMATION",
-                "PANOTI uses Firebase Authentication for email and password sign-in. The app stores your player profile, including your display name, username and game score, in Firebase. Your email and account record are not shown on public player cards.");
+                "PANOTI uses Firebase Authentication for email and password sign-in. The app stores your player profile, including your display name, username and game score, in Firebase. A Firebase Cloud Messaging device token is also stored on your own user profile so the app can receive push messages when a trusted sender is configured. Your email and account record are not shown on public player cards.");
         addSection(page, "02  /  ROOMS & MESSAGES",
                 "When you join a room, PANOTI stores room membership and game information in Cloud Firestore. Room chat messages and reports are visible to members or room hosts as described by the in-app controls. Do not post passwords, private contact details or sensitive personal information.");
         addSection(page, "03  /  LOCATION",
                 "Hide & Seek uses device location to help players stay within the play zone. The current design keeps hiders' precise GPS coordinates on the device and does not upload those coordinates. Location permission can be denied in Android settings, but location-based gameplay will not work correctly.");
         addSection(page, "04  /  OFFLINE RADIO",
-                "Offline Radio discovers nearby devices and sends text messages or short voice notes directly between paired devices using Google Nearby Connections. These radio messages are not stored in PANOTI's Firestore database. Keep the radio screen open during a session.");
+                "Offline Radio discovers nearby devices and sends text messages, short voice notes and live microphone audio directly between paired devices using Google Nearby Connections. Live audio is transmitted only to devices you have paired with and requires the radio screen to remain open. Radio content is not stored in PANOTI's Firestore database. Stop live voice when you no longer want to transmit.");
         addSection(page, "05  /  SAFETY & MODERATION",
                 "Only play with people you trust and in places where running and movement are safe. Follow campus rules, avoid roads and restricted areas, and stop immediately if anyone feels unsafe. Hosts can moderate room chat and review reports, but PANOTI is a casual social game, not an emergency or security service.");
         addSection(page, "06  /  DATA CONTROL",
