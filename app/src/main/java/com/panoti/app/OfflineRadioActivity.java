@@ -1,8 +1,11 @@
 package com.panoti.app;
 
 import android.Manifest;
+import android.media.MediaPlayer;
+import android.media.MediaRecorder;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.EditText;
@@ -29,6 +32,8 @@ import com.google.android.gms.nearby.connection.PayloadTransferUpdate;
 import com.google.android.gms.nearby.connection.Strategy;
 
 import java.nio.charset.StandardCharsets;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,6 +42,7 @@ import java.util.Set;
 
 public class OfflineRadioActivity extends AppCompatActivity {
     private static final int PERMISSION_REQUEST=71;
+    private static final int AUDIO_PERMISSION_REQUEST=72;
     private static final String SERVICE_ID="com.panoti.app.radio";
     private final Set<String> connected=new HashSet<>();
     private final Map<String,String> discovered=new HashMap<>();
@@ -44,6 +50,11 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private LinearLayout peerList,feed;
     private EditText composer;
     private TextView status;
+    private TextView voiceButton;
+    private MediaRecorder recorder;
+    private File voiceFile;
+    private boolean recording=false;
+    private final Map<Long,Payload> incomingVoice=new HashMap<>();
     private String localName="PANOTI PLAYER";
 
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
@@ -72,6 +83,10 @@ public class OfflineRadioActivity extends AppCompatActivity {
         LinearLayout input=new LinearLayout(this);input.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(50));ip.topMargin=dp(9);page.addView(input,ip);
         composer=new EditText(this);composer.setSingleLine(true);composer.setTextColor(color(R.color.panoti_text));composer.setHintTextColor(color(R.color.panoti_muted));composer.setHint("Transmit a message...");composer.setPadding(dp(12),0,dp(12),0);composer.setBackground(shape(color(R.color.panoti_surface_2),12));input.addView(composer,new LinearLayout.LayoutParams(0,-1,1));
         TextView send=text("SEND",10,color(R.color.panoti_bg),true);send.setGravity(Gravity.CENTER);send.setBackground(shape(color(R.color.panoti_cyan),12));LinearLayout.LayoutParams sendp=new LinearLayout.LayoutParams(dp(70),-1);sendp.leftMargin=dp(8);input.addView(send,sendp);send.setOnClickListener(v->sendMessage());
+        voiceButton=text("RECORD VOICE NOTE  /  UP TO 15 SECONDS",10,color(R.color.panoti_text),true);
+        voiceButton.setGravity(Gravity.CENTER);voiceButton.setBackground(shape(color(R.color.panoti_surface_2),12));
+        LinearLayout.LayoutParams voiceParams=new LinearLayout.LayoutParams(-1,dp(46));voiceParams.topMargin=dp(8);page.addView(voiceButton,voiceParams);
+        voiceButton.setOnClickListener(v->{if(recording)stopVoiceRecordingAndSend();else requestAudioPermission();});
         scroll.addView(page);setContentView(scroll);addLine("SYSTEM","Radio is local to nearby devices. Keep this screen open while broadcasting.");
     }
     private void requestPermissionsIfNeeded(){
@@ -81,7 +96,64 @@ public class OfflineRadioActivity extends AppCompatActivity {
         if(Build.VERSION.SDK_INT<=30&&ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
         if(!missing.isEmpty())ActivityCompat.requestPermissions(this,missing.toArray(new String[0]),PERMISSION_REQUEST);
     }
-    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==PERMISSION_REQUEST){boolean ok=true;for(int result:results)if(result!=PackageManager.PERMISSION_GRANTED)ok=false;if(!ok)toast("Nearby permissions are required to use Offline Radio.");else status.setText("RADIO READY  /  CHOOSE A FREQUENCY");}}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==PERMISSION_REQUEST){boolean ok=true;for(int result:results)if(result!=PackageManager.PERMISSION_GRANTED)ok=false;if(!ok)toast("Nearby permissions are required to use Offline Radio.");else status.setText("RADIO READY  /  CHOOSE A FREQUENCY");}
+        if(code==AUDIO_PERMISSION_REQUEST){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)startVoiceRecording();else toast("Microphone permission is required to record a voice note.");}
+    }
+    private void requestAudioPermission(){
+        if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){startVoiceRecording();return;}
+        ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},AUDIO_PERMISSION_REQUEST);
+    }
+    private void startVoiceRecording(){
+        if(connected.isEmpty()){toast("Connect to a nearby player before recording.");return;}
+        try{
+            voiceFile=new File(getCacheDir(),"panoti-voice-"+System.currentTimeMillis()+".m4a");
+            recorder=new MediaRecorder(this);
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setAudioEncodingBitRate(64000);
+            recorder.setAudioSamplingRate(22050);
+            recorder.setMaxDuration(15000);
+            recorder.setOutputFile(voiceFile.getAbsolutePath());
+            recorder.setOnInfoListener((media,what,extra)->{if(what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED&&recording)stopVoiceRecordingAndSend();});
+            recorder.prepare();recorder.start();recording=true;
+            voiceButton.setText("STOP & SEND VOICE NOTE");
+            voiceButton.setTextColor(0xFFFF786F);
+            addLine("SYSTEM","Recording started. Stop within 15 seconds to send.");
+        }catch(IOException|RuntimeException error){
+            recording=false;
+            releaseRecorder();
+            toast("Could not start recording: "+error.getLocalizedMessage());
+        }
+    }
+    private void stopVoiceRecordingAndSend(){
+        if(!recording||recorder==null)return;
+        try{recorder.stop();}catch(RuntimeException ignored){}
+        releaseRecorder();recording=false;
+        voiceButton.setText("RECORD VOICE NOTE  /  UP TO 15 SECONDS");
+        voiceButton.setTextColor(color(R.color.panoti_text));
+        if(voiceFile==null||!voiceFile.exists()||voiceFile.length()==0){toast("No audio was captured.");return;}
+        for(String endpoint:new HashSet<>(connected)){
+            client.sendPayload(endpoint,Payload.fromFile(voiceFile))
+                    .addOnFailureListener(error->runOnUiThread(()->toast("Voice note failed: "+error.getLocalizedMessage())));
+        }
+        addLine("YOU","Voice note sent to "+connected.size()+" nearby device(s).");
+    }
+    private void releaseRecorder(){
+        if(recorder!=null){try{recorder.reset();}catch(RuntimeException ignored){}try{recorder.release();}catch(RuntimeException ignored){}recorder=null;}
+    }
+    private void playVoiceNote(Payload payload){
+        try{
+            Uri uri=payload.asFile().asUri();
+            MediaPlayer player=MediaPlayer.create(this,uri);
+            if(player==null){toast("Received a voice note but could not play it.");return;}
+            player.setOnCompletionListener(done->{done.release();addLine("SYSTEM","Voice note playback finished.");});
+            player.start();
+            addLine("NEARBY CREW","Playing received voice note...");
+        }catch(RuntimeException error){toast("Could not play voice note: "+error.getLocalizedMessage());}
+    }
     private void startAdvertising(){
         if(!hasPermissions()){requestPermissionsIfNeeded();return;}
         client.startAdvertising(localName,SERVICE_ID,connectionCallback,new com.google.android.gms.nearby.connection.AdvertisingOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build())
@@ -108,8 +180,24 @@ public class OfflineRadioActivity extends AppCompatActivity {
         @Override public void onDisconnected(String id){runOnUiThread(()->{connected.remove(id);status.setText("DEVICE DISCONNECTED");renderPeers();});}
     };
     private final PayloadCallback payloadCallback=new PayloadCallback(){
-        @Override public void onPayloadReceived(String id,Payload payload){if(payload.getType()==Payload.Type.BYTES&&payload.asBytes()!=null){String message=new String(payload.asBytes(),StandardCharsets.UTF_8);runOnUiThread(()->addLine(discovered.getOrDefault(id,"CREW"),message));}}
-        @Override public void onPayloadTransferUpdate(String id,PayloadTransferUpdate update){}
+        @Override public void onPayloadReceived(String id,Payload payload){
+            if(payload.getType()==Payload.Type.BYTES&&payload.asBytes()!=null){
+                String message=new String(payload.asBytes(),StandardCharsets.UTF_8);
+                runOnUiThread(()->addLine(discovered.getOrDefault(id,"CREW"),message));
+            }else if(payload.getType()==Payload.Type.FILE){
+                incomingVoice.put(payload.getId(),payload);
+                runOnUiThread(()->addLine(discovered.getOrDefault(id,"CREW"),"Incoming voice note..."));
+            }
+        }
+        @Override public void onPayloadTransferUpdate(String id,PayloadTransferUpdate update){
+            if(update.getStatus()==PayloadTransferUpdate.Status.SUCCESS){
+                Payload payload=incomingVoice.remove(update.getPayloadId());
+                if(payload!=null)runOnUiThread(()->playVoiceNote(payload));
+            }else if(update.getStatus()==PayloadTransferUpdate.Status.FAILURE){
+                incomingVoice.remove(update.getPayloadId());
+                runOnUiThread(()->toast("Voice note transfer failed."));
+            }
+        }
     };
     private void renderPeers(){
         peerList.removeAllViews();if(discovered.isEmpty()){TextView none=text("No devices in range yet. One player goes ON AIR; others TUNE IN.",12,color(R.color.panoti_muted),false);peerList.addView(none);return;}
@@ -129,5 +217,5 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
     private void stopRadio(){client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
     private void toast(String s){Toast.makeText(this,s==null?"Nearby radio update":s,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){stopRadio();super.onDestroy();}
+    @Override protected void onDestroy(){if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
 }
