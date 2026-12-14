@@ -24,7 +24,7 @@ Last updated: 14 December 2026
 - **Barf Pani:** live roster, individual QR tags, host QR scanning to freeze a tagged player, host freeze/unfreeze controls, a three-minute shared round timer, individual survivor scoring (10 points for survivors, 0 for frozen players), and automatic unfreeze at round end.
 - **Hide & Seek:** host calibrates opposite edges of the campus play area with two GPS points; the app calculates the centre and radius, with configurable radius presets. A ten-minute round timer, local out-of-zone warnings and seeker QR tagging are implemented. Hiders' precise GPS coordinates are not uploaded.
 - **Mafia:** host assigns private Mafia / Doctor / Detective / Villager roles, runs night choices, doctor protection, detective checks, day discussion, town voting and player elimination. Host-side win-condition checks end the match when Mafia is eliminated or reaches parity with the living town; rematches reset roles and elimination flags.
-- **Offline Radio:** nearby-device advertising/discovery, confirmation-code pairing and text messages over Google Nearby Connections. Radio messages are peer-to-peer and are not sent through Firestore.
+- **Offline Radio:** nearby-device advertising/discovery, confirmation-code pairing, peer-to-peer text messages and short AAC voice-note recording/playback over Google Nearby Connections. Radio messages and voice notes are transferred device-to-device, not through Firestore.
 
 ## No-billing architecture
 
@@ -38,7 +38,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 - More robust Mafia role-action validation and adversarial multi-client race testing.
 - Barf Pani team assignment and team-based scoring; current scoring is individual survival points stored in the room game state.
 - Hide & Seek server-authoritative timer handling and real-device GPS accuracy testing; current zone checks and out-of-zone warnings run locally.
-- Offline Radio audio/voice mode, background behavior and device compatibility testing. Current milestone is nearby text radio.
+- Live Offline Radio voice mode, background behavior and device compatibility testing. Current milestone supports nearby text and short voice notes.
 - Ludo, push notifications, onboarding polish, release signing and store-ready privacy/legal pages.
 - Automated Firestore Rules tests and multi-device testing.
 
