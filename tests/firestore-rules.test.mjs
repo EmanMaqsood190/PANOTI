@@ -314,3 +314,61 @@ test("Ludo winner can claim one 25-point award and cannot claim it twice", async
   });
   await assertFails(inflatedAward.commit());
 });
+
+
+test("friend requests can be created by the sender and accepted only by the recipient", async () => {
+  const senderDb = env.authenticatedContext("player").firestore();
+  await assertSucceeds(setDoc(doc(senderDb, "friendRequests/player_to_muted"), {
+    fromUid: "player",
+    toUid: "muted",
+    status: "PENDING",
+    createdAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(senderDb, "friendRequests/self-request"), {
+    fromUid: "player",
+    toUid: "player",
+    status: "PENDING",
+    createdAt: serverTimestamp()
+  }));
+
+  const recipientDb = env.authenticatedContext("muted").firestore();
+  await assertSucceeds(updateDoc(doc(recipientDb, "friendRequests/player_to_muted"), {
+    status: "ACCEPTED"
+  }));
+  await assertFails(updateDoc(doc(senderDb, "friendRequests/player_to_muted"), {
+    status: "REJECTED"
+  }));
+});
+
+test("room join codes and membership are created only for the correct signed-in identity", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), { status: "WAITING" });
+  });
+  const hostDb = env.authenticatedContext("host").firestore();
+  await assertSucceeds(setDoc(doc(hostDb, "roomCodes/ABC123"), {
+    roomId: "room1",
+    createdBy: "host",
+    createdAt: serverTimestamp()
+  }));
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertFails(setDoc(doc(playerDb, "roomCodes/FAKE12"), {
+    roomId: "room1",
+    createdBy: "player",
+    createdAt: serverTimestamp()
+  }));
+
+  const newPlayerDb = env.authenticatedContext("new-player").firestore();
+  await assertSucceeds(setDoc(doc(newPlayerDb, "rooms/room1/members/new-player"), {
+    uid: "new-player",
+    displayName: "New Player",
+    role: "PLAYER",
+    joinedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(newPlayerDb, "rooms/room1/members/another-user"), {
+    uid: "another-user",
+    displayName: "Another User",
+    role: "PLAYER",
+    joinedAt: serverTimestamp()
+  }));
+});
