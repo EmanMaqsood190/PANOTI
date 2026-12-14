@@ -49,7 +49,9 @@ service cloud.firestore {
       match /private/{playerUid} {
         // The room host is the round moderator on the Spark (no-billing) plan.
         // Each player can read only their own secret role.
-        allow read: if signedIn() && request.auth.uid == playerUid;
+        allow read: if signedIn()
+          && (request.auth.uid == playerUid
+            || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
         allow create, update: if signedIn()
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
           && request.resource.data.game == 'IMPOSTER'
@@ -64,7 +66,8 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(voterUid))
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'VOTING'
           && request.resource.data.voterUid == request.auth.uid
-          && request.resource.data.targetUid is string;
+          && request.resource.data.targetUid is string
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.resource.data.targetUid));
         allow read: if signedIn()
           && (request.auth.uid == voterUid
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
