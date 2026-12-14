@@ -79,7 +79,11 @@ service cloud.firestore {
         allow read: if signedIn()
           && (request.auth.uid == voterUid
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if signedIn()
+          && (get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+            || (request.auth.uid == voterUid
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'VOTING'));
       }
 
     }
