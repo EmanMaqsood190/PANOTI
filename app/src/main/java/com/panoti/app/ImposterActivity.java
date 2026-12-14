@@ -58,6 +58,7 @@ public class ImposterActivity extends AppCompatActivity {
     private int playerCount;
     private boolean voteSent;
     private boolean rendering;
+    private ListenerRegistration hostVotesRegistration;
 
     private LinearLayout content;
     private TextView phaseLabel;
@@ -167,6 +168,7 @@ public class ImposterActivity extends AppCompatActivity {
                 return;
             }
             hostUid = snapshot.getString("hostUid");
+            if (isHost() && hostVotesRegistration == null) listenForHostVotes();
             Map<String, Object> state = (Map<String, Object>) snapshot.get("gameState");
             if (state != null) {
                 phase = string(state.get("phase"), "WAITING");
@@ -207,19 +209,6 @@ public class ImposterActivity extends AppCompatActivity {
             renderState();
         }));
 
-        registrations.add(roomRef.collection("votes").addSnapshotListener((snapshots, error) -> {
-            if (error != null) {
-                // Non-host players are intentionally not allowed to inspect other votes.
-                if (!isHost()) return;
-                toast(error.getLocalizedMessage());
-                return;
-            }
-            if (isHost()) {
-                votesSubmitted = snapshots == null ? 0 : snapshots.size();
-                renderState();
-            }
-        }));
-
         registrations.add(roomRef.collection("votes").document(currentUid)
                 .addSnapshotListener((snapshot, error) -> {
                     if (error == null) {
@@ -227,6 +216,18 @@ public class ImposterActivity extends AppCompatActivity {
                         renderState();
                     }
                 }));
+    }
+
+    private void listenForHostVotes() {
+        hostVotesRegistration = db.collection("rooms").document(roomId).collection("votes")
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        toast(error.getLocalizedMessage());
+                        return;
+                    }
+                    votesSubmitted = snapshots == null ? 0 : snapshots.size();
+                    renderState();
+                });
     }
 
     private int number(Object value) {
@@ -484,6 +485,7 @@ public class ImposterActivity extends AppCompatActivity {
 
     @Override protected void onDestroy() {
         for (ListenerRegistration registration : registrations) registration.remove();
+        if (hostVotesRegistration != null) hostVotesRegistration.remove();
         super.onDestroy();
     }
 }
