@@ -19,13 +19,18 @@ service cloud.firestore {
         && request.resource.data.status == 'WAITING';
       allow update: if signedIn()
         && resource.data.hostUid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'startedAt', 'closedAt'])
         && (
-          (resource.data.status == 'WAITING'
-            && request.resource.data.status in ['IN_PROGRESS', 'CLOSED'])
+          (request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'startedAt', 'closedAt'])
+            && (
+              (resource.data.status == 'WAITING'
+                && request.resource.data.status in ['IN_PROGRESS', 'CLOSED'])
+              || (resource.data.status == 'IN_PROGRESS'
+                && request.resource.data.status == 'CLOSED')
+            ))
           || (resource.data.status == 'IN_PROGRESS'
-            && request.resource.data.status == 'CLOSED')
+            && request.resource.data.status == 'IN_PROGRESS'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameState']))
         );
       allow delete: if false;
 
@@ -42,16 +47,28 @@ service cloud.firestore {
       }
 
       match /private/{playerUid} {
-        // Only trusted Admin SDK Cloud Functions may assign secret roles.
+        // The room host is the round moderator on the Spark (no-billing) plan.
+        // Each player can read only their own secret role.
         allow read: if signedIn() && request.auth.uid == playerUid;
-        allow write: if false;
+        allow create, update: if signedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+          && request.resource.data.game == 'IMPOSTER'
+          && request.resource.data.role in ['IMPOSTER', 'CREW'];
+        allow delete: if false;
       }
 
-      // A player can observe only whether their own vote was recorded.
-      // Vote contents and tallying are handled by trusted Cloud Functions.
       match /votes/{voterUid} {
-        allow read: if signedIn() && request.auth.uid == voterUid;
-        allow write: if false;
+        // Players can submit exactly one vote; only the host moderator can read all votes.
+        allow create: if signedIn()
+          && request.auth.uid == voterUid
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(voterUid))
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'VOTING'
+          && request.resource.data.voterUid == request.auth.uid
+          && request.resource.data.targetUid is string;
+        allow read: if signedIn()
+          && (request.auth.uid == voterUid
+            || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
+        allow update, delete: if false;
       }
 
     }
