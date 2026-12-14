@@ -166,6 +166,25 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      match /moderationEvents/{eventId} {
+        // Only the room host may append or inspect the moderation audit trail.
+        allow create: if signedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'actorUid', 'action', 'targetUid', 'targetName', 'createdAt'
+          ])
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.action in [
+            'MUTE', 'UNMUTE', 'KICK', 'REPORT_REVIEWED', 'IN_GAME_MUTE', 'IN_GAME_KICK'
+          ]
+          && request.resource.data.targetUid is string
+          && request.resource.data.targetName is string
+          && request.resource.data.createdAt == request.time;
+        allow read: if signedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+
       match /private/{playerUid} {
         // The room host is the round moderator on the Spark (no-billing) plan.
         // Each player can read only their own secret role.
