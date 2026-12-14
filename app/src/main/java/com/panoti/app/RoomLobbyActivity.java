@@ -276,8 +276,8 @@ public class RoomLobbyActivity extends AppCompatActivity {
     }
 
     private void updateRoom(Map<String, Object> room, List<Map<String, Object>> members) {
-        String currentUid = FirebaseAuth.getInstance().getCurrentUser() == null ? "" : FirebaseAuth.getInstance().getCurrentUser().getUid();
-        isHost = currentUid.equals(String.valueOf(room.get("hostUid")));
+        String hostCheckUid = FirebaseAuth.getInstance().getCurrentUser() == null ? "" : FirebaseAuth.getInstance().getCurrentUser().getUid();
+        isHost = hostCheckUid.equals(String.valueOf(room.get("hostUid")));
         if (reportsButton != null) reportsButton.setVisibility(isHost ? android.view.View.VISIBLE : android.view.View.GONE);
         Object game = room.get("gameType");
         if (game != null) {
