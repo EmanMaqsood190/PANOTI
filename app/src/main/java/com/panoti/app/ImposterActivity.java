@@ -206,6 +206,7 @@ public class ImposterActivity extends AppCompatActivity {
                     members.add(member);
                 }
             }
+            if (!"WAITING".equals(phase)) playerCount = activePlayers().size();
             renderState();
         }));
 
