@@ -200,8 +200,10 @@ test("only the host can append room moderation audit events", async () => {
     targetName: "Player",
     createdAt: serverTimestamp()
   }));
+  await assertSucceeds(getDoc(doc(hostDb, "rooms/room1/moderationEvents/host-event")));
 
   const playerDb = env.authenticatedContext("player").firestore();
+  await assertFails(getDoc(doc(playerDb, "rooms/room1/moderationEvents/host-event")));
   await assertFails(setDoc(doc(playerDb, "rooms/room1/moderationEvents/fake-event"), {
     actorUid: "player",
     action: "MUTE",
