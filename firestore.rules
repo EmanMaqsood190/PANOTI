@@ -1,11 +1,53 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // First milestone: users can access only their own profile document.
-    // Room, chat, friend, and private-role rules will be added with those features.
+    function signedIn() {
+      return request.auth != null;
+    }
+
     match /users/{userId} {
-      allow read, create, update, delete: if request.auth != null
+      allow read, create, update, delete: if signedIn()
         && request.auth.uid == userId;
+    }
+
+    // Room documents contain lobby metadata only. Keep game secrets in
+    // the private subcollection with owner-only access below.
+    match /rooms/{roomId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.status == 'WAITING';
+      allow update, delete: if signedIn()
+        && resource.data.hostUid == request.auth.uid;
+
+      match /members/{memberUid} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid == memberUid
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+        allow update: if signedIn() && request.auth.uid == memberUid;
+        allow delete: if signedIn()
+          && (request.auth.uid == memberUid
+            || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
+      }
+
+      match /private/{playerUid} {
+        allow read, write: if signedIn() && request.auth.uid == playerUid;
+      }
+
+      match /messages/{messageId} {
+        allow read, create: if signedIn();
+        allow update, delete: if signedIn()
+          && resource.data.senderUid == request.auth.uid;
+      }
+    }
+
+    match /roomCodes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.hostUid == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 }
