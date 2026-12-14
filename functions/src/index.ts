@@ -36,6 +36,7 @@ export const startImposterRound = onCall(async (request) => {
   const uid = uidFrom(request);
   const { roomRef, room, members } = await roomAndMembers(request.data?.roomId, uid);
   if (room.gameType !== "Imposter") throw new HttpsError("failed-precondition", "This room is not an Imposter room.");
+  if (room.status !== "IN_PROGRESS") throw new HttpsError("failed-precondition", "The host must start the room first.");
   const phase = room.gameState?.phase;
   if (phase && phase !== "RESULT" && phase !== "WAITING") {
     throw new HttpsError("failed-precondition", "The current round is still active.");
@@ -45,6 +46,8 @@ export const startImposterRound = onCall(async (request) => {
   const [crewWord] = WORDS[randomInt(WORDS.length)];
   const round = Number(room.gameState?.round || 0) + 1;
   const batch = db.batch();
+  const oldVotes = await roomRef.collection("votes").get();
+  oldVotes.docs.forEach((vote) => batch.delete(vote.ref));
   const now = FieldValue.serverTimestamp();
 
   members.forEach((member, index) => {
