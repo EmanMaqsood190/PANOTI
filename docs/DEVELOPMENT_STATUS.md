@@ -39,7 +39,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 - Barf Pani team assignment and team-based scoring; current scoring is individual survival points stored in the room game state.
 - Hide & Seek server-authoritative timer handling and real-device GPS accuracy testing; current zone checks and out-of-zone warnings run locally.
 - Live Offline Radio voice mode, background behavior and device compatibility testing. Current milestone supports nearby text and short voice notes.
-- Ludo, push notifications, onboarding polish, release signing and store-ready privacy/legal pages.
+- Ludo, push notifications, onboarding polish, owner-generated keystore and signed release bundle, and store-ready privacy/legal pages. Environment-based signing configuration and local keystore instructions are now in the repository; no signing credentials are included.
 - Automated Firestore Rules tests and multi-device testing.
 
 ## Firebase rules and setup
