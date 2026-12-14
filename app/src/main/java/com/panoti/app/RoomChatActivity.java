@@ -29,8 +29,9 @@ public class RoomChatActivity extends AppCompatActivity {
     private final FirebaseFirestore db=FirebaseFirestore.getInstance();
     private ListenerRegistration messagesListener;
     private ListenerRegistration memberListener;
+    private ListenerRegistration roomListener;
     private TextView sendButton;
-    private String roomId,uid,displayName="Player";
+    private String roomId,uid,displayName="Player",hostUid;
     private LinearLayout messages;
     private EditText composer;
     private ScrollView scroll;
@@ -41,7 +42,7 @@ public class RoomChatActivity extends AppCompatActivity {
     private GradientDrawable shape(int fill,int radius){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));return d;}
     private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(Typeface.create("sans-serif-condensed",bold?Typeface.BOLD:Typeface.NORMAL));return t;}
 
-    @Override protected void onCreate(Bundle state){super.onCreate(state);roomId=getIntent().getStringExtra(EXTRA_ROOM_ID);if(roomId==null||FirebaseAuth.getInstance().getCurrentUser()==null){finish();return;}uid=FirebaseAuth.getInstance().getCurrentUser().getUid();db.collection("users").document(uid).get().addOnSuccessListener(p->{String n=p.getString("displayName");if(n!=null)displayName=n;});render();listen();memberListener=db.collection("rooms").document(roomId).collection("members").document(uid)
+    @Override protected void onCreate(Bundle state){super.onCreate(state);roomId=getIntent().getStringExtra(EXTRA_ROOM_ID);if(roomId==null||FirebaseAuth.getInstance().getCurrentUser()==null){finish();return;}uid=FirebaseAuth.getInstance().getCurrentUser().getUid();db.collection("users").document(uid).get().addOnSuccessListener(p->{String n=p.getString("displayName");if(n!=null)displayName=n;});render();listen();roomListener=db.collection("rooms").document(roomId).addSnapshotListener((snapshot,error)->{if(error==null&&snapshot!=null)hostUid=snapshot.getString("hostUid");});memberListener=db.collection("rooms").document(roomId).collection("members").document(uid)
                 .addSnapshotListener((snapshot,error)->{if(error!=null||snapshot==null)return;boolean muted=Boolean.TRUE.equals(snapshot.getBoolean("isMuted"));
                     composer.setEnabled(!muted);sendButton.setEnabled(!muted);composer.setHint(muted?"MUTED BY ROOM HOST":"Drop a message...");
                     if(muted)toast("The host has muted chat for this account.");
@@ -71,6 +72,11 @@ public class RoomChatActivity extends AppCompatActivity {
                             TextView report=text("REPORT MESSAGE",9,color(R.color.panoti_muted),true);
                             report.setPadding(0,dp(8),0,0);bubble.addView(report);
                             report.setOnClickListener(v->reportMessage(d.getId(),sender));
+                            if(uid.equals(hostUid)){
+                                TextView moderate=text("HOST TOOLS  /  MUTE OR REMOVE",9,color(R.color.panoti_cyan),true);
+                                moderate.setPadding(0,dp(8),0,0);bubble.addView(moderate);
+                                moderate.setOnClickListener(v->moderateMember(sender));
+                            }
                         }
                     }
                     scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
@@ -82,6 +88,39 @@ public class RoomChatActivity extends AppCompatActivity {
         composer.setEnabled(false);Map<String,Object> message=new HashMap<>();message.put("senderUid",uid);message.put("displayName",displayName);message.put("text",body);message.put("createdAt",FieldValue.serverTimestamp());
         db.collection("rooms").document(roomId).collection("messages").add(message).addOnSuccessListener(ref->{lastMessageSentAt=System.currentTimeMillis();composer.setText("");composer.setEnabled(true);}).addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
     }
+    private void moderateMember(String targetUid){
+        if(!uid.equals(hostUid)||targetUid.equals(uid))return;
+        db.collection("rooms").document(roomId).collection("members").document(targetUid).get()
+                .addOnSuccessListener(member->{
+                    if(!member.exists()){toast("That player is no longer in the room.");return;}
+                    boolean muted=Boolean.TRUE.equals(member.getBoolean("isMuted"));
+                    String muteLabel=muted?"UNMUTE CHAT":"MUTE CHAT";
+                    new AlertDialog.Builder(this).setTitle("HOST MODERATION")
+                            .setItems(new String[]{muteLabel,"REMOVE PLAYER FROM ROOM"},(dialog,which)->{
+                                if(which==0){
+                                    member.getReference().update("isMuted",!muted)
+                                            .addOnSuccessListener(done->toast(muted?"Player can chat again.":"Player muted."))
+                                            .addOnFailureListener(error->toast(error.getLocalizedMessage()));
+                                }else{
+                                    new AlertDialog.Builder(this).setTitle("REMOVE THIS PLAYER?")
+                                            .setMessage("They will be removed from the room and their active game actions will be cleared.")
+                                            .setNegativeButton("CANCEL",null)
+                                            .setPositiveButton("REMOVE",(confirm,choice)->{
+                                                com.google.firebase.firestore.DocumentReference room=db.collection("rooms").document(roomId);
+                                                member.getReference().delete()
+                                                        .addOnSuccessListener(done->{
+                                                            room.collection("private").document(targetUid).delete();
+                                                            room.collection("votes").document(targetUid).delete();
+                                                            room.collection("nightActions").document(targetUid).delete();
+                                                            toast("Player removed from the room.");
+                                                        })
+                                                        .addOnFailureListener(error->toast(error.getLocalizedMessage()));
+                                            }).show();
+                                }
+                            }).setNegativeButton("CLOSE",null).show();
+                }).addOnFailureListener(error->toast(error.getLocalizedMessage()));
+    }
+
     private void reportMessage(String messageId,String reportedUid){
         if(reportedUid.equals(uid))return;
         String[] reasons={"Harassment or bullying","Hate or abusive language","Spam or flooding","Inappropriate content","Threatening behaviour"};
@@ -100,5 +139,5 @@ public class RoomChatActivity extends AppCompatActivity {
                 }).setNegativeButton("CANCEL",null).show();
     }
     private void toast(String s){Toast.makeText(this,s==null?"PANOTI chat":s,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();if(memberListener!=null)memberListener.remove();super.onDestroy();}
+    @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();if(memberListener!=null)memberListener.remove();if(roomListener!=null)roomListener.remove();super.onDestroy();}
 }
