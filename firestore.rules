@@ -33,6 +33,20 @@ service cloud.firestore {
             && request.resource.data.status == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameState']))
         );
+      // Hide & Seek can be closed by any room member after its shared 10-minute
+      // server-timestamp deadline, so the host does not need to stay online.
+      allow update: if signedIn()
+        && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+        && resource.data.status == 'IN_PROGRESS'
+        && request.resource.data.status == 'IN_PROGRESS'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameState'])
+        && resource.data.gameState.type == 'HIDE_SEEK'
+        && resource.data.gameState.phase == 'IN_PROGRESS'
+        && request.resource.data.gameState.phase == 'FINISHED'
+        && request.resource.data.gameState.diff(resource.data.gameState)
+          .affectedKeys().hasOnly(['phase', 'finishedAt'])
+        && request.resource.data.gameState.finishedAt == request.time
+        && request.time >= resource.data.gameState.startedAt + duration.value(600, 's');
       allow delete: if false;
 
       match /members/{memberUid} {
