@@ -1,49 +1,398 @@
 package com.panoti.app;
 
-import android.os.Bundle;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class MainActivity extends AppCompatActivity {
-    private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
-    private int color(int id) { return ContextCompat.getColor(this, id); }
-    @Override protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState); getWindow().setStatusBarColor(color(R.color.panoti_bg)); getWindow().setNavigationBarColor(color(R.color.panoti_bg)); showHome();
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
-    private GradientDrawable shape(int fill, int stroke, int radius) { GradientDrawable d=new GradientDrawable(); d.setColor(fill); d.setCornerRadius(dp(radius)); if(stroke!=0)d.setStroke(dp(1),stroke); return d; }
-    private TextView text(String value,int size,int tint,boolean bold) { TextView t=new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(tint); t.setTypeface(Typeface.create(bold?"sans-serif-condensed":"sans-serif",bold?Typeface.BOLD:Typeface.NORMAL)); return t; }
-    private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
-    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
-    private void pad(View v,int l,int t,int r,int b){v.setPadding(dp(l),dp(t),dp(r),dp(b));}
-    private void showHome(){
-        int bg=color(R.color.panoti_bg),surface=color(R.color.panoti_surface),lime=color(R.color.panoti_lime),white=color(R.color.panoti_text),muted=color(R.color.panoti_muted);
-        LinearLayout root=column();root.setBackgroundColor(bg);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout content=column();pad(content,22,18,22,24);
-        LinearLayout top=row();TextView brand=text("PANOTI.",27,lime,true);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();String initials = signedInUser != null && signedInUser.getEmail() != null && !signedInUser.getEmail().isEmpty() ? signedInUser.getEmail().substring(0,1).toUpperCase() : "P";TextView avatar=text(initials,13,bg,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(shape(lime,0,18));top.addView(avatar,new LinearLayout.LayoutParams(dp(42),dp(42)));avatar.setOnClickListener(v->{FirebaseAuth.getInstance().signOut();startActivity(new android.content.Intent(this,AuthActivity.class));finish();});if(signedInUser!=null){FirebaseFirestore.getInstance().collection("users").document(signedInUser.getUid()).get().addOnSuccessListener(snapshot->{String displayName=snapshot.getString("displayName");if(displayName!=null&&!displayName.trim().isEmpty())avatar.setText(displayName.trim().substring(0,1).toUpperCase());});}content.addView(top);
-        TextView eyebrow=text("CAMPUS GAME CLUB  /  01",10,muted,true);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-2,-2);ep.topMargin=dp(30);content.addView(eyebrow,ep);
-        TextView headline=text("READY TO\nCAUSE CHAOS?",35,white,true);headline.setLineSpacing(dp(1),1f);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(8);content.addView(headline,hp);
-        TextView sub=text("Your campus. Your crew. Our rules.",14,muted,false);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(8);content.addView(sub,sp);
-        LinearLayout actions=row();LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(54));ap.topMargin=dp(22);TextView create=text("＋  CREATE ROOM",13,bg,true);create.setGravity(Gravity.CENTER);create.setBackground(shape(lime,0,15));actions.addView(create,new LinearLayout.LayoutParams(0,-1,1));TextView join=text("JOIN  ↗",13,white,true);join.setGravity(Gravity.CENTER);join.setBackground(shape(surface,0,15));LinearLayout.LayoutParams jp=new LinearLayout.LayoutParams(0,-1,0.78f);jp.leftMargin=dp(10);actions.addView(join,jp);content.addView(actions,ap);
-        TextView section=text("PICK YOUR GAME",12,muted,true);LinearLayout.LayoutParams secp=new LinearLayout.LayoutParams(-1,-2);secp.topMargin=dp(30);content.addView(section,secp);
-        content.addView(gameCard("01","IMPOSTER","One word. One liar. Zero trust.","🎭",color(R.color.panoti_purple),"Imposter"));content.addView(gameCard("02","HIDE & SEEK","Run smart. Stay in the zone.","⌖",color(R.color.panoti_cyan),"Hide & Seek"));content.addView(gameCard("03","BARF PANI","Freeze them. Free your team.","❄",lime,"Barf Pani"));content.addView(gameCard("04","MAFIA","Trust nobody after dark.","♠",0xFFFF8B65,"Mafia"));
-        LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.setBackground(shape(surface,0,18));pad(footer,14,15,14,15);footer.addView(text("✦  THE PANOTI TITLE IS WAITING FOR SOMEONE",10,muted,true));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(20);content.addView(footer,fp);
-        scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout nav=row();nav.setGravity(Gravity.CENTER);nav.setBackgroundColor(surface);pad(nav,10,12,10,12);String[] labels={"⌂  PLAY","♧  FRIENDS","▤  SCORES","◉  PROFILE"};for(int i=0;i<labels.length;i++){TextView n=text(labels[i],11,i==0?lime:muted,true);n.setGravity(Gravity.CENTER);nav.addView(n,new LinearLayout.LayoutParams(0,dp(30),1));}root.addView(nav);setContentView(root);
-        create.setOnClickListener(v->{android.content.Intent intent=new android.content.Intent(this,RoomSetupActivity.class);intent.putExtra(RoomSetupActivity.EXTRA_MODE,"create");startActivity(intent);});join.setOnClickListener(v->{android.content.Intent intent=new android.content.Intent(this,RoomSetupActivity.class);intent.putExtra(RoomSetupActivity.EXTRA_MODE,"join");startActivity(intent);});
+
+    private int color(int id) {
+        return ContextCompat.getColor(this, id);
     }
-    private View gameCard(String number,String title,String desc,String glyph,int accent,String game){
-        LinearLayout card=row();card.setBackground(shape(color(R.color.panoti_surface),0,18));pad(card,15,14,15,14);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(11);
-        LinearLayout icon=column();icon.setGravity(Gravity.CENTER);icon.setBackground(shape(0x22222222,accent,15));TextView symbol=text(glyph,25,accent,true);symbol.setGravity(Gravity.CENTER);icon.addView(symbol);card.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(58)));
-        LinearLayout info=column();LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(0,-2,1);ip.leftMargin=dp(14);card.addView(info,ip);info.addView(text(number+"  /  GAME",9,accent,true));TextView name=text(title,17,color(R.color.panoti_text),true);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(3);info.addView(name,np);TextView detail=text(desc,11,color(R.color.panoti_muted),false);LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(-1,-2);dpv.topMargin=dp(3);info.addView(detail,dpv);card.addView(text("↗",22,accent,true));card.setOnClickListener(v->{if("Imposter".equals(game)){android.content.Intent intent=new android.content.Intent(this,RoomSetupActivity.class);intent.putExtra(RoomSetupActivity.EXTRA_MODE,"create");intent.putExtra(RoomSetupActivity.EXTRA_GAME_TYPE,game);startActivity(intent);}else{toast(game+" gameplay is in a later milestone.");}});card.setTag(game);card.setLayoutParams(cp);return card;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(color(R.color.panoti_bg));
+        getWindow().setNavigationBarColor(color(R.color.panoti_bg));
+        showHome();
     }
-    private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
+
+    private GradientDrawable shape(int fill, int stroke, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(dp(radius));
+        if (stroke != 0) drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private TextView text(String value, int size, int tint, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(tint);
+        view.setTypeface(Typeface.create(bold ? "sans-serif-condensed" : "sans-serif",
+                bold ? Typeface.BOLD : Typeface.NORMAL));
+        return view;
+    }
+
+    private LinearLayout column() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+
+    private LinearLayout row() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.HORIZONTAL);
+        layout.setGravity(Gravity.CENTER_VERTICAL);
+        return layout;
+    }
+
+    private void pad(View view, int left, int top, int right, int bottom) {
+        view.setPadding(dp(left), dp(top), dp(right), dp(bottom));
+    }
+
+    private void showHome() {
+        int bg = color(R.color.panoti_bg);
+        int surface = color(R.color.panoti_surface);
+        int lime = color(R.color.panoti_lime);
+        int white = color(R.color.panoti_text);
+        int muted = color(R.color.panoti_muted);
+
+        LinearLayout root = column();
+        root.setBackgroundColor(bg);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        LinearLayout content = column();
+        pad(content, 22, 17, 22, 25);
+
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        String initial = user != null && user.getEmail() != null && !user.getEmail().isEmpty()
+                ? user.getEmail().substring(0, 1).toUpperCase() : "P";
+
+        LinearLayout top = row();
+        TextView brand = text("PANOTI.", 28, lime, true);
+        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView campus = text("CAMPUS / 01", 9, muted, true);
+        campus.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(campus);
+        TextView avatar = text(initial, 13, bg, true);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(shape(lime, 0, 18));
+        LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+        avatarParams.leftMargin = dp(12);
+        top.addView(avatar, avatarParams);
+        avatar.setOnClickListener(v -> showTab("PROFILE"));
+        if (user != null) {
+            FirebaseFirestore.getInstance().collection("users").document(user.getUid()).get()
+                    .addOnSuccessListener(snapshot -> {
+                        String name = snapshot.getString("displayName");
+                        if (name != null && !name.trim().isEmpty()) {
+                            avatar.setText(name.trim().substring(0, 1).toUpperCase());
+                        }
+                    });
+        }
+        content.addView(top);
+
+        TextView eyebrow = text("YOUR CAMPUS GAME CLUB", 10, muted, true);
+        LinearLayout.LayoutParams eyebrowParams = new LinearLayout.LayoutParams(-1, -2);
+        eyebrowParams.topMargin = dp(34);
+        content.addView(eyebrow, eyebrowParams);
+
+        TextView headline = text("MAKE A LITTLE\nTROUBLE.", 39, white, true);
+        headline.setLineSpacing(dp(1), 1f);
+        LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(-1, -2);
+        headlineParams.topMargin = dp(7);
+        content.addView(headline, headlineParams);
+
+        TextView subtitle = text("Your people. Your campus. Your next story.", 13, muted, false);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
+        subtitleParams.topMargin = dp(8);
+        content.addView(subtitle, subtitleParams);
+
+        LinearLayout hero = column();
+        hero.setBackground(shape(surface, 0, 20));
+        pad(hero, 17, 17, 17, 17);
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, -2);
+        heroParams.topMargin = dp(24);
+        content.addView(hero, heroParams);
+
+        LinearLayout heroTop = row();
+        TextView liveLabel = text("✦  THE NEXT ROUND STARTS HERE", 10, lime, true);
+        heroTop.addView(liveLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView beta = text("BETA  /  01", 9, muted, true);
+        heroTop.addView(beta);
+        hero.addView(heroTop);
+
+        TextView heroTitle = text("CALL YOUR CREW.", 23, white, true);
+        LinearLayout.LayoutParams heroTitleParams = new LinearLayout.LayoutParams(-1, -2);
+        heroTitleParams.topMargin = dp(17);
+        hero.addView(heroTitle, heroTitleParams);
+
+        TextView heroCopy = text("Create a private room, share six letters, and let the chaos begin.", 12, muted, false);
+        heroCopy.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams heroCopyParams = new LinearLayout.LayoutParams(-1, -2);
+        heroCopyParams.topMargin = dp(5);
+        hero.addView(heroCopy, heroCopyParams);
+
+        LinearLayout actions = row();
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-1, dp(50));
+        actionsParams.topMargin = dp(16);
+        TextView create = text("＋  CREATE ROOM", 12, bg, true);
+        create.setGravity(Gravity.CENTER);
+        create.setBackground(shape(lime, 0, 13));
+        actions.addView(create, new LinearLayout.LayoutParams(0, -1, 1.1f));
+        TextView join = text("JOIN  ↗", 12, white, true);
+        join.setGravity(Gravity.CENTER);
+        join.setBackground(shape(color(R.color.panoti_surface_2), color(R.color.panoti_surface_2), 13));
+        LinearLayout.LayoutParams joinParams = new LinearLayout.LayoutParams(0, -1, 0.75f);
+        joinParams.leftMargin = dp(9);
+        actions.addView(join, joinParams);
+        hero.addView(actions);
+        create.setOnClickListener(v -> openRoomSetup("create", null));
+        join.setOnClickListener(v -> openRoomSetup("join", null));
+
+        LinearLayout sectionHeader = row();
+        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, -2);
+        sectionParams.topMargin = dp(29);
+        content.addView(sectionHeader, sectionParams);
+        sectionHeader.addView(text("CHOOSE YOUR CHAOS", 12, white, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        sectionHeader.addView(text("01 — 04", 10, muted, true));
+
+        content.addView(gameCard("01", "IMPOSTER", "One word. One liar. Zero trust.",
+                "?", color(R.color.panoti_purple), "Imposter", true));
+        content.addView(gameCard("02", "HIDE & SEEK", "Run smart. Stay in the zone.",
+                "⌖", color(R.color.panoti_cyan), "Hide & Seek", false));
+        content.addView(gameCard("03", "BARF PANI", "Freeze them. Free your team.",
+                "✳", lime, "Barf Pani", false));
+        content.addView(gameCard("04", "MAFIA", "Trust nobody after dark.",
+                "♠", 0xFFFF8B65, "Mafia", false));
+
+        TextView footer = text("PANOTI TITLE  /  EARNED, NEVER GIVEN", 9, muted, true);
+        footer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
+        footerParams.topMargin = dp(24);
+        content.addView(footer, footerParams);
+
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(bottomNav("PLAY"));
+        setContentView(root);
+    }
+
+    private View gameCard(String number, String title, String description, String glyph,
+                          int accent, String game, boolean available) {
+        LinearLayout card = row();
+        card.setBackground(shape(color(R.color.panoti_surface), 0, 17));
+        pad(card, 13, 13, 13, 13);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+        cardParams.topMargin = dp(9);
+        card.setLayoutParams(cardParams);
+
+        LinearLayout icon = column();
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(shape(color(R.color.panoti_surface_2), accent, 13));
+        TextView symbol = text(glyph, 24, accent, true);
+        symbol.setGravity(Gravity.CENTER);
+        icon.addView(symbol);
+        card.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(55)));
+
+        LinearLayout info = column();
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(0, -2, 1);
+        infoParams.leftMargin = dp(13);
+        card.addView(info, infoParams);
+        info.addView(text(number + "  /  GAME", 9, accent, true));
+        TextView name = text(title, 16, color(R.color.panoti_text), true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
+        nameParams.topMargin = dp(2);
+        info.addView(name, nameParams);
+        TextView detail = text(description, 10, color(R.color.panoti_muted), false);
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(-1, -2);
+        detailParams.topMargin = dp(3);
+        info.addView(detail, detailParams);
+
+        TextView action = text(available ? "↗" : "SOON", available ? 20 : 8,
+                available ? accent : color(R.color.panoti_muted), true);
+        action.setGravity(Gravity.CENTER);
+        card.addView(action);
+        card.setAlpha(available ? 1f : 0.72f);
+        if (available) {
+            card.setOnClickListener(v -> openRoomSetup("create", game));
+        } else {
+            card.setOnClickListener(v -> Toast.makeText(this,
+                    game + " is in development.", Toast.LENGTH_SHORT).show());
+        }
+        return card;
+    }
+
+    private View bottomNav(String active) {
+        LinearLayout nav = row();
+        nav.setBackgroundColor(color(R.color.panoti_surface));
+        pad(nav, 7, 8, 7, 8);
+        String[] labels = {"PLAY", "FRIENDS", "SCORES", "PROFILE"};
+        String[] icons = {"⌂", "♧", "▤", "◉"};
+        for (int i = 0; i < labels.length; i++) {
+            final String destination = labels[i];
+            boolean selected = destination.equals(active);
+            LinearLayout item = column();
+            item.setGravity(Gravity.CENTER);
+            TextView icon = text(icons[i], 18, selected ? color(R.color.panoti_lime)
+                    : color(R.color.panoti_muted), true);
+            icon.setGravity(Gravity.CENTER);
+            item.addView(icon);
+            TextView label = text(labels[i], 8, selected ? color(R.color.panoti_lime)
+                    : color(R.color.panoti_muted), true);
+            label.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-1, -2);
+            labelParams.topMargin = dp(2);
+            item.addView(label, labelParams);
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(43), 1));
+            item.setOnClickListener(v -> {
+                if ("PLAY".equals(destination)) showHome();
+                else showTab(destination);
+            });
+        }
+        return nav;
+    }
+
+    private void showTab(String tab) {
+        int bg = color(R.color.panoti_bg);
+        LinearLayout root = column();
+        root.setBackgroundColor(bg);
+        LinearLayout content = column();
+        pad(content, 23, 25, 23, 24);
+
+        TextView brand = text("PANOTI.", 28, color(R.color.panoti_lime), true);
+        content.addView(brand);
+        TextView eyebrow = text("CAMPUS GAME CLUB  /  " + tab, 10,
+                color(R.color.panoti_muted), true);
+        LinearLayout.LayoutParams eyebrowParams = new LinearLayout.LayoutParams(-1, -2);
+        eyebrowParams.topMargin = dp(38);
+        content.addView(eyebrow, eyebrowParams);
+
+        TextView title = text(tabTitle(tab), 34, color(R.color.panoti_text), true);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.topMargin = dp(8);
+        content.addView(title, titleParams);
+
+        TextView description = text(tabDescription(tab), 13, color(R.color.panoti_muted), false);
+        description.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(-1, -2);
+        descriptionParams.topMargin = dp(9);
+        content.addView(description, descriptionParams);
+
+        if ("PROFILE".equals(tab)) {
+            loadProfile(content);
+        } else {
+            LinearLayout empty = column();
+            empty.setGravity(Gravity.CENTER);
+            empty.setBackground(shape(color(R.color.panoti_surface), 0, 18));
+            pad(empty, 20, 28, 20, 28);
+            LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(-1, -2);
+            emptyParams.topMargin = dp(28);
+            content.addView(empty, emptyParams);
+            TextView symbol = text("✦", 29, color(R.color.panoti_lime), true);
+            symbol.setGravity(Gravity.CENTER);
+            empty.addView(symbol);
+            TextView status = text("COMING IN THE NEXT UPDATE", 11,
+                    color(R.color.panoti_lime), true);
+            status.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
+            statusParams.topMargin = dp(12);
+            empty.addView(status, statusParams);
+            TextView note = text("This section is being built. Your progress and data will appear here once the feature is ready.",
+                    12, color(R.color.panoti_muted), false);
+            note.setGravity(Gravity.CENTER);
+            note.setLineSpacing(dp(3), 1f);
+            LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+            noteParams.topMargin = dp(8);
+            empty.addView(note, noteParams);
+        }
+
+        View spacer = new View(this);
+        content.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(bottomNav(tab));
+        setContentView(root);
+    }
+
+    private String tabTitle(String tab) {
+        if ("FRIENDS".equals(tab)) return "YOUR CREW.";
+        if ("SCORES".equals(tab)) return "THE LEADERBOARD.";
+        return "PLAYER PROFILE.";
+    }
+
+    private String tabDescription(String tab) {
+        if ("FRIENDS".equals(tab)) return "Find your people, build a squad, and invite them into your next room.";
+        if ("SCORES".equals(tab)) return "The campus scoreboard. Titles are earned through play.";
+        return "Your PANOTI identity, account details and sign-in controls.";
+    }
+
+    private void loadProfile(LinearLayout content) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        LinearLayout card = column();
+        card.setBackground(shape(color(R.color.panoti_surface), 0, 18));
+        pad(card, 17, 18, 17, 18);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+        cardParams.topMargin = dp(26);
+        content.addView(card, cardParams);
+
+        TextView name = text("LOADING PROFILE...", 19, color(R.color.panoti_text), true);
+        card.addView(name);
+        TextView email = text(user == null ? "" : user.getEmail(), 12,
+                color(R.color.panoti_muted), false);
+        LinearLayout.LayoutParams emailParams = new LinearLayout.LayoutParams(-1, -2);
+        emailParams.topMargin = dp(6);
+        card.addView(email, emailParams);
+
+        if (user != null) {
+            FirebaseFirestore.getInstance().collection("users").document(user.getUid()).get()
+                    .addOnSuccessListener(snapshot -> {
+                        String displayName = snapshot.getString("displayName");
+                        name.setText(displayName == null || displayName.trim().isEmpty()
+                                ? "PANOTI PLAYER" : displayName.toUpperCase());
+                    })
+                    .addOnFailureListener(error -> name.setText("PANOTI PLAYER"));
+        }
+
+        TextView signOut = text("SIGN OUT", 12, color(R.color.panoti_text), true);
+        signOut.setGravity(Gravity.CENTER);
+        signOut.setBackground(shape(color(R.color.panoti_surface_2), 0, 13));
+        LinearLayout.LayoutParams signOutParams = new LinearLayout.LayoutParams(-1, dp(50));
+        signOutParams.topMargin = dp(14);
+        content.addView(signOut, signOutParams);
+        signOut.setOnClickListener(v -> {
+            FirebaseAuth.getInstance().signOut();
+            Intent intent = new Intent(this, AuthActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        });
+    }
+
+    private void openRoomSetup(String mode, String game) {
+        Intent intent = new Intent(this, RoomSetupActivity.class);
+        intent.putExtra(RoomSetupActivity.EXTRA_MODE, mode);
+        if (game != null) intent.putExtra(RoomSetupActivity.EXTRA_GAME_TYPE, game);
+        startActivity(intent);
+    }
 }
