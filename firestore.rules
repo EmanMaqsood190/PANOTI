@@ -17,14 +17,24 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.status == 'WAITING';
-      allow update, delete: if signedIn()
-        && resource.data.hostUid == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'startedAt', 'closedAt'])
+        && (
+          (resource.data.status == 'WAITING'
+            && request.resource.data.status in ['IN_PROGRESS', 'CLOSED'])
+          || (resource.data.status == 'IN_PROGRESS'
+            && request.resource.data.status == 'CLOSED')
+        );
+      allow delete: if false;
 
       match /members/{memberUid} {
         allow read: if signedIn();
         allow create: if signedIn()
           && request.auth.uid == memberUid
-          && existsAfter(/databases/$(database)/documents/rooms/$(roomId));
+          && existsAfter(/databases/$(database)/documents/rooms/$(roomId))
+          && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'WAITING';
         allow update: if false;
         allow delete: if signedIn()
           && (request.auth.uid == memberUid
@@ -41,7 +51,8 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.createdBy == request.auth.uid
-        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.hostUid == request.auth.uid;
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.hostUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.status == 'WAITING';
       allow update, delete: if false;
     }
   }
