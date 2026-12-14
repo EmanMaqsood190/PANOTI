@@ -233,7 +233,8 @@ test("Ludo winner can claim one 25-point award and cannot claim it twice", async
         type: "LUDO",
         phase: "FINISHED",
         players: ["player", "muted"],
-        winnerUid: "player"
+        winnerUid: "player",
+        roundId: "1"
       }
     });
   });
@@ -241,8 +242,9 @@ test("Ludo winner can claim one 25-point award and cannot claim it twice", async
   const playerDb = env.authenticatedContext("player").firestore();
   const award = writeBatch(playerDb);
   award.update(doc(playerDb, "publicProfiles/player"), { score: 35 });
-  award.set(doc(playerDb, "rooms/room1/gameAwards/player"), {
+  award.set(doc(playerDb, "rooms/room1/gameAwards/1_player"), {
     uid: "player",
+    roundId: "1",
     points: 25,
     createdAt: serverTimestamp()
   });
@@ -256,4 +258,25 @@ test("Ludo winner can claim one 25-point award and cannot claim it twice", async
     createdAt: serverTimestamp()
   });
   await assertFails(duplicate.commit());
+
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), {
+      gameState: {
+        type: "LUDO",
+        phase: "FINISHED",
+        players: ["player", "muted"],
+        winnerUid: "player",
+        roundId: "2"
+      }
+    });
+  });
+  const rematchAward = writeBatch(playerDb);
+  rematchAward.update(doc(playerDb, "publicProfiles/player"), { score: 60 });
+  rematchAward.set(doc(playerDb, "rooms/room1/gameAwards/2_player"), {
+    uid: "player",
+    roundId: "2",
+    points: 25,
+    createdAt: serverTimestamp()
+  });
+  await assertSucceeds(rematchAward.commit());
 });
