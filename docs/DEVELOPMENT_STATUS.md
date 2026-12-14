@@ -35,7 +35,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Remaining work
 
-- A basic host-only moderation audit trail now records lobby mute, unmute, kick and report-review actions; host history view shows the latest 30 events. Extending audit coverage to every in-game moderation path and adversarial testing of rate limits remain. Message reports, host review, in-game mute/removal controls and a Firestore-enforced two-second per-member chat cooldown are implemented.
+- A host-only moderation audit trail records lobby and in-game mute, unmute, kick and report-review actions; the host history view shows the latest 30 events. Adversarial testing of rate limits remains. Message reports, host review, in-game mute/removal controls and a Firestore-enforced two-second per-member chat cooldown are implemented.
 - Adversarial multi-client race testing and server-authoritative Mafia resolution remain; host-side validation currently ignores eliminated players and stale targets.
 - Barf Pani now assigns balanced A/B teams and stores both individual survival points and team totals in the room game state. Host-only team assignment is covered by a Firestore Rules emulator test.
 - Host-independent server-side round completion is still unavailable without a trusted backend; Hide & Seek and Barf Pani countdowns use Firestore's server timestamp as their shared start-time reference, while the host device still performs round-end writes. Real-device GPS accuracy testing remains.
@@ -52,7 +52,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Build and test status
 
-PANOTI has been bumped to `0.6.0` / versionCode `6` for the improved Ludo board, per-round score awards, live voice lifecycle and moderation audit trail. The latest 0.6.0 Android build is running in GitHub Actions; do not use an earlier artifact as the final test build. The preceding 0.5.0 checkpoint successfully assembled both APK and unsigned AAB at workflow #230. The AAB remains unsigned because no owner keystore is stored in GitHub. Nine Firestore Rules emulator tests are present, including once-per-round Ludo awards and rejection of inflated losing-player points. The latest run is pending. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior.
+PANOTI has been bumped to `0.6.0` / versionCode `6` for the improved Ludo board, per-round score awards, live voice lifecycle and moderation audit trail. The latest 0.6.0 Android build is running in GitHub Actions; do not use an earlier artifact as the final test build. The preceding 0.5.0 checkpoint successfully assembled both APK and unsigned AAB at workflow #230. The AAB remains unsigned because no owner keystore is stored in GitHub. Nine Firestore Rules emulator tests pass, including once-per-round Ludo awards, rematch awards and rejection of inflated losing-player points. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior.
 
 Real testing still requires the owner's local `app/google-services.json`, current published Firestore rules, Google Play services on supported devices, location/nearby permissions, and multiple Android devices/accounts. No end-to-end device test is claimed yet.
 
