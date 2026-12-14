@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -381,7 +383,7 @@ public class LudoActivity extends AppCompatActivity {
             rematchButton.setEnabled(host && !actionInFlight);
         } else {
             statusText.setText(lastMove);
-            turnText.setText("TURN: " + turnName.toUpperCase());
+            turnText.setText("TURN: " + turnName.toUpperCase(Locale.ROOT));
             diceText.setText(dice == 0 ? "—" : String.valueOf(dice));
             boolean hostCanRoll = host && turnUid != null && dice == 0 && !actionInFlight;
             rollButton.setEnabled(hostCanRoll);
@@ -406,7 +408,7 @@ public class LudoActivity extends AppCompatActivity {
             LinearLayout top = new LinearLayout(this);
             top.setGravity(Gravity.CENTER_VERTICAL);
             card.addView(top);
-            TextView player = label((i == index ? "▶  " : "") + name.toUpperCase(), 12, tint, true);
+            TextView player = label((i == index ? "▶  " : "") + name.toUpperCase(Locale.ROOT), 12, tint, true);
             top.addView(player, new LinearLayout.LayoutParams(0, -2, 1));
             int homeCount = 0;
             for (Long position : tokens) if (position == 57L) homeCount++;
