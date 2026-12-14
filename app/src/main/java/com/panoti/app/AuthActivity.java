@@ -255,7 +255,8 @@ public class AuthActivity extends AppCompatActivity {
                     profile.put("createdAt", FieldValue.serverTimestamp());
 
                     db.collection("users").document(user.getUid()).set(profile)
-                            .addOnSuccessListener(unused -> openHome())
+                            .addOnSuccessListener(unused -> publishPublicProfile(user.getUid(), displayName,
+                                    email.substring(0, email.indexOf('@')).toLowerCase(Locale.ROOT)))
                             .addOnFailureListener(error -> {
                                 setLoading(false);
                                 Toast.makeText(this,
@@ -288,7 +289,10 @@ public class AuthActivity extends AppCompatActivity {
         db.collection("users").document(user.getUid()).get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.exists()) {
-                        openHome();
+                        String name = snapshot.getString("displayName");
+                        String username = snapshot.getString("username");
+                        publishPublicProfile(user.getUid(), name == null ? "Player" : name,
+                                username == null ? "player" : username);
                         return;
                     }
 
@@ -304,7 +308,8 @@ public class AuthActivity extends AppCompatActivity {
                     profile.put("createdAt", FieldValue.serverTimestamp());
 
                     db.collection("users").document(user.getUid()).set(profile)
-                            .addOnSuccessListener(unused -> openHome())
+                            .addOnSuccessListener(unused -> publishPublicProfile(user.getUid(), fallbackName,
+                                    fallbackName.toLowerCase(Locale.ROOT)))
                             .addOnFailureListener(error -> {
                                 setLoading(false);
                                 showError(error, "Could not create your player profile.");
@@ -313,6 +318,20 @@ public class AuthActivity extends AppCompatActivity {
                 .addOnFailureListener(error -> {
                     setLoading(false);
                     showError(error, "Could not load your player profile.");
+                });
+    }
+
+    private void publishPublicProfile(String playerUid, String displayName, String username) {
+        Map<String, Object> publicProfile = new HashMap<>();
+        publicProfile.put("displayName", displayName);
+        publicProfile.put("username", username);
+        publicProfile.put("score", 0);
+        db.collection("publicProfiles").document(playerUid).set(publicProfile,
+                com.google.firebase.firestore.SetOptions.merge())
+                .addOnSuccessListener(unused -> openHome())
+                .addOnFailureListener(error -> {
+                    setLoading(false);
+                    showError(error, "Could not publish your player card.");
                 });
     }
 
