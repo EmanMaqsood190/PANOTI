@@ -82,26 +82,26 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private int color(int id){return ContextCompat.getColor(this,id);}
     private android.graphics.drawable.GradientDrawable shape(int fill,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));return d;}
-    private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",bold?1:0));return t;}
+    private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));return t;}
 
     @Override protected void onCreate(Bundle state){super.onCreate(state);client=Nearby.getConnectionsClient(this);String email=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser()==null?null:com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getEmail();if(email!=null&&email.contains("@"))localName=email.substring(0,email.indexOf('@'));render();requestPermissionsIfNeeded();}
     private void render(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(color(R.color.panoti_bg));
-        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(22),dp(25),dp(22),dp(28));
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(22),dp(25),dp(22),dp(28));
         TextView back=text("←  BACK TO PANOTI",11,color(R.color.panoti_lime),true);page.addView(back);back.setOnClickListener(v->finish());
         TextView brand=text("PANOTI.",27,color(R.color.panoti_lime),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(20);page.addView(brand,bp);
         TextView kicker=text("NO SIGNAL  /  NO PROBLEM",10,color(R.color.panoti_cyan),true);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(28);page.addView(kicker,kp);
         TextView title=text("OFFLINE RADIO.",34,color(R.color.panoti_text),true);page.addView(title);
         TextView copy=text("A tiny campus broadcast. Find nearby PANOTI players and pass messages device-to-device. Internet and Firebase are not used for the radio link.",13,color(R.color.panoti_muted),false);copy.setLineSpacing(dp(3),1f);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(7);page.addView(copy,cp);
-        LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(15),dp(15),dp(15),dp(15));panel.setBackground(shape(color(R.color.panoti_surface),17));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(22);page.addView(panel,pp);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(15),dp(15),dp(15),dp(15));panel.setBackground(shape(color(R.color.panoti_surface),17));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(22);page.addView(panel,pp);
         status=text("RADIO STANDBY  /  GRANT NEARBY PERMISSIONS",10,color(R.color.panoti_lime),true);panel.addView(status);
         TextView onAir=text("GO ON AIR  /  ADVERTISE",12,color(R.color.panoti_bg),true);onAir.setGravity(Gravity.CENTER);onAir.setBackground(shape(color(R.color.panoti_lime),12));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(49));ap.topMargin=dp(13);panel.addView(onAir,ap);onAir.setOnClickListener(v->startAdvertising());
         TextView tune=text("TUNE IN  /  FIND PLAYERS",12,color(R.color.panoti_text),true);tune.setGravity(Gravity.CENTER);tune.setBackground(shape(color(R.color.panoti_surface_2),12));LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(-1,dp(49));dp.topMargin=dp(8);panel.addView(tune,dp);tune.setOnClickListener(v->startDiscovery());
         TextView stop=text("STOP RADIO",10,color(R.color.panoti_muted),true);stop.setGravity(Gravity.CENTER);LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(-1,dp(40));stp.topMargin=dp(6);panel.addView(stop,stp);stop.setOnClickListener(v->stopRadio());
         TextView peers=text("NEARBY FREQUENCIES",11,color(R.color.panoti_text),true);LinearLayout.LayoutParams ph=new LinearLayout.LayoutParams(-1,-2);ph.topMargin=dp(27);page.addView(peers,ph);
-        peerList=new LinearLayout(this);peerList.setOrientation(1);LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(-1,-2);pl.topMargin=dp(8);page.addView(peerList,pl);
+        peerList=new LinearLayout(this);peerList.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(-1,-2);pl.topMargin=dp(8);page.addView(peerList,pl);
         TextView chat=text("RADIO CHAT  /  LOCAL ONLY",11,color(R.color.panoti_text),true);LinearLayout.LayoutParams ch=new LinearLayout.LayoutParams(-1,-2);ch.topMargin=dp(26);page.addView(chat,ch);
-        feed=new LinearLayout(this);feed.setOrientation(1);feed.setPadding(dp(12),dp(10),dp(12),dp(10));feed.setBackground(shape(color(R.color.panoti_surface),15));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(180));fp.topMargin=dp(8);page.addView(feed,fp);
+        feed=new LinearLayout(this);feed.setOrientation(LinearLayout.VERTICAL);feed.setPadding(dp(12),dp(10),dp(12),dp(10));feed.setBackground(shape(color(R.color.panoti_surface),15));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(180));fp.topMargin=dp(8);page.addView(feed,fp);
         LinearLayout input=new LinearLayout(this);input.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(50));ip.topMargin=dp(9);page.addView(input,ip);
         composer=new EditText(this);composer.setSingleLine(true);composer.setTextColor(color(R.color.panoti_text));composer.setHintTextColor(color(R.color.panoti_muted));composer.setHint("Transmit a message...");composer.setPadding(dp(12),0,dp(12),0);composer.setBackground(shape(color(R.color.panoti_surface_2),12));input.addView(composer,new LinearLayout.LayoutParams(0,-1,1));
         TextView send=text("SEND",10,color(R.color.panoti_bg),true);send.setGravity(Gravity.CENTER);send.setBackground(shape(color(R.color.panoti_cyan),12));LinearLayout.LayoutParams sendp=new LinearLayout.LayoutParams(dp(70),-1);sendp.leftMargin=dp(8);input.addView(send,sendp);send.setOnClickListener(v->sendMessage());
@@ -137,6 +137,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
         ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},LIVE_AUDIO_PERMISSION_REQUEST);
     }
     private void startLiveVoice(){
+        if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestLiveVoicePermission();return;}
         if(recording){toast("Send or cancel the current voice note before starting live voice.");return;}
         if(liveVoiceActive||connected.isEmpty())return;
         int minimum=AudioRecord.getMinBufferSize(LIVE_SAMPLE_RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
