@@ -543,3 +543,40 @@ test("simultaneous chat sends cannot bypass the per-member cooldown", async () =
     throw new Error("Expected exactly one concurrent message to pass the cooldown, got " + successes);
   }
 });
+
+test("only the active Hide and Seek seeker can record a tag audit event", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), {
+      gameState: {
+        type: "HIDE_SEEK",
+        phase: "IN_PROGRESS",
+        seekerUid: "player"
+      }
+    });
+  });
+
+  const seekerDb = env.authenticatedContext("player").firestore();
+  await assertSucceeds(setDoc(doc(seekerDb, "rooms/room1/moderationEvents/tag-event"), {
+    actorUid: "player",
+    action: "TAG",
+    targetUid: "muted",
+    targetName: "Muted",
+    createdAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(seekerDb, "rooms/room1/moderationEvents/fake-mute"), {
+    actorUid: "player",
+    action: "MUTE",
+    targetUid: "muted",
+    targetName: "Muted",
+    createdAt: serverTimestamp()
+  }));
+
+  const nonSeekerDb = env.authenticatedContext("muted").firestore();
+  await assertFails(setDoc(doc(nonSeekerDb, "rooms/room1/moderationEvents/fake-tag"), {
+    actorUid: "muted",
+    action: "TAG",
+    targetUid: "player",
+    targetName: "Player",
+    createdAt: serverTimestamp()
+  }));
+});
