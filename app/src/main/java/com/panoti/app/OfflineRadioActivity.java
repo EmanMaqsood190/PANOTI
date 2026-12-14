@@ -3,6 +3,12 @@ package com.panoti.app;
 import android.Manifest;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioRecord;
+import android.media.AudioTrack;
+import android.media.audiofx.AcousticEchoCanceler;
+import android.media.audiofx.NoiseSuppressor;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.net.Uri;
@@ -32,6 +38,7 @@ import com.google.android.gms.nearby.connection.PayloadTransferUpdate;
 import com.google.android.gms.nearby.connection.Strategy;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -44,6 +51,9 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private static final int PERMISSION_REQUEST=71;
     private static final int AUDIO_PERMISSION_REQUEST=72;
     private static final String SERVICE_ID="com.panoti.app.radio";
+    private static final int LIVE_AUDIO_PERMISSION_REQUEST=73;
+    private static final int LIVE_AUDIO_MAGIC=0x50414E56;
+    private static final int LIVE_SAMPLE_RATE=16000;
     private final Set<String> connected=new HashSet<>();
     private final Map<String,String> discovered=new HashMap<>();
     private ConnectionsClient client;
@@ -51,6 +61,17 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private EditText composer;
     private TextView status;
     private TextView voiceButton;
+    private TextView liveVoiceButton;
+    private AudioRecord liveRecorder;
+    private AudioTrack livePlayer;
+    private Thread liveThread;
+    private volatile boolean liveVoiceActive;
+    private final Object audioLock=new Object();
+    private AcousticEchoCanceler echoCanceler;
+    private NoiseSuppressor noiseSuppressor;
+    private AudioManager audioManager;
+    private int previousAudioMode=AudioManager.MODE_NORMAL;
+    private boolean previousSpeakerphone;
     private MediaRecorder recorder;
     private File voiceFile;
     private boolean recording=false;
@@ -87,6 +108,12 @@ public class OfflineRadioActivity extends AppCompatActivity {
         voiceButton.setGravity(Gravity.CENTER);voiceButton.setBackground(shape(color(R.color.panoti_surface_2),12));
         LinearLayout.LayoutParams voiceParams=new LinearLayout.LayoutParams(-1,dp(46));voiceParams.topMargin=dp(8);page.addView(voiceButton,voiceParams);
         voiceButton.setOnClickListener(v->{if(recording)stopVoiceRecordingAndSend();else requestAudioPermission();});
+        liveVoiceButton=text("START LIVE VOICE  /  CONNECTED CREW ONLY",10,color(R.color.panoti_text),true);
+        liveVoiceButton.setGravity(Gravity.CENTER);
+        liveVoiceButton.setBackground(shape(color(R.color.panoti_surface_2),12));
+        LinearLayout.LayoutParams liveParams=new LinearLayout.LayoutParams(-1,dp(46));
+        liveParams.topMargin=dp(8);page.addView(liveVoiceButton,liveParams);
+        liveVoiceButton.setOnClickListener(v->{if(liveVoiceActive)stopLiveVoice();else requestLiveVoicePermission();});
         scroll.addView(page);setContentView(scroll);addLine("SYSTEM","Radio is local to nearby devices. Keep this screen open while broadcasting.");
     }
     private void requestPermissionsIfNeeded(){
@@ -100,7 +127,93 @@ public class OfflineRadioActivity extends AppCompatActivity {
         super.onRequestPermissionsResult(code,permissions,results);
         if(code==PERMISSION_REQUEST){boolean ok=true;for(int result:results)if(result!=PackageManager.PERMISSION_GRANTED)ok=false;if(!ok)toast("Nearby permissions are required to use Offline Radio.");else status.setText("RADIO READY  /  CHOOSE A FREQUENCY");}
         if(code==AUDIO_PERMISSION_REQUEST){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)startVoiceRecording();else toast("Microphone permission is required to record a voice note.");}
+        if(code==LIVE_AUDIO_PERMISSION_REQUEST){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)startLiveVoice();else toast("Microphone permission is required for live voice.");}
     }
+
+    private void requestLiveVoicePermission(){
+        if(connected.isEmpty()){toast("Connect to at least one nearby player first.");return;}
+        if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){startLiveVoice();return;}
+        ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},LIVE_AUDIO_PERMISSION_REQUEST);
+    }
+    private void startLiveVoice(){
+        if(liveVoiceActive||connected.isEmpty())return;
+        int minimum=AudioRecord.getMinBufferSize(LIVE_SAMPLE_RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
+        if(minimum<=0){toast("Live audio is not supported on this device.");return;}
+        int bufferSize=Math.max(minimum,LIVE_SAMPLE_RATE/5);
+        try{
+            liveRecorder=new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION,LIVE_SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,bufferSize);
+            if(liveRecorder.getState()!=AudioRecord.STATE_INITIALIZED)throw new IllegalStateException("Microphone could not be initialized.");
+            audioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
+            previousAudioMode=audioManager.getMode();
+            previousSpeakerphone=audioManager.isSpeakerphoneOn();
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            audioManager.setSpeakerphoneOn(true);
+            liveRecorder.startRecording();
+            int session=liveRecorder.getAudioSessionId();
+            if(AcousticEchoCanceler.isAvailable()){echoCanceler=AcousticEchoCanceler.create(session);if(echoCanceler!=null)echoCanceler.setEnabled(true);}
+            if(NoiseSuppressor.isAvailable()){noiseSuppressor=NoiseSuppressor.create(session);if(noiseSuppressor!=null)noiseSuppressor.setEnabled(true);}
+            liveVoiceActive=true;
+            liveVoiceButton.setText("STOP LIVE VOICE  /  MICROPHONE ON");
+            liveVoiceButton.setTextColor(0xFFFF786F);
+            addLine("SYSTEM","Live voice is on. Keep this screen open; only paired nearby players receive audio.");
+            liveThread=new Thread(()->{
+                byte[] pcm=new byte[1280]; // 40 ms of 16 kHz, mono, 16-bit audio.
+                while(liveVoiceActive&&!Thread.currentThread().isInterrupted()){
+                    int count;
+                    try{count=liveRecorder.read(pcm,0,pcm.length);}catch(RuntimeException error){break;}
+                    if(count<=0)continue;
+                    byte[] packet=ByteBuffer.allocate(8+count).putInt(LIVE_AUDIO_MAGIC).putInt((int)(System.nanoTime()/1000000L)).put(pcm,0,count).array();
+                    for(String endpoint:new HashSet<>(connected)){
+                        try{client.sendPayload(endpoint,Payload.fromBytes(packet));}
+                        catch(RuntimeException ignored){}
+                    }
+                }
+            },"PANOTI-Live-Mic");
+            liveThread.start();
+        }catch(RuntimeException error){
+            liveVoiceActive=false;
+            releaseLiveAudio();
+            toast("Could not start live voice: "+error.getLocalizedMessage());
+        }
+    }
+    private void receiveLiveAudio(byte[] packet){
+        if(packet==null||packet.length<=8)return;
+        ByteBuffer buffer=ByteBuffer.wrap(packet);
+        if(buffer.getInt()!=LIVE_AUDIO_MAGIC)return;
+        buffer.getInt(); // Sender timestamp; retained for future jitter diagnostics.
+        byte[] pcm=new byte[buffer.remaining()];
+        buffer.get(pcm);
+        synchronized(audioLock){
+            try{
+                if(livePlayer==null){
+                    int minimum=AudioTrack.getMinBufferSize(LIVE_SAMPLE_RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
+                    audioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
+                    if(audioManager!=null){previousAudioMode=audioManager.getMode();previousSpeakerphone=audioManager.isSpeakerphoneOn();audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);audioManager.setSpeakerphoneOn(true);}
+                    livePlayer=new AudioTrack(AudioManager.STREAM_VOICE_CALL,LIVE_SAMPLE_RATE,
+                            AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
+                            Math.max(minimum,LIVE_SAMPLE_RATE),AudioTrack.MODE_STREAM);
+                    livePlayer.play();
+                }
+                livePlayer.write(pcm,0,pcm.length);
+            }catch(RuntimeException error){runOnUiThread(()->toast("Live audio playback stopped: "+error.getLocalizedMessage()));}
+        }
+    }
+    private void stopLiveVoice(){
+        liveVoiceActive=false;
+        if(liveThread!=null){liveThread.interrupt();liveThread=null;}
+        releaseLiveAudio();
+        if(liveVoiceButton!=null){liveVoiceButton.setText("START LIVE VOICE  /  CONNECTED CREW ONLY");liveVoiceButton.setTextColor(color(R.color.panoti_text));}
+        addLine("SYSTEM","Live voice stopped.");
+    }
+    private void releaseLiveAudio(){
+        if(liveRecorder!=null){try{liveRecorder.stop();}catch(RuntimeException ignored){}try{liveRecorder.release();}catch(RuntimeException ignored){}liveRecorder=null;}
+        synchronized(audioLock){if(livePlayer!=null){try{livePlayer.stop();}catch(RuntimeException ignored){}try{livePlayer.release();}catch(RuntimeException ignored){}livePlayer=null;}}
+        if(echoCanceler!=null){try{echoCanceler.release();}catch(RuntimeException ignored){}echoCanceler=null;}
+        if(noiseSuppressor!=null){try{noiseSuppressor.release();}catch(RuntimeException ignored){}noiseSuppressor=null;}
+        if(audioManager!=null){try{audioManager.setSpeakerphoneOn(previousSpeakerphone);audioManager.setMode(previousAudioMode);}catch(RuntimeException ignored){}}
+    }
+
     private void requestAudioPermission(){
         if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){startVoiceRecording();return;}
         ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},AUDIO_PERMISSION_REQUEST);
@@ -187,8 +300,9 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private final PayloadCallback payloadCallback=new PayloadCallback(){
         @Override public void onPayloadReceived(String id,Payload payload){
             if(payload.getType()==Payload.Type.BYTES&&payload.asBytes()!=null){
-                String message=new String(payload.asBytes(),StandardCharsets.UTF_8);
-                runOnUiThread(()->addLine(discovered.getOrDefault(id,"CREW"),message));
+                byte[] bytes=payload.asBytes();
+                if(bytes.length>=8&&ByteBuffer.wrap(bytes).getInt()==LIVE_AUDIO_MAGIC){receiveLiveAudio(bytes);}
+                else {String message=new String(bytes,StandardCharsets.UTF_8);runOnUiThread(()->addLine(discovered.getOrDefault(id,"CREW"),message));}
             }else if(payload.getType()==Payload.Type.FILE){
                 incomingVoice.put(payload.getId(),payload);
                 runOnUiThread(()->addLine(discovered.getOrDefault(id,"CREW"),"Incoming voice note..."));
@@ -220,7 +334,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
         addLine("YOU",message);composer.setText("");
     }
     private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
-    private void stopRadio(){client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
+    private void stopRadio(){if(liveVoiceActive)stopLiveVoice();client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
     private void toast(String s){Toast.makeText(this,s==null?"Nearby radio update":s,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
+    @Override protected void onDestroy(){if(liveVoiceActive)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
 }
