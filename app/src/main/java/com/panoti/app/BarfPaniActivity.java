@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -13,6 +14,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -33,6 +37,7 @@ public class BarfPaniActivity extends AppCompatActivity {
     private String hostUid;
     private LinearLayout list;
     private TextView countLabel;
+    private TextView scanTagButton;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -120,6 +125,20 @@ public class BarfPaniActivity extends AppCompatActivity {
         ip.topMargin = dp(12);
         content.addView(instruction, ip);
 
+        TextView qrHeading = text("YOUR PLAYER TAG  /  SHOW THIS TO THE HOST", 10,
+                color(R.color.panoti_cyan), true);
+        LinearLayout.LayoutParams qhp = new LinearLayout.LayoutParams(-1, -2);
+        qhp.topMargin = dp(22);
+        content.addView(qrHeading, qhp);
+        ImageView myQr = new ImageView(this);
+        myQr.setImageBitmap(QrCodeUtil.create("PANOTI:BARF:" + roomId + ":" + currentUid, dp(190)));
+        myQr.setBackground(shape(0xFFFFFFFF, 0, 16));
+        myQr.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams qrp = new LinearLayout.LayoutParams(dp(206), dp(206));
+        qrp.gravity = Gravity.CENTER_HORIZONTAL;
+        qrp.topMargin = dp(10);
+        content.addView(myQr, qrp);
+
         TextView section = text("PLAYERS ON THE FIELD", 11, color(R.color.panoti_text), true);
         LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, -2);
         sectionParams.topMargin = dp(28);
@@ -130,6 +149,14 @@ public class BarfPaniActivity extends AppCompatActivity {
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(-1, -2);
         listParams.topMargin = dp(10);
         content.addView(list, listParams);
+        scanTagButton = text("SCAN PLAYER QR  /  TAG", 12, color(R.color.panoti_bg), true);
+        scanTagButton.setGravity(Gravity.CENTER);
+        scanTagButton.setBackground(shape(color(R.color.panoti_lime), 0, 13));
+        LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(-1, dp(50));
+        scanParams.topMargin = dp(16);
+        content.addView(scanTagButton, scanParams);
+        scanTagButton.setVisibility(android.view.View.GONE);
+        scanTagButton.setOnClickListener(v -> scanPlayerTag());
 
         scroll.addView(content);
         setContentView(scroll);
@@ -141,6 +168,7 @@ public class BarfPaniActivity extends AppCompatActivity {
             if (error != null) { toast(error.getLocalizedMessage()); return; }
             if (snapshot == null || !snapshot.exists()) { finish(); return; }
             hostUid = snapshot.getString("hostUid");
+            renderMembers();
         }));
         registrations.add(room.collection("members").addSnapshotListener((snapshots, error) -> {
             if (error != null) { toast(error.getLocalizedMessage()); return; }
@@ -158,6 +186,7 @@ public class BarfPaniActivity extends AppCompatActivity {
 
     private void renderMembers() {
         if (list == null) return;
+        if (scanTagButton != null) scanTagButton.setVisibility(isHost() ? android.view.View.VISIBLE : android.view.View.GONE);
         list.removeAllViews();
         int frozen = 0;
         int players = 0;
@@ -211,6 +240,34 @@ public class BarfPaniActivity extends AppCompatActivity {
         countLabel.setText(frozen + " FROZEN   /   " + players + " PLAYERS");
         if (players == 0) list.addView(text("Waiting for players...", 12,
                 color(R.color.panoti_muted), false));
+    }
+
+    private void scanPlayerTag() {
+        GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                .enableAutoZoom()
+                .build();
+        GmsBarcodeScanning.getClient(this, options).startScan()
+                .addOnSuccessListener(barcode -> {
+                    String raw = barcode.getRawValue();
+                    String prefix = "PANOTI:BARF:" + roomId + ":";
+                    if (raw == null || !raw.startsWith(prefix)) {
+                        toast("That QR tag belongs to another room or game.");
+                        return;
+                    }
+                    String targetUid = raw.substring(prefix.length());
+                    boolean exists = false;
+                    for (Map<String, Object> member : members) {
+                        if (targetUid.equals(String.valueOf(member.get("_uid")))) exists = true;
+                    }
+                    if (!exists || targetUid.equals(hostUid)) {
+                        toast("That player is not in this match.");
+                        return;
+                    }
+                    setFrozen(targetUid, true);
+                })
+                .addOnCanceledListener(() -> toast("Scan cancelled."))
+                .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
     }
 
     private boolean isHost() {
