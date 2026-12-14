@@ -282,7 +282,9 @@ public class RoomRepository {
                     java.util.List<Map<String, Object>> members = new java.util.ArrayList<>();
                     if (snapshots != null) {
                         for (QueryDocumentSnapshot document : snapshots) {
-                            members.add(document.getData());
+                            Map<String, Object> member = new HashMap<>(document.getData());
+                            member.put("_uid", document.getId());
+                            members.add(member);
                         }
                     }
                     latestMembers[0] = members;
