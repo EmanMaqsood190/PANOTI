@@ -54,11 +54,11 @@ public class AuthActivity extends AppCompatActivity {
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-        if (auth.getCurrentUser() != null) {
-            ensureProfileThenOpenHome();
-            return;
-        }
         buildScreen();
+        if (auth.getCurrentUser() != null) {
+            setLoading(true);
+            ensureProfileThenOpenHome();
+        }
     }
 
     private void buildScreen() {
