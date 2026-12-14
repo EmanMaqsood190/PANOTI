@@ -21,6 +21,10 @@ PANOTI is a campus multiplayer party-game companion. This repository began as a 
 - Nearby Connections Offline Radio for peer-to-peer text and short voice notes without internet
 - Game cards for Imposter, Hide & Seek, Barf Pani and Mafia
 
+## Install and test on a phone
+
+See [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) for the simple APK download/install steps, the Firebase configuration needed for real multiplayer, and a phone-by-phone test checklist. The APK is the file to install; the AAB is only for a later Google Play release.
+
 ## Open in Android Studio
 1. Open the `PANOTI` folder.
 2. Allow Gradle sync to complete (Android Studio may download Gradle and Android SDK components).
