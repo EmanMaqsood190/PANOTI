@@ -32,7 +32,8 @@ PANOTI uses Firebase Authentication and Cloud Firestore on the Firebase Spark (n
    - `rooms/{roomId}/private/{uid}`: per-player secret game state. Players can read only their own role; the trusted host moderator can assign and inspect roles.
    - `rooms/{roomId}/votes/{uid}`: one vote per player. The voter and host moderator can read it.
    - `rooms/{roomId}/nightActions/{uid}`: private Mafia night choice, readable by its owner and host moderator.
-   - `rooms/{roomId}/messages/{messageId}`: room-only chat messages, readable by room members.
+   - `rooms/{roomId}/messages/{messageId}`: room-only chat messages, readable by room members. A muted member cannot send messages.
+   - Room membership fields include host-controlled `isMuted` (pre-game only) and game-specific status flags.
    - `publicProfiles/{uid}`: displayName, username and XP score only; never put email or private account data here.
    - `friendRequests/{requestId}`: fromUid, toUid, status and createdAt.
 5. Do not store passwords in Firestore. Firebase Authentication handles credentials.
@@ -83,7 +84,7 @@ The repository includes `firestore.rules`. In Firebase Console:
 2. Replace the editor contents with the complete contents of the repository's `firestore.rules` file.
 3. Click **Publish**.
 
-These rules allow signed-in users to read a room by its ID and read its member list, while only the host can start or close a room. A player can join by creating their own membership document while the room is waiting. Room-code documents can be fetched by signed-in users but cannot be listed. Private Imposter and Mafia roles are readable by the role owner and host moderator; only the host can assign roles. Votes can be created once by their owner and are readable by the host moderator. Mafia night actions are readable by the player who made them and the host. Barf Pani freeze state is host-controlled; Hide & Seek caught status can be updated by the hider or the active seeker. Room messages are readable by room members and each sender can create their own message. Public player cards contain only a display name, username and score. Friend requests are readable by their sender and recipient; only the recipient can accept. Do not loosen the rules to public access.
+These rules allow signed-in users to read a room by its ID and read its member list, while only the host can start or close a room. A player can join by creating their own membership document while the room is waiting. Room-code documents can be fetched by signed-in users but cannot be listed. Private Imposter and Mafia roles are readable by the role owner and host moderator; only the host can assign roles. Votes can be created once by their owner and are readable by the host moderator. Mafia night actions are readable by the player who made them and the host. Barf Pani freeze state is host-controlled; Hide & Seek caught status can be updated by the hider or the active seeker. Room messages are readable by room members and each sender can create their own message; a host can mute a member while the room is waiting. The host can remove a member from the lobby. Public player cards contain only a display name, username and score. Friend requests are readable by their sender and recipient; only the recipient can accept. Do not loosen the rules to public access.
 
 ## 7. Verify the connection
 
