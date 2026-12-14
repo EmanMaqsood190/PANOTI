@@ -552,8 +552,33 @@ public class BarfPaniActivity extends AppCompatActivity {
         update.put(frozen ? "frozenAt" : "freedAt", FieldValue.serverTimestamp());
         db.collection("rooms").document(roomId).collection("members").document(uid)
                 .update(update)
-                .addOnSuccessListener(unused -> toast(frozen ? "Player frozen." : "Player is back in play."))
+                .addOnSuccessListener(unused -> {
+                    logModerationEvent(frozen ? "FREEZE" : "UNFREEZE", uid, playerName(uid));
+                    toast(frozen ? "Player frozen." : "Player is back in play.");
+                })
                 .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+    }
+
+    private String playerName(String targetUid) {
+        for (Map<String,Object> member : members) {
+            if (targetUid.equals(String.valueOf(member.get("_uid")))) {
+                Object name = member.get("displayName");
+                return name == null ? "Player" : String.valueOf(name);
+            }
+        }
+        return "Player";
+    }
+
+    private void logModerationEvent(String action,String targetUid,String targetName) {
+        if (!isHost()) return;
+        Map<String,Object> event = new HashMap<>();
+        event.put("actorUid", currentUid);
+        event.put("action", action);
+        event.put("targetUid", targetUid);
+        event.put("targetName", targetName);
+        event.put("createdAt", FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).collection("moderationEvents").add(event)
+                .addOnFailureListener(error -> toast("Could not save moderation history: " + error.getLocalizedMessage()));
     }
 
     private void toast(String message) {
