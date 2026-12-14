@@ -220,6 +220,7 @@ public class HideSeekActivity extends AppCompatActivity {
         Map<String,Object> state=new HashMap<>();
         state.put("type","HIDE_SEEK");state.put("phase","IN_PROGRESS");state.put("seekerUid",seeker);
         state.put("zoneLat",centerLat);state.put("zoneLon",centerLon);state.put("zoneRadius",radius);
+        state.put("calibrationPointALat",pointALat);state.put("calibrationPointALon",pointALon);
         state.put("durationSeconds",600);state.put("endsAt",endsAt);state.put("startedAt",FieldValue.serverTimestamp());
         com.google.firebase.firestore.DocumentReference roomRef=db.collection("rooms").document(roomId);
         roomRef.collection("members").get().addOnSuccessListener(snapshot->{
