@@ -49,6 +49,7 @@ public class BarfPaniActivity extends AppCompatActivity {
     private long activeEndMillis=-1L;
     private String roundPhase="READY";
     private boolean finishingRound=false;
+    private boolean unfreezingOwnFlag=false;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -227,6 +228,7 @@ public class BarfPaniActivity extends AppCompatActivity {
                 }
             }
             renderMembers();
+            releaseOwnFrozenFlag();
         }));
     }
 
