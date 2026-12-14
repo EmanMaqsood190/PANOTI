@@ -3,6 +3,7 @@ package com.panoti.app;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -32,6 +33,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
     private TextView startButton;
     private TextView leaveButton;
     private ListenerRegistration registration;
+    private boolean gameOpened;
 
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
     private int color(int id) { return ContextCompat.getColor(this, id); }
@@ -209,6 +211,13 @@ public class RoomLobbyActivity extends AppCompatActivity {
         Object roomStatus = room.get("status");
         String statusValue = String.valueOf(roomStatus == null ? "WAITING" : roomStatus);
         status.setText(statusValue.replace('_', ' '));
+        if ("IN_PROGRESS".equals(statusValue) && "Imposter".equalsIgnoreCase(String.valueOf(room.get("gameType"))) && !gameOpened) {
+            gameOpened = true;
+            Intent gameIntent = new Intent(this, ImposterActivity.class);
+            gameIntent.putExtra(ImposterActivity.EXTRA_ROOM_ID, roomId);
+            gameIntent.putExtra(ImposterActivity.EXTRA_JOIN_CODE, joinCode);
+            startActivity(gameIntent);
+        }
         String currentUid = FirebaseAuth.getInstance().getCurrentUser() == null
                 ? "" : FirebaseAuth.getInstance().getCurrentUser().getUid();
         boolean isHost = currentUid.equals(room.get("hostUid"));
