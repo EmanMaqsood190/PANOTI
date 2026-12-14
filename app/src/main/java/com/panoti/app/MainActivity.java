@@ -11,6 +11,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class MainActivity extends AppCompatActivity {
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
@@ -26,7 +29,7 @@ public class MainActivity extends AppCompatActivity {
     private void showHome(){
         int bg=color(R.color.panoti_bg),surface=color(R.color.panoti_surface),lime=color(R.color.panoti_lime),white=color(R.color.panoti_text),muted=color(R.color.panoti_muted);
         LinearLayout root=column();root.setBackgroundColor(bg);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout content=column();pad(content,22,18,22,24);
-        LinearLayout top=row();TextView brand=text("PANOTI.",27,lime,true);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));TextView avatar=text("EM",13,bg,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(shape(lime,0,18));top.addView(avatar,new LinearLayout.LayoutParams(dp(42),dp(42)));content.addView(top);
+        LinearLayout top=row();TextView brand=text("PANOTI.",27,lime,true);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();String initials = signedInUser != null && signedInUser.getEmail() != null && !signedInUser.getEmail().isEmpty() ? signedInUser.getEmail().substring(0,1).toUpperCase() : "P";TextView avatar=text(initials,13,bg,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(shape(lime,0,18));top.addView(avatar,new LinearLayout.LayoutParams(dp(42),dp(42)));avatar.setOnClickListener(v->{FirebaseAuth.getInstance().signOut();startActivity(new android.content.Intent(this,AuthActivity.class));finish();});if(signedInUser!=null){FirebaseFirestore.getInstance().collection("users").document(signedInUser.getUid()).get().addOnSuccessListener(snapshot->{String displayName=snapshot.getString("displayName");if(displayName!=null&&!displayName.trim().isEmpty())avatar.setText(displayName.trim().substring(0,1).toUpperCase());});}content.addView(top);
         TextView eyebrow=text("CAMPUS GAME CLUB  /  01",10,muted,true);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-2,-2);ep.topMargin=dp(30);content.addView(eyebrow,ep);
         TextView headline=text("READY TO\nCAUSE CHAOS?",35,white,true);headline.setLineSpacing(dp(1),1f);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(8);content.addView(headline,hp);
         TextView sub=text("Your campus. Your crew. Our rules.",14,muted,false);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(8);content.addView(sub,sp);
