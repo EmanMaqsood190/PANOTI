@@ -8,6 +8,7 @@ import {
 import {
   doc,
   getDoc,
+  Timestamp,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -370,5 +371,50 @@ test("room join codes and membership are created only for the correct signed-in 
     displayName: "Another User",
     role: "PLAYER",
     joinedAt: serverTimestamp()
+  }));
+});
+
+
+test("a room member can finish an expired Hide and Seek round without the host", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), {
+      gameState: {
+        type: "HIDE_SEEK",
+        phase: "IN_PROGRESS",
+        startedAt: Timestamp.fromMillis(Date.now() - 11 * 60 * 1000),
+        durationSeconds: 600
+      }
+    });
+  });
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertSucceeds(updateDoc(doc(playerDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.finishedAt": serverTimestamp()
+  }));
+
+  const outsiderDb = env.authenticatedContext("outsider").firestore();
+  await assertFails(updateDoc(doc(outsiderDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.finishedAt": serverTimestamp()
+  }));
+});
+
+test("a room member cannot finish Hide and Seek before its 10-minute deadline", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), {
+      gameState: {
+        type: "HIDE_SEEK",
+        phase: "IN_PROGRESS",
+        startedAt: Timestamp.fromMillis(Date.now() - 5 * 60 * 1000),
+        durationSeconds: 600
+      }
+    });
+  });
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertFails(updateDoc(doc(playerDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.finishedAt": serverTimestamp()
   }));
 });
