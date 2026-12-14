@@ -24,8 +24,10 @@ import com.google.firebase.firestore.WriteBatch;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class ImposterActivity extends AppCompatActivity {
     public static final String EXTRA_ROOM_ID = "imposter_room_id";
@@ -58,6 +60,7 @@ public class ImposterActivity extends AppCompatActivity {
     private int playerCount;
     private boolean voteSent;
     private boolean rendering;
+    private final Set<Integer> awardedRounds = new HashSet<>();
     private ListenerRegistration hostVotesRegistration;
 
     private LinearLayout content;
@@ -301,8 +304,22 @@ public class ImposterActivity extends AppCompatActivity {
                     "\nEliminated: " + displayName(eliminatedUid)) +
                     (imposterUid.isEmpty() ? "" : "\nThe imposter was: " + displayName(imposterUid)));
             if (isHost()) addAction("PLAY ANOTHER ROUND", this::startRound);
+            awardRoundXp();
         }
         rendering = false;
+    }
+
+    private void awardRoundXp() {
+        if (isHost() || currentUid == null || role.isEmpty() || round <= 0
+                || awardedRounds.contains(round)) return;
+        int points = role.equals(winner) ? 25 : 5;
+        awardedRounds.add(round);
+        db.collection("publicProfiles").document(currentUid)
+                .update("score", FieldValue.increment(points))
+                .addOnFailureListener(error -> {
+                    awardedRounds.remove(round);
+                    toast("Your round score could not sync. " + error.getLocalizedMessage());
+                });
     }
 
     private void startRound() {
