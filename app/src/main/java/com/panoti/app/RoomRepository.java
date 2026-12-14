@@ -183,9 +183,12 @@ public class RoomRepository {
             if (!"WAITING".equals(room.getString("status"))) throw new IllegalStateException("This room is not waiting to start.");
             com.google.firebase.firestore.QuerySnapshot members = transaction.get(roomRef.collection("members"));
             String gameType = room.getString("gameType");
-            int minimumPlayers = "Imposter".equalsIgnoreCase(gameType) ? 3 : 2;
+            int minimumPlayers = "Imposter".equalsIgnoreCase(gameType) ? 4 : 2;
             if (members.size() < minimumPlayers) {
-                throw new IllegalStateException("This game needs at least " + minimumPlayers + " players.");
+                String requirement = "Imposter".equalsIgnoreCase(gameType)
+                        ? "Imposter needs a host moderator plus at least three players."
+                        : "This game needs at least " + minimumPlayers + " players.";
+                throw new IllegalStateException(requirement);
             }
             transaction.update(roomRef, "status", "IN_PROGRESS", "startedAt", FieldValue.serverTimestamp());
             return null;
