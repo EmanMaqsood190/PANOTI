@@ -33,6 +33,7 @@
         <activity android:name=".SocialActivity" android:exported="false" />
         <activity android:name=".HideSeekActivity" android:exported="false" />
         <activity android:name=".MafiaActivity" android:exported="false" />
+        <activity android:name=".LudoActivity" android:exported="false" />
         <activity
             android:name=".BarfPaniActivity"
             android:exported="false" />
