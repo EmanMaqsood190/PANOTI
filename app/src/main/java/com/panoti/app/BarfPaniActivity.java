@@ -214,6 +214,7 @@ public class BarfPaniActivity extends AppCompatActivity {
             Object state = snapshot.get("gameState");
             handleRoundState(state instanceof Map ? (Map<String,Object>) state : null);
             renderMembers();
+            releaseOwnFrozenFlag();
         }));
         registrations.add(room.collection("members").addSnapshotListener((snapshots, error) -> {
             if (error != null) { toast(error.getLocalizedMessage()); return; }
@@ -379,6 +380,7 @@ public class BarfPaniActivity extends AppCompatActivity {
                 countLabel.setText(String.valueOf(survivors == null ? 0 : survivors)
                         + " SURVIVED   /   " + String.valueOf(frozen == null ? 0 : frozen) + " FROZEN");
             }
+            releaseOwnFrozenFlag();
             renderMembers();
             if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
             return;
@@ -413,7 +415,7 @@ public class BarfPaniActivity extends AppCompatActivity {
             }
             @Override public void onFinish() {
                 if (timerLabel != null) timerLabel.setText("00:00");
-                if (isHost()) finishRound();
+                finishRound();
             }
         }.start();
         renderMembers();
@@ -459,7 +461,7 @@ public class BarfPaniActivity extends AppCompatActivity {
     }
 
     private void finishRound() {
-        if (!isHost() || !"RUNNING".equals(roundPhase) || finishingRound) return;
+        if (currentUid == null || !"RUNNING".equals(roundPhase) || finishingRound) return;
         finishingRound = true;
         roundPhase = "FINISHING";
         if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
@@ -471,55 +473,69 @@ public class BarfPaniActivity extends AppCompatActivity {
                     Map<String,Integer> teamTotals = new HashMap<>();
                     teamTotals.put("A",0);
                     teamTotals.put("B",0);
-                    com.google.firebase.firestore.WriteBatch batch = db.batch();
                     for (DocumentSnapshot member : snapshot.getDocuments()) {
                         if (member.getId().equals(hostUid)) continue;
                         boolean frozen = Boolean.TRUE.equals(member.getBoolean("isFrozen"));
                         if (frozen) frozenCount++; else survivors++;
-                        int points = frozen ? 0 : 10;
-                        scores.put(member.getId(), points);
+                        scores.put(member.getId(), frozen ? 0 : 10);
                         String team = member.getString("team");
                         if (!"A".equals(team) && !"B".equals(team)) team = "A";
-                        teamTotals.put(team,teamTotals.get(team)+points);
-                        if (frozen) {
-                            batch.update(member.getReference(), "isFrozen", false,
-                                    "freedAt", FieldValue.serverTimestamp());
-                        }
+                        teamTotals.put(team,teamTotals.get(team)+(frozen ? 0 : 10));
                     }
-                    Map<String,Object> state = new HashMap<>();
                     final int finalSurvivors = survivors;
                     final int finalFrozenCount = frozenCount;
-                    state.put("type", "BARF_PANI");
-                    state.put("phase", "FINISHED");
-                    state.put("durationSeconds", 180);
-                    state.put("survivorCount", finalSurvivors);
-                    state.put("frozenCount", finalFrozenCount);
-                    state.put("scores", scores);
-                    state.put("teamScores", teamTotals);
-                    state.put("finishedAt", FieldValue.serverTimestamp());
-                    batch.update(db.collection("rooms").document(roomId),"gameState",state);
-                    batch.commit().addOnSuccessListener(unused -> {
-                        roundPhase = "FINISHED";
-                        finishingRound = false;
-                        roundScores.clear();
-                        roundScores.putAll(scores);
-                        teamScores.clear();
-                        teamScores.putAll(teamTotals);
-                        if (timerLabel != null) timerLabel.setText("ROUND COMPLETE");
-                        if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
-                        toast("Time! " + finalSurvivors + " players survived. Team scores are ready.");
-                        renderMembers();
-                    }).addOnFailureListener(error -> {
-                        roundPhase = "RUNNING";
-                        finishingRound = false;
-                        toast("Could not finish the round: " + error.getLocalizedMessage());
-                    });
+                    db.collection("rooms").document(roomId).update(
+                            "gameState.phase", "FINISHED",
+                            "gameState.survivorCount", finalSurvivors,
+                            "gameState.frozenCount", finalFrozenCount,
+                            "gameState.scores", scores,
+                            "gameState.teamScores", teamTotals,
+                            "gameState.finishedAt", FieldValue.serverTimestamp())
+                            .addOnSuccessListener(unused -> {
+                                roundPhase = "FINISHED";
+                                finishingRound = false;
+                                roundScores.clear();
+                                roundScores.putAll(scores);
+                                teamScores.clear();
+                                teamScores.putAll(teamTotals);
+                                if (timerLabel != null) timerLabel.setText("ROUND COMPLETE");
+                                if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
+                                toast("Time! " + finalSurvivors + " players survived. Team scores are ready.");
+                                releaseOwnFrozenFlag();
+                                renderMembers();
+                            }).addOnFailureListener(error -> {
+                                finishingRound = false;
+                                if (!"FINISHED".equals(roundPhase)) roundPhase = "RUNNING";
+                                if (!"FINISHED".equals(roundPhase)) {
+                                    toast("Could not finish the round: " + error.getLocalizedMessage());
+                                }
+                            });
                 })
                 .addOnFailureListener(error -> {
-                    roundPhase = "RUNNING";
                     finishingRound = false;
-                    toast("Could not calculate scores: " + error.getLocalizedMessage());
+                    if (!"FINISHED".equals(roundPhase)) roundPhase = "RUNNING";
+                    if (!"FINISHED".equals(roundPhase)) {
+                        toast("Could not calculate scores: " + error.getLocalizedMessage());
+                    }
                 });
+    }
+
+    private void releaseOwnFrozenFlag() {
+        if (!"FINISHED".equals(roundPhase) || currentUid == null || unfreezingOwnFlag) return;
+        for (Map<String,Object> member : members) {
+            if (currentUid.equals(String.valueOf(member.get("_uid")))
+                    && Boolean.TRUE.equals(member.get("isFrozen"))) {
+                unfreezingOwnFlag = true;
+                db.collection("rooms").document(roomId).collection("members").document(currentUid)
+                        .update("isFrozen", false, "freedAt", FieldValue.serverTimestamp())
+                        .addOnSuccessListener(unused -> unfreezingOwnFlag = false)
+                        .addOnFailureListener(error -> {
+                            unfreezingOwnFlag = false;
+                            toast("Round ended, but your frozen status did not clear: " + error.getLocalizedMessage());
+                        });
+                return;
+            }
+        }
     }
 
     private boolean isHost() {
