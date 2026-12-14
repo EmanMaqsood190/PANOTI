@@ -45,6 +45,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - **Barf Pani:** start a round, confirm A/B teams are assigned, scan a player's QR tag, freeze/free players, wait for the timer or test round completion, confirm individual and team scores and that frozen players are unfrozen.
 - **Hide & Seek:** grant location permission, calibrate the play area on the host, start a round, confirm the zone and timer appear, test a seeker QR tag on another device.
 - **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
+- **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, finish with an exact roll, win with all four tokens home and start a rematch. All devices should show the same turn, dice and token positions.
 - **Chat/moderation:** send messages, confirm the two-second cooldown, report a message, review it as host, mute a player and confirm they cannot send.
 - **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note.
 
@@ -54,7 +55,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - The game moderator is the trusted host because the project intentionally avoids paid Firebase Cloud Functions.
 - Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
 - Offline Radio voice notes are implemented; continuous live voice and reliable background operation are not.
-- Ludo and automatic room-event push notifications are not included in this test milestone. FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
+- Ludo is implemented in a host-moderated first milestone and still requires real-device gameplay testing. Automatic room-event push notifications are not included: FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
 - A Play Store release requires a private release keystore and signed AAB. Follow [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
 Do not use real personal or sensitive information in early testing. Use test accounts and a controlled play area.
