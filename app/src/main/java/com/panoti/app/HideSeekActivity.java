@@ -1,11 +1,13 @@
 package com.panoti.app;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
@@ -18,6 +20,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.Timestamp;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
@@ -25,6 +28,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +44,12 @@ public class HideSeekActivity extends AppCompatActivity {
     private String roomId,uid,hostUid,seekerUid,phase="SETUP";
     private double centerLat,centerLon;
     private float radius=120f;
+    private double pointALat,pointALon;
+    private boolean pointASet=false;
+    private boolean lastWasOutside=false;
+    private long activeEndMillis=-1L;
+    private CountDownTimer roundTimer;
+    private TextView timerStatus;
     private Location lastLocation;
     private LocationManager locationManager;
     private LocationListener locationListener;
@@ -69,6 +79,8 @@ public class HideSeekActivity extends AppCompatActivity {
         TextView copy=text("The campus is your arena. Your exact position stays on your phone; the room only sees your game status.",13,color(R.color.panoti_muted),false);copy.setLineSpacing(dp(3),1f);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(7);page.addView(copy,cp);
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(shape(color(R.color.panoti_surface),0));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(22);page.addView(panel,pp);
         phaseStatus=text("ROUND SETUP",11,color(R.color.panoti_lime),true);panel.addView(phaseStatus);
+        timerStatus=text("10:00  /  ROUND TIMER",12,color(R.color.panoti_cyan),true);
+        LinearLayout.LayoutParams timerParams=new LinearLayout.LayoutParams(-1,-2);timerParams.topMargin=dp(8);panel.addView(timerStatus,timerParams);
         roleStatus=text("Checking your role...",18,color(R.color.panoti_text),true);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);panel.addView(roleStatus,rp);
         zoneStatus=text("Zone not calibrated yet.",12,color(R.color.panoti_muted),false);LinearLayout.LayoutParams zp=new LinearLayout.LayoutParams(-1,-2);zp.topMargin=dp(8);panel.addView(zoneStatus,zp);
         ImageView myQr = new ImageView(this);
@@ -90,8 +102,11 @@ public class HideSeekActivity extends AppCompatActivity {
         listeners.add(room.addSnapshotListener((snapshot,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}if(snapshot==null||!snapshot.exists()){finish();return;}
             hostUid=snapshot.getString("hostUid");Map<String,Object> game=(Map<String,Object>)snapshot.get("gameState");
             if(game!=null){phase=String.valueOf(game.get("phase"));seekerUid=String.valueOf(game.get("seekerUid"));Object lat=game.get("zoneLat"),lon=game.get("zoneLon"),r=game.get("zoneRadius");
+                Object aLat=game.get("calibrationPointALat"),aLon=game.get("calibrationPointALon");
+                if(aLat instanceof Number&&aLon instanceof Number){pointALat=((Number)aLat).doubleValue();pointALon=((Number)aLon).doubleValue();pointASet=true;}
                 if(lat instanceof Number&&lon instanceof Number){centerLat=((Number)lat).doubleValue();centerLon=((Number)lon).doubleValue();radius=r instanceof Number?((Number)r).floatValue():120f;zoneStatus.setText("ZONE LOCKED  /  "+Math.round(radius)+"m radius");}
                 phaseStatus.setText("FIELD STATUS  /  "+phase.replace('_',' '));
+                updateRoundTimer(game);
                 roleStatus.setText(uid.equals(seekerUid)?"YOU ARE THE SEEKER":("IN_PROGRESS".equals(phase)?"YOU ARE A HIDER":"WAITING FOR HOST"));
                 refreshActions();updateZoneStatus();
             } else {
@@ -129,32 +144,127 @@ public class HideSeekActivity extends AppCompatActivity {
         float[] distance=new float[1];Location.distanceBetween(lastLocation.getLatitude(),lastLocation.getLongitude(),centerLat,centerLon,distance);
         boolean inside=distance[0]<=radius;
         zoneStatus.setText((inside?"INSIDE THE ZONE  ✓":"OUTSIDE THE ZONE  !")+"  /  "+Math.round(distance[0])+"m from centre");
+        if(!inside&&"IN_PROGRESS".equals(phase)&&!uid.equals(seekerUid)&&!lastWasOutside){
+            lastWasOutside=true;toast("ZONE WARNING  /  You're outside the play area. Head back inside.");
+        }else if(inside){lastWasOutside=false;}
     }
     private void refreshActions(){
         actions.removeAllViews();
         if(uid.equals(hostUid)&&!"IN_PROGRESS".equals(phase)){
-            action("01  /  CALIBRATE CAMPUS ZONE",this::calibrateZone);
-            action("02  /  PICK SEEKER & START",this::startRound);
+            action(pointASet?"01  /  RECAPTURE POINT A":"01  /  CALIBRATE POINT A",this::calibrateZone);
+            if(pointASet)action("02  /  CALIBRATE POINT B & LOCK ZONE",this::calibrateSecondPoint);
+            if(centerLat!=0||centerLon!=0)action("SET ZONE SIZE  /  "+Math.round(radius)+"M",this::chooseZoneRadius);
+            if(centerLat!=0||centerLon!=0)action("03  /  PICK SEEKER & START",this::startRound);
+        }else if("IN_PROGRESS".equals(phase)&&uid.equals(hostUid)){
+            action("END ROUND",this::endRound);
         }else if("IN_PROGRESS".equals(phase)&&uid.equals(seekerUid)){
             action("SCAN HIDER QR  /  TAG PLAYER",this::scanHiderTag);
-        }else if("IN_PROGRESS".equals(phase)&&!uid.equals(seekerUid)){
+        }else if("IN_PROGRESS".equals(phase)){
             action("I'VE BEEN CAUGHT",this::markCaught);
-        }else if(uid.equals(hostUid)){
-            action("END ROUND",()->db.collection("rooms").document(roomId).update("gameState.phase","FINISHED"));
         }
     }
     private void action(String label,Runnable click){TextView b=text(label,12,color(R.color.panoti_bg),true);b.setGravity(Gravity.CENTER);b.setPadding(dp(15),dp(17),dp(15),dp(17));b.setBackground(shape(color(R.color.panoti_lime),0));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);actions.addView(b,p);b.setOnClickListener(v->click.run());}
     private void calibrateZone(){
-        if(!uid.equals(hostUid))return;if(lastLocation==null){toast("Waiting for a GPS fix. Step outside or enable location.");return;}
-        Map<String,Object> state=new HashMap<>();state.put("type","HIDE_SEEK");state.put("phase","CALIBRATED");state.put("zoneLat",lastLocation.getLatitude());state.put("zoneLon",lastLocation.getLongitude());state.put("zoneRadius",120);state.put("calibratedAt",FieldValue.serverTimestamp());
-        db.collection("rooms").document(roomId).update("gameState",state).addOnSuccessListener(v->toast("Campus zone locked.")).addOnFailureListener(e->toast(e.getLocalizedMessage()));
+        if(!uid.equals(hostUid))return;
+        if(lastLocation==null){toast("Waiting for a GPS fix. Step outside or enable location.");return;}
+        pointALat=lastLocation.getLatitude();pointALon=lastLocation.getLongitude();pointASet=true;
+        Map<String,Object> state=new HashMap<>();
+        state.put("type","HIDE_SEEK");state.put("phase","CALIBRATING");
+        state.put("calibrationPointALat",pointALat);state.put("calibrationPointALon",pointALon);
+        state.put("calibratedAt",FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).update("gameState",state)
+                .addOnSuccessListener(v->{toast("Point A saved. Move to the opposite edge of your play area and set Point B.");refreshActions();})
+                .addOnFailureListener(e->toast(e.getLocalizedMessage()));
+    }
+    private void calibrateSecondPoint(){
+        if(!uid.equals(hostUid)||!pointASet)return;
+        if(lastLocation==null){toast("Waiting for a GPS fix before setting Point B.");return;}
+        double bLat=lastLocation.getLatitude(),bLon=lastLocation.getLongitude();
+        float[] distance=new float[1];
+        Location.distanceBetween(pointALat,pointALon,bLat,bLon,distance);
+        centerLat=(pointALat+bLat)/2.0;
+        centerLon=(pointALon+bLon)/2.0;
+        radius=Math.max(30f,distance[0]/2f+20f);
+        Map<String,Object> state=new HashMap<>();
+        state.put("type","HIDE_SEEK");state.put("phase","CALIBRATED");
+        state.put("calibrationPointALat",pointALat);state.put("calibrationPointALon",pointALon);
+        state.put("calibrationPointBLat",bLat);state.put("calibrationPointBLon",bLon);
+        state.put("zoneLat",centerLat);state.put("zoneLon",centerLon);state.put("zoneRadius",radius);
+        state.put("zoneRadiusMode","AUTO");state.put("calibratedAt",FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).update("gameState",state)
+                .addOnSuccessListener(v->{zoneStatus.setText("ZONE LOCKED  /  "+Math.round(radius)+"m radius");toast("Two-point campus zone calibrated.");refreshActions();})
+                .addOnFailureListener(e->toast(e.getLocalizedMessage()));
+    }
+    private void chooseZoneRadius(){
+        if(!uid.equals(hostUid))return;
+        String[] labels={"50 metres","75 metres","100 metres","125 metres","150 metres","200 metres"};
+        int[] values={50,75,100,125,150,200};
+        new AlertDialog.Builder(this).setTitle("Set play-zone radius")
+                .setItems(labels,(dialog,which)->{
+                    radius=values[which];
+                    Map<String,Object> update=new HashMap<>();
+                    update.put("zoneRadius",radius);update.put("zoneRadiusMode","CUSTOM");
+                    db.collection("rooms").document(roomId).update("gameState.zoneRadius",radius,
+                            "gameState.zoneRadiusMode","CUSTOM")
+                            .addOnSuccessListener(v->{zoneStatus.setText("ZONE LOCKED  /  "+Math.round(radius)+"m radius");refreshActions();})
+                            .addOnFailureListener(e->toast(e.getLocalizedMessage()));
+                }).show();
     }
     private void startRound(){
         if(!uid.equals(hostUid)||playerIds.isEmpty()){toast("Invite players before starting.");return;}
-        if(centerLat==0&&centerLon==0){toast("Calibrate the campus zone before starting.");return;}
-        String seeker=playerIds.get(new Random().nextInt(playerIds.size()));Map<String,Object> state=new HashMap<>();
-        state.put("type","HIDE_SEEK");state.put("phase","IN_PROGRESS");state.put("seekerUid",seeker);state.put("zoneLat",centerLat);state.put("zoneLon",centerLon);state.put("zoneRadius",radius);state.put("startedAt",FieldValue.serverTimestamp());
-        db.collection("rooms").document(roomId).update("gameState",state).addOnSuccessListener(v->toast("The seeker is chosen. GO!")).addOnFailureListener(e->toast(e.getLocalizedMessage()));
+        if(!pointASet||centerLat==0&&centerLon==0){toast("Calibrate both campus points before starting.");return;}
+        String seeker=playerIds.get(new Random().nextInt(playerIds.size()));
+        long endMillis=System.currentTimeMillis()+600000L;
+        Timestamp endsAt=new Timestamp(endMillis/1000L,(int)((endMillis%1000L)*1000000L));
+        Map<String,Object> state=new HashMap<>();
+        state.put("type","HIDE_SEEK");state.put("phase","IN_PROGRESS");state.put("seekerUid",seeker);
+        state.put("zoneLat",centerLat);state.put("zoneLon",centerLon);state.put("zoneRadius",radius);
+        state.put("durationSeconds",600);state.put("endsAt",endsAt);state.put("startedAt",FieldValue.serverTimestamp());
+        com.google.firebase.firestore.DocumentReference roomRef=db.collection("rooms").document(roomId);
+        roomRef.collection("members").get().addOnSuccessListener(snapshot->{
+            WriteBatch batch=db.batch();
+            for(DocumentSnapshot member:snapshot.getDocuments()){
+                if(!member.getId().equals(hostUid))batch.update(member.getReference(),"isCaught",false);
+            }
+            batch.update(roomRef,"gameState",state);
+            batch.commit().addOnSuccessListener(v->toast("The seeker is chosen. Ten minutes. GO!"))
+                    .addOnFailureListener(e->toast(e.getLocalizedMessage()));
+        }).addOnFailureListener(e->toast(e.getLocalizedMessage()));
+    }
+    private void updateRoundTimer(Map<String,Object> game){
+        if(!"IN_PROGRESS".equals(phase)){
+            if(roundTimer!=null){roundTimer.cancel();roundTimer=null;}
+            activeEndMillis=-1L;
+            if(timerStatus!=null)timerStatus.setText("10:00  /  ROUND TIMER");
+            return;
+        }
+        Object end=game.get("endsAt");
+        long endMillis=end instanceof Timestamp?((Timestamp)end).toDate().getTime()
+                :end instanceof Number?((Number)end).longValue():-1L;
+        if(endMillis<=0L){if(timerStatus!=null)timerStatus.setText("ROUND IN PROGRESS");return;}
+        if(activeEndMillis==endMillis&&roundTimer!=null)return;
+        activeEndMillis=endMillis;
+        if(roundTimer!=null)roundTimer.cancel();
+        long remaining=Math.max(0L,endMillis-System.currentTimeMillis());
+        roundTimer=new CountDownTimer(remaining,1000L){
+            @Override public void onTick(long millis){
+                long seconds=millis/1000L;
+                if(timerStatus!=null)timerStatus.setText(String.format(java.util.Locale.ROOT,
+                        "%02d:%02d  /  TIME LEFT",seconds/60L,seconds%60L));
+            }
+            @Override public void onFinish(){
+                if(timerStatus!=null)timerStatus.setText("00:00  /  TIME");
+                if(uid.equals(hostUid))endRound();
+            }
+        }.start();
+    }
+    private void endRound(){
+        if(!uid.equals(hostUid)||!"IN_PROGRESS".equals(phase))return;
+        if(roundTimer!=null){roundTimer.cancel();roundTimer=null;}
+        db.collection("rooms").document(roomId).update("gameState.phase","FINISHED",
+                "gameState.finishedAt",FieldValue.serverTimestamp())
+                .addOnSuccessListener(v->toast("Round finished. The hiders' locations stayed private."))
+                .addOnFailureListener(e->toast(e.getLocalizedMessage()));
     }
     private void scanHiderTag(){
         GmsBarcodeScannerOptions options=new GmsBarcodeScannerOptions.Builder()
@@ -179,5 +289,5 @@ public class HideSeekActivity extends AppCompatActivity {
                 .addOnSuccessListener(v->toast("Caught. Wait for the round to finish.")).addOnFailureListener(e->toast(e.getLocalizedMessage()));
     }
     private void toast(String m){Toast.makeText(this,m==null?"PANOTI":m,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){for(ListenerRegistration l:listeners)l.remove();if(locationManager!=null&&locationListener!=null)locationManager.removeUpdates(locationListener);super.onDestroy();}
+    @Override protected void onDestroy(){for(ListenerRegistration l:listeners)l.remove();if(roundTimer!=null)roundTimer.cancel();if(locationManager!=null&&locationListener!=null)locationManager.removeUpdates(locationListener);super.onDestroy();}
 }
