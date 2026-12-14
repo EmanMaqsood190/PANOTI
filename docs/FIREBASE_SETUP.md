@@ -42,6 +42,10 @@ The Android project is now wired to the Firebase SDK:
 - The launcher opens a PANOTI sign-up/sign-in screen.
 - Registration creates an authenticated Firebase account and writes `users/{uid}` to Firestore.
 - Sign-in loads the user's profile; if a profile is missing, the app attempts to create it.
+- Home **Create Room** and **Join** now open working Firestore room flows.
+- Creating a room writes a six-character code, room metadata, and the host membership.
+- Joining a room code adds the signed-in player to the room.
+- The lobby listens to Firestore and updates the player list live.
 - Tap the circular player avatar on the Home screen to sign out.
 
 Your local `app/google-services.json` is required for Gradle sync and runtime configuration. It is intentionally ignored by Git and must remain on your computer.
@@ -59,7 +63,7 @@ The repository includes `firestore.rules`. In Firebase Console:
 2. Replace the editor contents with the complete contents of the repository's `firestore.rules` file.
 3. Click **Publish**.
 
-These initial rules allow a signed-in user to access only their own `users/{uid}` profile. All other collections remain denied by default. This is deliberate: room, chat, friend-request, and private-role rules will be added only when those features are implemented and tested. Do not loosen the rules to public access.
+These rules allow signed-in users to read lobby metadata and room membership, while only the host can create or update a room and each player can create their own membership document. Room codes are readable only to signed-in users. Private player documents are owner-only. Chat rules are a preliminary baseline and must be tightened before chat ships. Friend-request rules will be added with that feature. Do not loosen the rules to public access.
 
 ## 5. Verify the connection
 
