@@ -34,6 +34,7 @@ public class MafiaActivity extends AppCompatActivity {
     private int round=0,votes=0;
     private LinearLayout body,roster,actions;
     private TextView phaseLabel,roleCard,voteLabel;
+    private ListenerRegistration hostVotesRegistration;
     private boolean roleLoaded=false;
     private boolean voteSubmitted=false;
 
@@ -63,7 +64,13 @@ public class MafiaActivity extends AppCompatActivity {
     private void listen(){
         com.google.firebase.firestore.DocumentReference room=db.collection("rooms").document(roomId);
         listeners.add(room.addSnapshotListener((snapshot,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}if(snapshot==null||!snapshot.exists()){finish();return;}
-            hostUid=snapshot.getString("hostUid");Map<String,Object> game=(Map<String,Object>)snapshot.get("gameState");
+            hostUid=snapshot.getString("hostUid");
+            if(isHost()&&hostVotesRegistration==null){
+                hostVotesRegistration=room.collection("votes").addSnapshotListener((voteSnapshot,voteError)->{
+                    if(voteError==null&&voteSnapshot!=null){votes=voteSnapshot.size();if(voteLabel!=null&&"VOTING".equals(phase))voteLabel.setText(votes+" / "+activePlayers().size()+" votes submitted.");}
+                });
+            }
+            Map<String,Object> game=(Map<String,Object>)snapshot.get("gameState");
             if(game!=null){phase=String.valueOf(game.get("phase"));round=game.get("round") instanceof Number?((Number)game.get("round")).intValue():0;phaseLabel.setText("ROUND "+round+"  /  "+phase.replace('_',' '));refreshActions();}
         }));
         listeners.add(room.collection("members").addSnapshotListener((snapshots,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}members.clear();roster.removeAllViews();if(snapshots!=null)for(DocumentSnapshot d:snapshots.getDocuments()){Map<String,Object> m=new HashMap<>(d.getData());m.put("_uid",d.getId());members.add(m);String name=d.getString("displayName");TextView row=text((d.getId().equals(hostUid)?"HOST MODERATOR  /  ":"TOWN MEMBER  /  ")+(name==null?"Player":name),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(13),dp(13),dp(13));row.setBackground(shape(color(R.color.panoti_surface),0,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);roster.addView(row,p);}refreshActions();}));
@@ -71,9 +78,7 @@ public class MafiaActivity extends AppCompatActivity {
         listeners.add(room.collection("votes").document(uid).addSnapshotListener((snapshot,error)->{
             if(error==null){voteSubmitted=snapshot!=null&&snapshot.exists();if("VOTING".equals(phase))refreshActions();}
         }));
-        if(isHost()) listeners.add(room.collection("votes").addSnapshotListener((snapshots,error)->{
-            if(error==null&&snapshots!=null){votes=snapshots.size();if(voteLabel!=null&&"VOTING".equals(phase))voteLabel.setText(votes+" / "+activePlayers().size()+" votes submitted.");}
-        }));
+
     }
     private String roleHint(String r){if("MAFIA".equals(r))return "You are the threat. Coordinate your night choice.";if("DOCTOR".equals(r))return "Protect one player during the night.";if("DETECTIVE".equals(r))return "Investigate one player during the night.";return "You are the town. Find the mafia before they take over.";}
     private List<Map<String,Object>> activePlayers(){List<Map<String,Object>> out=new ArrayList<>();for(Map<String,Object> m:members)if(!uidOf(m).equals(hostUid)&&!Boolean.TRUE.equals(m.get("isEliminated")))out.add(m);return out;}
@@ -144,5 +149,5 @@ public class MafiaActivity extends AppCompatActivity {
     }
     private String nameFor(String id){for(Map<String,Object> p:members)if(id.equals(uidOf(p)))return String.valueOf(p.get("displayName"));return "A player";}
     private void toast(String m){Toast.makeText(this,m==null?"PANOTI":m,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){for(ListenerRegistration l:listeners)l.remove();super.onDestroy();}
+    @Override protected void onDestroy(){for(ListenerRegistration l:listeners)l.remove();if(hostVotesRegistration!=null)hostVotesRegistration.remove();super.onDestroy();}
 }
