@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -375,7 +377,7 @@ public class ImposterActivity extends AppCompatActivity {
     }
 
     private void addVoteButton(String uid, String name) {
-        TextView button = text("VOTE  /  " + name.toUpperCase(), 13,
+        TextView button = text("VOTE  /  " + name.toUpperCase(Locale.ROOT), 13,
                 color(R.color.panoti_text), true);
         button.setGravity(Gravity.CENTER);
         button.setPadding(dp(16), dp(17), dp(16), dp(17));
