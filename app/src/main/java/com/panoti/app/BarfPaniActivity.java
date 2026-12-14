@@ -40,6 +40,7 @@ public class BarfPaniActivity extends AppCompatActivity {
     private LinearLayout list;
     private LinearLayout scoreList;
     private final Map<String,Object> roundScores=new HashMap<>();
+    private final Map<String,Object> teamScores=new HashMap<>();
     private TextView countLabel;
     private TextView scanTagButton;
     private TextView timerLabel;
@@ -292,16 +293,27 @@ public class BarfPaniActivity extends AppCompatActivity {
         if (scoreList == null) return;
         scoreList.removeAllViews();
         if (!"FINISHED".equals(roundPhase) || roundScores.isEmpty()) {
-            scoreList.addView(text("Scores appear here when the round ends.", 11,
+            scoreList.addView(text("Teams are balanced automatically when a round starts.", 11,
                     color(R.color.panoti_muted), false));
             return;
+        }
+        for (String team : new String[]{"A", "B"}) {
+            Object points = teamScores.get(team);
+            TextView teamRow = text("TEAM " + team + "   /   " + String.valueOf(points == null ? 0 : points) + " PTS",
+                    13, "A".equals(team) ? color(R.color.panoti_cyan) : color(R.color.panoti_purple), true);
+            teamRow.setPadding(dp(12), dp(13), dp(12), dp(13));
+            teamRow.setBackground(shape(color(R.color.panoti_surface_2), 0, 11));
+            LinearLayout.LayoutParams teamParams = new LinearLayout.LayoutParams(-1, -2);
+            teamParams.topMargin = dp(5);
+            scoreList.addView(teamRow, teamParams);
         }
         for (Map<String,Object> member : members) {
             String playerUid=String.valueOf(member.get("_uid"));
             if (playerUid.equals(hostUid)) continue;
             Object points=roundScores.get(playerUid);
             String name=String.valueOf(member.get("displayName")==null?"Player":member.get("displayName"));
-            TextView row=text(name.toUpperCase()+"   /   "+String.valueOf(points==null?0:points)+" PTS",
+            String team=String.valueOf(member.get("team")==null?"—":member.get("team"));
+            TextView row=text("TEAM "+team+"  /  "+name.toUpperCase()+"   /   "+String.valueOf(points==null?0:points)+" PTS",
                     12,color(R.color.panoti_text),true);
             row.setPadding(dp(12),dp(12),dp(12),dp(12));
             row.setBackground(shape(color(R.color.panoti_surface),0,11));
@@ -357,6 +369,9 @@ public class BarfPaniActivity extends AppCompatActivity {
             roundScores.clear();
             Object scoresValue = state.get("scores");
             if (scoresValue instanceof Map) roundScores.putAll((Map<String,Object>) scoresValue);
+            teamScores.clear();
+            Object teamScoreValue = state.get("teamScores");
+            if (teamScoreValue instanceof Map) teamScores.putAll((Map<String,Object>) teamScoreValue);
             if (timerLabel != null) {
                 Object survivors = state.get("survivorCount");
                 Object frozen = state.get("frozenCount");
@@ -402,6 +417,7 @@ public class BarfPaniActivity extends AppCompatActivity {
         if (roundTimer != null) { roundTimer.cancel(); roundTimer = null; }
         finishingRound = false;
         roundScores.clear();
+        teamScores.clear();
         renderScoreboard();
         long endMillis = System.currentTimeMillis() + 180000L;
         Timestamp endsAt = new Timestamp(endMillis / 1000L,
@@ -414,14 +430,26 @@ public class BarfPaniActivity extends AppCompatActivity {
         state.put("endsAt", endsAt);
         com.google.firebase.firestore.DocumentReference room=db.collection("rooms").document(roomId);
         room.collection("members").get().addOnSuccessListener(snapshot->{
-            com.google.firebase.firestore.WriteBatch batch=db.batch();
+            List<DocumentSnapshot> players=new ArrayList<>();
             for(DocumentSnapshot member:snapshot.getDocuments()){
-                if(!member.getId().equals(hostUid)&&Boolean.TRUE.equals(member.getBoolean("isFrozen"))){
-                    batch.update(member.getReference(),"isFrozen",false,"freedAt",FieldValue.serverTimestamp());
+                if(!member.getId().equals(hostUid))players.add(member);
+            }
+            players.sort((left,right)->left.getId().compareTo(right.getId()));
+            if(players.size()<2){toast("At least two players are needed to start.");return;}
+            com.google.firebase.firestore.WriteBatch batch=db.batch();
+            for(int index=0;index<players.size();index++){
+                DocumentSnapshot member=players.get(index);
+                String team=index%2==0?"A":"B";
+                Map<String,Object> changes=new HashMap<>();
+                changes.put("team",team);
+                if(Boolean.TRUE.equals(member.getBoolean("isFrozen"))){
+                    changes.put("isFrozen",false);
+                    changes.put("freedAt",FieldValue.serverTimestamp());
                 }
+                batch.update(member.getReference(),changes);
             }
             batch.update(room,"gameState",state);
-            batch.commit().addOnSuccessListener(unused->toast("Round started. Three minutes on the clock!"))
+            batch.commit().addOnSuccessListener(unused->toast("Round started. Teams balanced. Three minutes on the clock!"))
                     .addOnFailureListener(error->toast(error.getLocalizedMessage()));
         }).addOnFailureListener(error->toast(error.getLocalizedMessage()));
     }
@@ -436,12 +464,19 @@ public class BarfPaniActivity extends AppCompatActivity {
                     Map<String,Object> scores = new HashMap<>();
                     int survivors = 0;
                     int frozenCount = 0;
+                    Map<String,Integer> teamTotals = new HashMap<>();
+                    teamTotals.put("A",0);
+                    teamTotals.put("B",0);
                     com.google.firebase.firestore.WriteBatch batch = db.batch();
                     for (DocumentSnapshot member : snapshot.getDocuments()) {
                         if (member.getId().equals(hostUid)) continue;
                         boolean frozen = Boolean.TRUE.equals(member.getBoolean("isFrozen"));
                         if (frozen) frozenCount++; else survivors++;
-                        scores.put(member.getId(), frozen ? 0 : 10);
+                        int points = frozen ? 0 : 10;
+                        scores.put(member.getId(), points);
+                        String team = member.getString("team");
+                        if (!"A".equals(team) && !"B".equals(team)) team = "A";
+                        teamTotals.put(team,teamTotals.get(team)+points);
                         if (frozen) {
                             batch.update(member.getReference(), "isFrozen", false,
                                     "freedAt", FieldValue.serverTimestamp());
@@ -456,23 +491,25 @@ public class BarfPaniActivity extends AppCompatActivity {
                     state.put("survivorCount", finalSurvivors);
                     state.put("frozenCount", finalFrozenCount);
                     state.put("scores", scores);
+                    state.put("teamScores", teamTotals);
                     state.put("finishedAt", FieldValue.serverTimestamp());
-                    db.collection("rooms").document(roomId).update("gameState", state)
-                            .addOnSuccessListener(unused -> {
-                                roundPhase = "FINISHED";
-                                finishingRound = false;
-                                if (timerLabel != null) timerLabel.setText("ROUND COMPLETE");
-                                if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
-                                batch.commit().addOnFailureListener(error ->
-                                        toast("Round ended, but automatic unfreeze needs a retry: " + error.getLocalizedMessage()));
-                                toast("Time! " + finalSurvivors + " players survived and earned 10 points.");
-                                renderMembers();
-                            })
-                            .addOnFailureListener(error -> {
-                                roundPhase = "RUNNING";
-                                finishingRound = false;
-                                toast("Could not finish the round: " + error.getLocalizedMessage());
-                            });
+                    batch.update(db.collection("rooms").document(roomId),"gameState",state);
+                    batch.commit().addOnSuccessListener(unused -> {
+                        roundPhase = "FINISHED";
+                        finishingRound = false;
+                        roundScores.clear();
+                        roundScores.putAll(scores);
+                        teamScores.clear();
+                        teamScores.putAll(teamTotals);
+                        if (timerLabel != null) timerLabel.setText("ROUND COMPLETE");
+                        if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
+                        toast("Time! " + finalSurvivors + " players survived. Team scores are ready.");
+                        renderMembers();
+                    }).addOnFailureListener(error -> {
+                        roundPhase = "RUNNING";
+                        finishingRound = false;
+                        toast("Could not finish the round: " + error.getLocalizedMessage());
+                    });
                 })
                 .addOnFailureListener(error -> {
                     roundPhase = "RUNNING";
