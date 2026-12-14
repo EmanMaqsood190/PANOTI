@@ -214,14 +214,8 @@ public class RoomRepository {
                 com.google.firebase.firestore.DocumentSnapshot vote = transaction.get(voteRef);
                 if (member.exists()) transaction.delete(memberRef);
                 if (vote.exists()) {
+                    // The host counts live vote documents; no room-wide write is needed here.
                     transaction.delete(voteRef);
-                    Object gameStateValue = room.get("gameState");
-                    if (gameStateValue instanceof Map) {
-                        Object phaseValue = ((Map<?, ?>) gameStateValue).get("phase");
-                        if ("VOTING".equals(phaseValue)) {
-                            transaction.update(roomRef, "gameState.votesSubmitted", FieldValue.increment(-1));
-                        }
-                    }
                 }
             }
             return null;
