@@ -92,6 +92,36 @@ service cloud.firestore {
 
     }
 
+    // Public player cards intentionally exclude email and private account data.
+    match /publicProfiles/{userId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['displayName', 'username', 'score'])
+        && request.resource.data.displayName is string
+        && request.resource.data.username is string
+        && request.resource.data.score is int;
+      allow delete: if false;
+    }
+
+    match /friendRequests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.fromUid == request.auth.uid
+          || resource.data.toUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'status', 'createdAt'])
+        && exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.toUid));
+      allow update: if signedIn()
+        && resource.data.toUid == request.auth.uid
+        && resource.data.status == 'PENDING'
+        && request.resource.data.status == 'ACCEPTED'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+
     match /roomCodes/{code} {
       allow get: if signedIn();
       allow list: if false;
