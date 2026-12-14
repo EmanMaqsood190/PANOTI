@@ -109,7 +109,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
         if(connected.isEmpty()){toast("Connect to a nearby player before recording.");return;}
         try{
             voiceFile=new File(getCacheDir(),"panoti-voice-"+System.currentTimeMillis()+".m4a");
-            recorder=new MediaRecorder(this);
+            recorder=new MediaRecorder();
             recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
