@@ -208,7 +208,7 @@ public class MainActivity extends AppCompatActivity {
         content.addView(sectionHeader, sectionParams);
         sectionHeader.addView(text("CHOOSE YOUR CHAOS", 12, white, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
-        sectionHeader.addView(text("01 — 04", 10, muted, true));
+        sectionHeader.addView(text("01 — 05", 10, muted, true));
 
         content.addView(gameCard("01", "IMPOSTER", "One word. One liar. Zero trust.",
                 "♟", color(R.color.panoti_purple), "Imposter", true));
@@ -218,6 +218,9 @@ public class MainActivity extends AppCompatActivity {
                 "✳", lime, "Barf Pani", true));
         content.addView(gameCard("04", "MAFIA", "Trust nobody after dark.",
                 "♠", 0xFFFF8B65, "Mafia", true));
+
+        content.addView(gameCard("05", "LUDO", "Roll six. Race home. Capture rivals.",
+                "⚄", color(R.color.panoti_lime), "Ludo", true));
 
         LinearLayout radio = row();
         radio.setBackground(shape(color(R.color.panoti_surface_2), color(R.color.panoti_cyan), 15));
