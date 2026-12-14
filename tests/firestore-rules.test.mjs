@@ -516,3 +516,30 @@ test("players can unfreeze themselves after Barf Pani finishes, but not other pl
     freedAt: serverTimestamp()
   }));
 });
+
+test("simultaneous chat sends cannot bypass the per-member cooldown", async () => {
+  const db = env.authenticatedContext("player").firestore();
+  const makeBatch = (messageId) => {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "rooms/room1/members/player"), {
+      lastMessageAt: serverTimestamp(),
+      lastMessageId: messageId
+    });
+    batch.set(doc(db, "rooms/room1/messages/" + messageId), {
+      senderUid: "player",
+      displayName: "Player",
+      text: "Concurrent message " + messageId,
+      createdAt: serverTimestamp()
+    });
+    return batch.commit();
+  };
+
+  const results = await Promise.allSettled([
+    makeBatch("parallel-one"),
+    makeBatch("parallel-two")
+  ]);
+  const successes = results.filter(result => result.status === "fulfilled").length;
+  if (successes !== 1) {
+    throw new Error("Expected exactly one concurrent message to pass the cooldown, got " + successes);
+  }
+});
