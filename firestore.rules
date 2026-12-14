@@ -71,6 +71,14 @@ service cloud.firestore {
             && request.resource.data.isEliminated == false
             && existsAfter(/databases/$(database)/documents/rooms/$(roomId)/private/$(memberUid))
             && getAfter(/databases/$(database)/documents/rooms/$(roomId)/private/$(memberUid)).data.game == 'MAFIA')
+          // The host can clear caught flags only in the same atomic write
+          // that starts a fresh Hide & Seek round.
+          || (signedIn()
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'HIDE_SEEK'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'IN_PROGRESS'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught'])
+            && request.resource.data.isCaught == false)
           || (signedIn()
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
