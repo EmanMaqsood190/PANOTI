@@ -399,11 +399,13 @@ public class BarfPaniActivity extends AppCompatActivity {
                         }
                     }
                     Map<String,Object> state = new HashMap<>();
+                    final int finalSurvivors = survivors;
+                    final int finalFrozenCount = frozenCount;
                     state.put("type", "BARF_PANI");
                     state.put("phase", "FINISHED");
                     state.put("durationSeconds", 180);
-                    state.put("survivorCount", survivors);
-                    state.put("frozenCount", frozenCount);
+                    state.put("survivorCount", finalSurvivors);
+                    state.put("frozenCount", finalFrozenCount);
                     state.put("scores", scores);
                     state.put("finishedAt", FieldValue.serverTimestamp());
                     db.collection("rooms").document(roomId).update("gameState", state)
@@ -414,7 +416,7 @@ public class BarfPaniActivity extends AppCompatActivity {
                                 if (startRoundButton != null) startRoundButton.setText("PLAY AGAIN  /  03:00");
                                 batch.commit().addOnFailureListener(error ->
                                         toast("Round ended, but automatic unfreeze needs a retry: " + error.getLocalizedMessage()));
-                                toast("Time! " + survivors + " players survived and earned 10 points.");
+                                toast("Time! " + finalSurvivors + " players survived and earned 10 points.");
                                 renderMembers();
                             })
                             .addOnFailureListener(error -> {
