@@ -115,7 +115,17 @@ public class OfflineRadioActivity extends AppCompatActivity {
         peerList.removeAllViews();if(discovered.isEmpty()){TextView none=text("No devices in range yet. One player goes ON AIR; others TUNE IN.",12,color(R.color.panoti_muted),false);peerList.addView(none);return;}
         for(Map.Entry<String,String> e:discovered.entrySet()){String id=e.getKey();TextView row=text((connected.contains(id)?"● CONNECTED  /  ":"＋ CONNECT  /  ")+e.getValue(),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(14),dp(13),dp(14));row.setBackground(shape(color(R.color.panoti_surface),13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);peerList.addView(row,p);row.setOnClickListener(v->{if(connected.contains(id))return;client.requestConnection(localName,id,connectionCallback).addOnFailureListener(err->toast(err.getLocalizedMessage()));});}
     }
-    private void sendMessage(){String message=composer.getText().toString().trim();if(message.isEmpty())return;if(connected.isEmpty()){toast("Connect to at least one nearby player first.");return;}byte[] bytes=(localName+": "+message).getBytes(StandardCharsets.UTF_8);client.sendPayload(new HashSet<>(connected),Payload.fromBytes(bytes)).addOnSuccessListener(v->{addLine("YOU",message);composer.setText("");}).addOnFailureListener(e->toast(e.getLocalizedMessage()));}
+    private void sendMessage(){
+        String message=composer.getText().toString().trim();
+        if(message.isEmpty())return;
+        if(connected.isEmpty()){toast("Connect to at least one nearby player first.");return;}
+        byte[] bytes=(localName+": "+message).getBytes(StandardCharsets.UTF_8);
+        for(String endpoint:new HashSet<>(connected)){
+            client.sendPayload(endpoint,Payload.fromBytes(bytes))
+                    .addOnFailureListener(e->runOnUiThread(()->toast(e.getLocalizedMessage())));
+        }
+        addLine("YOU",message);composer.setText("");
+    }
     private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
     private void stopRadio(){client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
     private void toast(String s){Toast.makeText(this,s==null?"Nearby radio update":s,Toast.LENGTH_LONG).show();}
