@@ -165,3 +165,33 @@ test("only the host can assign Barf Pani teams in the atomic round-start batch",
     team: "B"
   }));
 });
+
+test("Ludo shared game state can be changed by the host but not by players", async () => {
+  const hostDb = env.authenticatedContext("host").firestore();
+  await assertSucceeds(setDoc(doc(hostDb, "rooms/room1"), {
+    hostUid: "host",
+    status: "IN_PROGRESS",
+    gameType: "Ludo",
+    gameState: {
+      type: "LUDO",
+      phase: "PLAYING",
+      players: ["player", "muted"],
+      turnIndex: 0,
+      diceValue: 6
+    }
+  }));
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertFails(setDoc(doc(playerDb, "rooms/room1"), {
+    hostUid: "host",
+    status: "IN_PROGRESS",
+    gameType: "Ludo",
+    gameState: {
+      type: "LUDO",
+      phase: "PLAYING",
+      players: ["player", "muted"],
+      turnIndex: 1,
+      diceValue: 6
+    }
+  }));
+});
