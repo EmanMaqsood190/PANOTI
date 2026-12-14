@@ -1,5 +1,6 @@
 package com.panoti.app;
 
+import android.app.AlertDialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -34,6 +35,7 @@ public class RoomChatActivity extends AppCompatActivity {
     private EditText composer;
     private ScrollView scroll;
     private int rendered=0;
+    private long lastMessageSentAt=0L;
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private int color(int id){return ContextCompat.getColor(this,id);}
     private GradientDrawable shape(int fill,int radius){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));return d;}
@@ -65,14 +67,37 @@ public class RoomChatActivity extends AppCompatActivity {
                         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(7);bp.leftMargin=mine?dp(42):0;bp.rightMargin=mine?0:dp(42);messages.addView(bubble,bp);
                         bubble.addView(text(mine?"YOU":(name==null?"PLAYER":name.toUpperCase()),9,mine?color(R.color.panoti_lime):color(R.color.panoti_cyan),true));
                         TextView content=text(body==null?"":body,14,color(R.color.panoti_text),false);content.setPadding(0,dp(4),0,0);bubble.addView(content);
+                        if(!mine&&sender!=null){
+                            TextView report=text("REPORT MESSAGE",9,color(R.color.panoti_muted),true);
+                            report.setPadding(0,dp(8),0,0);bubble.addView(report);
+                            report.setOnClickListener(v->reportMessage(d.getId(),sender));
+                        }
                     }
                     scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
                 });
     }
     private void sendMessage(){
         String body=composer.getText().toString().trim();if(body.isEmpty())return;if(body.length()>500){composer.setError("Keep messages under 500 characters");return;}
+        long now=System.currentTimeMillis();if(now-lastMessageSentAt<1500L){toast("Slow down a moment before sending again.");return;}
         composer.setEnabled(false);Map<String,Object> message=new HashMap<>();message.put("senderUid",uid);message.put("displayName",displayName);message.put("text",body);message.put("createdAt",FieldValue.serverTimestamp());
-        db.collection("rooms").document(roomId).collection("messages").add(message).addOnSuccessListener(ref->{composer.setText("");composer.setEnabled(true);}).addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
+        db.collection("rooms").document(roomId).collection("messages").add(message).addOnSuccessListener(ref->{lastMessageSentAt=System.currentTimeMillis();composer.setText("");composer.setEnabled(true);}).addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
+    }
+    private void reportMessage(String messageId,String reportedUid){
+        if(reportedUid.equals(uid))return;
+        String[] reasons={"Harassment or bullying","Hate or abusive language","Spam or flooding","Inappropriate content","Threatening behaviour"};
+        new AlertDialog.Builder(this).setTitle("REPORT THIS MESSAGE")
+                .setMessage("Choose the reason that best describes the issue. Reports are visible to the room host.")
+                .setItems(reasons,(dialog,which)->{
+                    Map<String,Object> report=new HashMap<>();
+                    report.put("reporterUid",uid);report.put("reportedUid",reportedUid);
+                    report.put("messageId",messageId);report.put("reason",reasons[which]);
+                    report.put("status","OPEN");report.put("createdAt",FieldValue.serverTimestamp());
+                    String reportId=uid+"_"+messageId;
+                    db.collection("rooms").document(roomId).collection("reports").document(reportId)
+                            .set(report)
+                            .addOnSuccessListener(done->toast("Report sent to the room host."))
+                            .addOnFailureListener(error->toast(error.getLocalizedMessage()));
+                }).setNegativeButton("CANCEL",null).show();
     }
     private void toast(String s){Toast.makeText(this,s==null?"PANOTI chat":s,Toast.LENGTH_LONG).show();}
     @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();if(memberListener!=null)memberListener.remove();super.onDestroy();}
