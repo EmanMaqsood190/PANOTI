@@ -27,7 +27,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 public class LudoActivity extends AppCompatActivity {
     public static final String EXTRA_ROOM_ID = "room_id";
@@ -303,7 +302,6 @@ public class LudoActivity extends AppCompatActivity {
             for (String uid : players) positions.put(uid, new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L)));
             Map<String, Object> fresh = new HashMap<>();
             fresh.put("type", "LUDO");
-            fresh.put("roundId", UUID.randomUUID().toString());
             fresh.put("phase", "PLAYING");
             fresh.put("roundId", "1");
             fresh.put("players", players);
