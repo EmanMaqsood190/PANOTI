@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -40,6 +41,7 @@ public class LudoActivity extends AppCompatActivity {
     private String currentUid;
     private boolean host;
     private boolean initializing;
+    private boolean awardCheckInFlight;
     private Map<String, Object> game = new HashMap<>();
     private LinearLayout root;
     private LinearLayout playersPanel;
@@ -358,6 +360,7 @@ public class LudoActivity extends AppCompatActivity {
             rollButton.setText(host ? (dice == 0 ? "ROLL DICE" : "SELECT A TOKEN BELOW") : "HOST CONTROLS THE DICE");
             rematchButton.setVisibility(android.view.View.GONE);
         }
+        awardXpIfNeeded();
         updateTrackMarkers(players);
         playersPanel.removeAllViews();
         for (int i = 0; i < players.size(); i++) {
@@ -497,6 +500,36 @@ public class LudoActivity extends AppCompatActivity {
         for(int column=12;column>=0;column--)cells.add(13*14+column);
         for(int row=12;row>=1;row--)cells.add(row*14);
         return cells;
+    }
+
+    private void awardXpIfNeeded() {
+        if(!"FINISHED".equals(phase())||awardCheckInFlight)return;
+        List<String> players=players();
+        if(!players.contains(currentUid))return;
+        String winnerUid=String.valueOf(game.getOrDefault("winnerUid",""));
+        int points=currentUid.equals(winnerUid)?25:5;
+        DocumentReference awardRef=roomRef.collection("gameAwards").document(currentUid);
+        DocumentReference profileRef=db.collection("publicProfiles").document(currentUid);
+        awardCheckInFlight=true;
+        db.runTransaction(transaction->{
+            DocumentSnapshot existing=transaction.get(awardRef);
+            if(existing.exists())return false;
+            DocumentSnapshot profile=transaction.get(profileRef);
+            if(!profile.exists())return false;
+            Map<String,Object> award=new HashMap<>();
+            award.put("uid",currentUid);
+            award.put("points",(long)points);
+            award.put("createdAt",FieldValue.serverTimestamp());
+            transaction.update(profileRef,"score",FieldValue.increment(points));
+            transaction.set(awardRef,award);
+            return true;
+        }).addOnSuccessListener(awarded->{
+            awardCheckInFlight=false;
+            if(awarded)toast("+"+points+" PANOTI points added to your campus score.");
+        }).addOnFailureListener(error->{
+            awardCheckInFlight=false;
+            toast("Your Ludo score could not sync: "+error.getLocalizedMessage());
+        });
     }
 
     private void updateTrackMarkers(List<String> players) {
