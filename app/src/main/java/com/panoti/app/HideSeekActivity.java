@@ -105,6 +105,7 @@ public class HideSeekActivity extends AppCompatActivity {
                 Object aLat=game.get("calibrationPointALat"),aLon=game.get("calibrationPointALon");
                 if(aLat instanceof Number&&aLon instanceof Number){pointALat=((Number)aLat).doubleValue();pointALon=((Number)aLon).doubleValue();pointASet=true;}
                 if(lat instanceof Number&&lon instanceof Number){centerLat=((Number)lat).doubleValue();centerLon=((Number)lon).doubleValue();radius=r instanceof Number?((Number)r).floatValue():120f;zoneStatus.setText("ZONE LOCKED  /  "+Math.round(radius)+"m radius");}
+                else {centerLat=0;centerLon=0;if("CALIBRATING".equals(phase))zoneStatus.setText(pointASet?"POINT A SAVED  /  SET POINT B":"ZONE NOT CALIBRATED");}
                 phaseStatus.setText("FIELD STATUS  /  "+phase.replace('_',' '));
                 updateRoundTimer(game);
                 roleStatus.setText(uid.equals(seekerUid)?"YOU ARE THE SEEKER":("IN_PROGRESS".equals(phase)?"YOU ARE A HIDER":"WAITING FOR HOST"));
@@ -167,7 +168,7 @@ public class HideSeekActivity extends AppCompatActivity {
     private void calibrateZone(){
         if(!uid.equals(hostUid))return;
         if(lastLocation==null){toast("Waiting for a GPS fix. Step outside or enable location.");return;}
-        pointALat=lastLocation.getLatitude();pointALon=lastLocation.getLongitude();pointASet=true;
+        pointALat=lastLocation.getLatitude();pointALon=lastLocation.getLongitude();pointASet=true;centerLat=0;centerLon=0;
         Map<String,Object> state=new HashMap<>();
         state.put("type","HIDE_SEEK");state.put("phase","CALIBRATING");
         state.put("calibrationPointALat",pointALat);state.put("calibrationPointALon",pointALon);
