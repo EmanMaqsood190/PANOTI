@@ -22,8 +22,10 @@ import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Random;
 
 public class MafiaActivity extends AppCompatActivity {
@@ -39,6 +41,7 @@ public class MafiaActivity extends AppCompatActivity {
     private boolean roleLoaded=false;
     private boolean voteSubmitted=false;
     private boolean nightActionSubmitted=false;
+    private final Set<Integer> scoredRounds=new HashSet<>();
 
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private int color(int id){return ContextCompat.getColor(this,id);}
@@ -73,10 +76,10 @@ public class MafiaActivity extends AppCompatActivity {
                 });
             }
             Map<String,Object> game=(Map<String,Object>)snapshot.get("gameState");
-            if(game!=null){phase=String.valueOf(game.get("phase"));round=game.get("round") instanceof Number?((Number)game.get("round")).intValue():0;phaseLabel.setText("ROUND "+round+"  /  "+phase.replace('_',' '));refreshActions();}else{refreshActions();}
+            if(game!=null){phase=String.valueOf(game.get("phase"));round=game.get("round") instanceof Number?((Number)game.get("round")).intValue():0;phaseLabel.setText("ROUND "+round+"  /  "+phase.replace('_',' '));refreshActions();awardParticipationXp();}else{refreshActions();}
         }));
         listeners.add(room.collection("members").addSnapshotListener((snapshots,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}members.clear();roster.removeAllViews();if(snapshots!=null)for(DocumentSnapshot d:snapshots.getDocuments()){Map<String,Object> m=new HashMap<>(d.getData());m.put("_uid",d.getId());members.add(m);String name=d.getString("displayName");TextView row=text((d.getId().equals(hostUid)?"HOST MODERATOR  /  ":"TOWN MEMBER  /  ")+(name==null?"Player":name),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(13),dp(13),dp(13));row.setBackground(shape(color(R.color.panoti_surface),0,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);roster.addView(row,p);}refreshActions();}));
-        listeners.add(room.collection("private").document(uid).addSnapshotListener((snapshot,error)->{if(error!=null)return;if(snapshot!=null&&snapshot.exists()&&"MAFIA".equals(snapshot.getString("game"))){role=snapshot.getString("role");roleLoaded=true;roleCard.setText(role==null?"ROLE ASSIGNED":role.replace('_',' '));roleCard.setTextColor("MAFIA".equals(role)?0xFFFF786F:"DOCTOR".equals(role)?color(R.color.panoti_cyan):color(R.color.panoti_lime));String result=snapshot.getString("investigationResult");voteLabel.setText(result==null?roleHint(role):"INVESTIGATION  /  "+result);}}));
+        listeners.add(room.collection("private").document(uid).addSnapshotListener((snapshot,error)->{if(error!=null)return;if(snapshot!=null&&snapshot.exists()&&"MAFIA".equals(snapshot.getString("game"))){role=snapshot.getString("role");roleLoaded=true;roleCard.setText(role==null?"ROLE ASSIGNED":role.replace('_',' '));roleCard.setTextColor("MAFIA".equals(role)?0xFFFF786F:"DOCTOR".equals(role)?color(R.color.panoti_cyan):color(R.color.panoti_lime));String result=snapshot.getString("investigationResult");voteLabel.setText(result==null?roleHint(role):"INVESTIGATION  /  "+result);awardParticipationXp();}}));
         listeners.add(room.collection("nightActions").document(uid).addSnapshotListener((snapshot,error)->{
             if(error==null){nightActionSubmitted=snapshot!=null&&snapshot.exists();if("NIGHT".equals(phase))refreshActions();}
         }));
@@ -84,6 +87,12 @@ public class MafiaActivity extends AppCompatActivity {
             if(error==null){voteSubmitted=snapshot!=null&&snapshot.exists();if("VOTING".equals(phase))refreshActions();}
         }));
 
+    }
+    private void awardParticipationXp(){
+        if(isHost()||!"RESULT".equals(phase)||!roleLoaded||round<=0||scoredRounds.contains(round))return;
+        scoredRounds.add(round);
+        db.collection("publicProfiles").document(uid).update("score",FieldValue.increment(10))
+                .addOnFailureListener(error->{scoredRounds.remove(round);toast("Round XP could not sync.");});
     }
     private String roleHint(String r){if("MAFIA".equals(r))return "You are the threat. Coordinate your night choice.";if("DOCTOR".equals(r))return "Protect one player during the night.";if("DETECTIVE".equals(r))return "Investigate one player during the night.";return "You are the town. Find the mafia before they take over.";}
     private List<Map<String,Object>> activePlayers(){List<Map<String,Object>> out=new ArrayList<>();for(Map<String,Object> m:members)if(!uidOf(m).equals(hostUid)&&!Boolean.TRUE.equals(m.get("isEliminated")))out.add(m);return out;}
