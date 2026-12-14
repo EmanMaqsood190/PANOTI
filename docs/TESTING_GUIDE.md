@@ -47,14 +47,14 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
 - **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, finish with an exact roll, win with all four tokens home and start a rematch. All devices should show the same turn, dice and token positions.
 - **Chat/moderation:** send messages, confirm the two-second cooldown, report a message, review it as host, mute a player and confirm they cannot send.
-- **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note.
+- **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note, then start live voice on both devices and check two-way audio, echo, disconnect/reconnect and stopping the microphone.
 
 ## 4. Current limitations
 
 - The GitHub APK is a compile/test artifact until it is built with your real Firebase configuration.
 - The game moderator is the trusted host because the project intentionally avoids paid Firebase Cloud Functions.
 - Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
-- Offline Radio voice notes are implemented; continuous live voice and reliable background operation are not.
+- Offline Radio voice notes and a foreground live-voice mode are implemented. Live voice quality and device compatibility still need physical testing; the radio screen must remain open and background operation is not implemented.
 - Ludo is implemented in a host-moderated first milestone and still requires real-device gameplay testing. Automatic room-event push notifications are not included: FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
 - A Play Store release requires a private release keystore and signed AAB. Follow [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
