@@ -215,13 +215,11 @@ public class HideSeekActivity extends AppCompatActivity {
         if(!uid.equals(hostUid)||playerIds.isEmpty()){toast("Invite players before starting.");return;}
         if(!pointASet||centerLat==0&&centerLon==0){toast("Calibrate both campus points before starting.");return;}
         String seeker=playerIds.get(new Random().nextInt(playerIds.size()));
-        long endMillis=System.currentTimeMillis()+600000L;
-        Timestamp endsAt=new Timestamp(endMillis/1000L,(int)((endMillis%1000L)*1000000L));
         Map<String,Object> state=new HashMap<>();
         state.put("type","HIDE_SEEK");state.put("phase","IN_PROGRESS");state.put("seekerUid",seeker);
         state.put("zoneLat",centerLat);state.put("zoneLon",centerLon);state.put("zoneRadius",radius);
         state.put("calibrationPointALat",pointALat);state.put("calibrationPointALon",pointALon);
-        state.put("durationSeconds",600);state.put("endsAt",endsAt);state.put("startedAt",FieldValue.serverTimestamp());
+        state.put("durationSeconds",600);state.put("startedAt",FieldValue.serverTimestamp());
         com.google.firebase.firestore.DocumentReference roomRef=db.collection("rooms").document(roomId);
         roomRef.collection("members").get().addOnSuccessListener(snapshot->{
             WriteBatch batch=db.batch();
@@ -243,6 +241,14 @@ public class HideSeekActivity extends AppCompatActivity {
         Object end=game.get("endsAt");
         long endMillis=end instanceof Timestamp?((Timestamp)end).toDate().getTime()
                 :end instanceof Number?((Number)end).longValue():-1L;
+        // Use the resolved Firestore server timestamp for a shared countdown.
+        // Legacy rooms with endsAt remain readable.
+        if(endMillis<=0L&&game.get("startedAt") instanceof Timestamp){
+            long started=((Timestamp)game.get("startedAt")).toDate().getTime();
+            Object duration=game.get("durationSeconds");
+            long seconds=duration instanceof Number?((Number)duration).longValue():600L;
+            endMillis=started+seconds*1000L;
+        }
         if(endMillis<=0L){if(timerStatus!=null)timerStatus.setText("ROUND IN PROGRESS");return;}
         if(activeEndMillis==endMillis&&roundTimer!=null)return;
         activeEndMillis=endMillis;
