@@ -185,6 +185,27 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      match /gameAwards/{playerUid} {
+        // Each Ludo player may claim one score award after the host records a finished round.
+        allow create: if signedIn()
+          && request.auth.uid == playerUid
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(playerUid))
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'LUDO'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'FINISHED'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.players.hasAny([playerUid])
+          && request.resource.data.keys().hasOnly(['uid', 'points', 'createdAt'])
+          && request.resource.data.uid == playerUid
+          && request.resource.data.points is int
+          && request.resource.data.points == (
+            get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.winnerUid == playerUid ? 25 : 5
+          )
+          && request.resource.data.createdAt == request.time;
+        allow read: if signedIn()
+          && (request.auth.uid == playerUid
+            || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
+        allow update, delete: if false;
+      }
+
       match /private/{playerUid} {
         // The room host is the round moderator on the Spark (no-billing) plan.
         // Each player can read only their own secret role.
