@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.app.AlertDialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -176,7 +178,7 @@ public class MafiaActivity extends AppCompatActivity {
     }
     private void openVoting(){if(!isHost())return;Map<String,Object> s=new HashMap<>();s.put("type","MAFIA");s.put("phase","VOTING");s.put("round",round);s.put("votingStartedAt",FieldValue.serverTimestamp());db.collection("rooms").document(roomId).update("gameState",s).addOnSuccessListener(v->toast("Town vote is open.")).addOnFailureListener(e->toast(e.getLocalizedMessage()));}
     private void addVoteChoices(){
-        for(Map<String,Object> p:activePlayers()){String target=uidOf(p);if(target.equals(uid))continue;String name=String.valueOf(p.get("displayName"));action("VOTE  /  "+name.toUpperCase(),()->{
+        for(Map<String,Object> p:activePlayers()){String target=uidOf(p);if(target.equals(uid))continue;String name=String.valueOf(p.get("displayName"));action("VOTE  /  "+name.toUpperCase(Locale.ROOT),()->{
             Map<String,Object> vote=new HashMap<>();vote.put("voterUid",uid);vote.put("targetUid",target);vote.put("createdAt",FieldValue.serverTimestamp());
             db.collection("rooms").document(roomId).collection("votes").document(uid).set(vote).addOnSuccessListener(v->toast("Vote submitted.")).addOnFailureListener(e->toast(e.getLocalizedMessage()));
         });}
