@@ -183,7 +183,7 @@ public class MainActivity extends AppCompatActivity {
         content.addView(gameCard("02", "HIDE & SEEK", "Run smart. Stay in the zone.",
                 "⌖", color(R.color.panoti_cyan), "Hide & Seek", false));
         content.addView(gameCard("03", "BARF PANI", "Freeze them. Free your team.",
-                "✳", lime, "Barf Pani", false));
+                "✳", lime, "Barf Pani", true));
         content.addView(gameCard("04", "MAFIA", "Trust nobody after dark.",
                 "♠", 0xFFFF8B65, "Mafia", false));
 
