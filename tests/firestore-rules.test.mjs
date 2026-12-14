@@ -418,3 +418,85 @@ test("a room member cannot finish Hide and Seek before its 10-minute deadline", 
     "gameState.finishedAt": serverTimestamp()
   }));
 });
+
+test("any Barf Pani room member can finish the round after three minutes", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), {
+      gameState: {
+        type: "BARF_PANI",
+        phase: "RUNNING",
+        durationSeconds: 180,
+        startedAt: new Date(Date.now() - 181000)
+      }
+    });
+  });
+
+  const outsiderDb = env.authenticatedContext("outsider").firestore();
+  await assertFails(updateDoc(doc(outsiderDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.survivorCount": 1,
+    "gameState.frozenCount": 1,
+    "gameState.scores": { player: 10, muted: 0 },
+    "gameState.teamScores": { A: 10, B: 0 },
+    "gameState.finishedAt": serverTimestamp()
+  }));
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertSucceeds(updateDoc(doc(playerDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.survivorCount": 1,
+    "gameState.frozenCount": 1,
+    "gameState.scores": { player: 10, muted: 0 },
+    "gameState.teamScores": { A: 10, B: 0 },
+    "gameState.finishedAt": serverTimestamp()
+  }));
+});
+
+test("Barf Pani members cannot finish the round before the three-minute deadline", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "rooms/room1"), {
+      gameState: {
+        type: "BARF_PANI",
+        phase: "RUNNING",
+        durationSeconds: 180,
+        startedAt: new Date(Date.now() - 60000)
+      }
+    });
+  });
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertFails(updateDoc(doc(playerDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.survivorCount": 1,
+    "gameState.frozenCount": 1,
+    "gameState.scores": { player: 10, muted: 0 },
+    "gameState.teamScores": { A: 10, B: 0 },
+    "gameState.finishedAt": serverTimestamp()
+  }));
+});
+
+test("players can unfreeze themselves after Barf Pani finishes, but not other players", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await updateDoc(doc(db, "rooms/room1"), {
+      gameState: {
+        type: "BARF_PANI",
+        phase: "FINISHED",
+        durationSeconds: 180,
+        startedAt: new Date(Date.now() - 181000)
+      }
+    });
+    await updateDoc(doc(db, "rooms/room1/members/player"), { isFrozen: true });
+    await updateDoc(doc(db, "rooms/room1/members/muted"), { isFrozen: true });
+  });
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertSucceeds(updateDoc(doc(playerDb, "rooms/room1/members/player"), {
+    isFrozen: false,
+    freedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(playerDb, "rooms/room1/members/muted"), {
+    isFrozen: false,
+    freedAt: serverTimestamp()
+  }));
+});
