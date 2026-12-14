@@ -72,6 +72,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private AudioManager audioManager;
     private int previousAudioMode=AudioManager.MODE_NORMAL;
     private boolean previousSpeakerphone;
+    private boolean audioModeConfigured;
     private MediaRecorder recorder;
     private File voiceFile;
     private boolean recording=false;
@@ -145,10 +146,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
                     AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,bufferSize);
             if(liveRecorder.getState()!=AudioRecord.STATE_INITIALIZED)throw new IllegalStateException("Microphone could not be initialized.");
             audioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
-            previousAudioMode=audioManager.getMode();
-            previousSpeakerphone=audioManager.isSpeakerphoneOn();
-            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            audioManager.setSpeakerphoneOn(true);
+            configureVoiceAudioMode();
             liveRecorder.startRecording();
             int session=liveRecorder.getAudioSessionId();
             if(AcousticEchoCanceler.isAvailable()){echoCanceler=AcousticEchoCanceler.create(session);if(echoCanceler!=null)echoCanceler.setEnabled(true);}
@@ -189,7 +187,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
                 if(livePlayer==null){
                     int minimum=AudioTrack.getMinBufferSize(LIVE_SAMPLE_RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
                     audioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
-                    if(audioManager!=null){previousAudioMode=audioManager.getMode();previousSpeakerphone=audioManager.isSpeakerphoneOn();audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);audioManager.setSpeakerphoneOn(true);}
+                    configureVoiceAudioMode();
                     livePlayer=new AudioTrack(AudioManager.STREAM_VOICE_CALL,LIVE_SAMPLE_RATE,
                             AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
                             Math.max(minimum,LIVE_SAMPLE_RATE),AudioTrack.MODE_STREAM);
@@ -206,12 +204,22 @@ public class OfflineRadioActivity extends AppCompatActivity {
         if(liveVoiceButton!=null){liveVoiceButton.setText("START LIVE VOICE  /  CONNECTED CREW ONLY");liveVoiceButton.setTextColor(color(R.color.panoti_text));}
         addLine("SYSTEM","Live voice stopped.");
     }
+    private void configureVoiceAudioMode(){
+        if(audioManager==null)return;
+        if(!audioModeConfigured){
+            previousAudioMode=audioManager.getMode();
+            previousSpeakerphone=audioManager.isSpeakerphoneOn();
+            audioModeConfigured=true;
+        }
+        audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        audioManager.setSpeakerphoneOn(true);
+    }
     private void releaseLiveAudio(){
         if(liveRecorder!=null){try{liveRecorder.stop();}catch(RuntimeException ignored){}try{liveRecorder.release();}catch(RuntimeException ignored){}liveRecorder=null;}
         synchronized(audioLock){if(livePlayer!=null){try{livePlayer.stop();}catch(RuntimeException ignored){}try{livePlayer.release();}catch(RuntimeException ignored){}livePlayer=null;}}
         if(echoCanceler!=null){try{echoCanceler.release();}catch(RuntimeException ignored){}echoCanceler=null;}
         if(noiseSuppressor!=null){try{noiseSuppressor.release();}catch(RuntimeException ignored){}noiseSuppressor=null;}
-        if(audioManager!=null){try{audioManager.setSpeakerphoneOn(previousSpeakerphone);audioManager.setMode(previousAudioMode);}catch(RuntimeException ignored){}}
+        if(audioManager!=null&&audioModeConfigured){try{audioManager.setSpeakerphoneOn(previousSpeakerphone);audioManager.setMode(previousAudioMode);}catch(RuntimeException ignored){}audioModeConfigured=false;}
     }
 
     private void requestAudioPermission(){
@@ -295,7 +303,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private final ConnectionLifecycleCallback connectionCallback=new ConnectionLifecycleCallback(){
         @Override public void onConnectionInitiated(String id,ConnectionInfo info){runOnUiThread(()->new android.app.AlertDialog.Builder(OfflineRadioActivity.this).setTitle("Connect to "+info.getEndpointName()+"?").setMessage("Compare this safety code on both devices: "+info.getAuthenticationDigits()).setPositiveButton("MATCH / CONNECT",(d,w)->client.acceptConnection(id,payloadCallback)).setNegativeButton("REJECT",(d,w)->client.rejectConnection(id)).show());}
         @Override public void onConnectionResult(String id,ConnectionResolution result){runOnUiThread(()->{if(result.getStatus().getStatusCode()==ConnectionsStatusCodes.STATUS_OK){connected.add(id);status.setText("CONNECTED  /  "+connected.size()+" DEVICE(S)");addLine("SYSTEM","Connected to "+discovered.getOrDefault(id,"PANOTI PLAYER"));renderPeers();}else toast("Connection was not completed.");});}
-        @Override public void onDisconnected(String id){runOnUiThread(()->{connected.remove(id);status.setText("DEVICE DISCONNECTED");renderPeers();});}
+        @Override public void onDisconnected(String id){runOnUiThread(()->{connected.remove(id);if(liveVoiceActive&&connected.isEmpty())stopLiveVoice();status.setText("DEVICE DISCONNECTED");renderPeers();});}
     };
     private final PayloadCallback payloadCallback=new PayloadCallback(){
         @Override public void onPayloadReceived(String id,Payload payload){
