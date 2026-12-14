@@ -95,8 +95,8 @@ public class RoomSetupActivity extends AppCompatActivity {
             content.addView(gameLabel, glp);
 
             gamePicker = new Spinner(this);
-            // Only show a game with a complete playable flow. More modes will be enabled as they ship.
-            String[] games = {"Imposter", "Barf Pani"};
+            // Keep this list in sync with the playable game cards on the home screen.
+            String[] games = {"Imposter", "Hide & Seek", "Barf Pani", "Mafia"};
             ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                     android.R.layout.simple_spinner_dropdown_item, games);
             gamePicker.setAdapter(adapter);
@@ -118,10 +118,20 @@ public class RoomSetupActivity extends AppCompatActivity {
             content.addView(gameNote, noteParams);
             Runnable updateGameNote = () -> {
                 String selected = String.valueOf(gamePicker.getSelectedItem());
-                if ("Imposter".equals(selected)) {
-                    gameNote.setText("IMPOSTER  /  HOST MODERATED\\nThe host runs the round and does not vote. Invite at least three other players.");
-                } else {
-                    gameNote.setText("BARF PANI  /  HOST MODERATED\\nThe host controls freeze and free actions. Invite at least two other players.");
+                switch (selected) {
+                    case "Imposter":
+                        gameNote.setText("IMPOSTER  /  HOST MODERATED\\nThe host runs the round and does not vote. Invite at least three other players.");
+                        break;
+                    case "Hide & Seek":
+                        gameNote.setText("HIDE & SEEK  /  CAMPUS ZONE\\nThe host sets the play zone and starts the timer. Invite at least two other players.");
+                        break;
+                    case "Mafia":
+                        gameNote.setText("MAFIA  /  HOST MODERATED\\nThe host manages night and day phases. Invite at least five other players.");
+                        break;
+                    case "Barf Pani":
+                    default:
+                        gameNote.setText("BARF PANI  /  HOST MODERATED\\nThe host controls teams and freeze actions. Invite at least two other players.");
+                        break;
                 }
             };
             gamePicker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
