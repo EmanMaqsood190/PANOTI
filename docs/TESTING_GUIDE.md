@@ -54,10 +54,11 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 ## 4. Current limitations
 
 - The GitHub APK is a compile/test artifact until it is built with your real Firebase configuration.
-- The game moderator is the trusted host because the project intentionally avoids paid Firebase Cloud Functions.
+- Imposter, Mafia and Ludo use a trusted host moderator because the project avoids paid Firebase Cloud Functions. Hide & Seek and Barf Pani can be finalized by any active room member after their shared timer expires, but no background server scheduler runs if every device is offline.
 - Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
-- Offline Radio voice notes and a foreground live-voice mode are implemented. Live voice quality and device compatibility still need physical testing; microphone and playback resources should release when Offline Radio leaves the foreground.
+- Offline Radio voice notes and foreground live voice are implemented. Live voice requires the radio screen to remain open; background radio is not implemented. Audio quality and device compatibility still need physical testing.
 - Ludo is implemented in a host-moderated first milestone and still requires real-device gameplay testing. Automatic room-event push notifications are not included: FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
+- In-app account deletion/data cleanup is not implemented yet and is a public-release blocker. Privacy/terms drafts need verified operator contact details and legal review.
 - A Play Store release requires a private release keystore and signed AAB. Follow [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
 Do not use real personal or sensitive information in early testing. Use test accounts and a controlled play area.
