@@ -31,7 +31,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          yes | sdkmanager --licenses
+          sdkmanager --licenses < /dev/null
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       # A non-secret placeholder lets the Google Services Gradle plugin
