@@ -187,6 +187,19 @@ public class MainActivity extends AppCompatActivity {
         content.addView(gameCard("04", "MAFIA", "Trust nobody after dark.",
                 "♠", 0xFFFF8B65, "Mafia", true));
 
+        LinearLayout radio = row();
+        radio.setBackground(shape(color(R.color.panoti_surface_2), color(R.color.panoti_cyan), 15));
+        pad(radio, 15, 14, 15, 14);
+        LinearLayout.LayoutParams radioParams = new LinearLayout.LayoutParams(-1, -2);
+        radioParams.topMargin = dp(20);
+        content.addView(radio, radioParams);
+        LinearLayout radioInfo = column();
+        radio.addView(radioInfo, new LinearLayout.LayoutParams(0, -2, 1));
+        radioInfo.addView(text("OFFLINE RADIO", 13, color(R.color.panoti_text), true));
+        radioInfo.addView(text("No signal? Your crew is still in range.", 10, muted, false));
+        radio.addView(text("↗", 22, color(R.color.panoti_cyan), true));
+        radio.setOnClickListener(v -> startActivity(new Intent(this, OfflineRadioActivity.class)));
+
         TextView footer = text("PANOTI TITLE  /  EARNED, NEVER GIVEN", 9, muted, true);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
