@@ -135,9 +135,23 @@ public class MafiaActivity extends AppCompatActivity {
     }
     private void resolveNight(){
         if(!isHost())return;db.collection("rooms").document(roomId).collection("nightActions").get().addOnSuccessListener(actionsSnapshot->{
-            String kill=null,save=null,investigate=null,detectiveUid=null;Map<String,Integer> mafiaVotes=new HashMap<>();
-            for(DocumentSnapshot d:actionsSnapshot.getDocuments()){String target=d.getString("targetUid");String r=d.getString("role");if("MAFIA".equals(r)&&target!=null)mafiaVotes.put(target,mafiaVotes.getOrDefault(target,0)+1);if("DOCTOR".equals(r))save=target;if("DETECTIVE".equals(r)){investigate=target;detectiveUid=d.getId();}}
-            int max=0;for(Map.Entry<String,Integer> e:mafiaVotes.entrySet())if(e.getValue()>max){max=e.getValue();kill=e.getKey();}
+            String kill=null,save=null,investigate=null,detectiveUid=null;
+            Map<String,Integer> mafiaVotes=new HashMap<>();
+            Set<String> livingIds=new HashSet<>();
+            for(Map<String,Object> player:activePlayers())livingIds.add(uidOf(player));
+            for(DocumentSnapshot d:actionsSnapshot.getDocuments()){
+                String target=d.getString("targetUid");String r=d.getString("role");
+                if(!livingIds.contains(d.getId())||target==null||!livingIds.contains(target)||target.equals(d.getId()))continue;
+                if("MAFIA".equals(r))mafiaVotes.put(target,mafiaVotes.getOrDefault(target,0)+1);
+                if("DOCTOR".equals(r))save=target;
+                if("DETECTIVE".equals(r)){investigate=target;detectiveUid=d.getId();}
+            }
+            int max=0;boolean mafiaTie=false;
+            for(Map.Entry<String,Integer> e:mafiaVotes.entrySet()){
+                if(e.getValue()>max){max=e.getValue();kill=e.getKey();mafiaTie=false;}
+                else if(e.getValue()==max)mafiaTie=true;
+            }
+            if(mafiaTie)kill=null;
             final String killed=kill!=null&&kill.equals(save)?null:kill;
             if(investigate!=null&&detectiveUid!=null){
                 final String investigator=detectiveUid;
@@ -169,8 +183,24 @@ public class MafiaActivity extends AppCompatActivity {
     }
     private void resolveVotes(){
         if(!isHost())return;db.collection("rooms").document(roomId).collection("votes").get().addOnSuccessListener(snapshot->{
-            if(snapshot.size()!=activePlayers().size()){toast("Wait for every living player to vote.");return;}
-            Map<String,Integer> tally=new HashMap<>();for(DocumentSnapshot d:snapshot.getDocuments()){String target=d.getString("targetUid");if(target!=null)tally.put(target,tally.getOrDefault(target,0)+1);}
+            Set<String> livingIds=new HashSet<>();
+            for(Map<String,Object> player:activePlayers())livingIds.add(uidOf(player));
+            Map<String,Integer> tally=new HashMap<>();
+            com.google.firebase.firestore.WriteBatch invalidVotes=db.batch();
+            int validVotes=0;int invalidCount=0;
+            for(DocumentSnapshot d:snapshot.getDocuments()){
+                String target=d.getString("targetUid");
+                if(livingIds.contains(d.getId())&&target!=null&&livingIds.contains(target)&&!target.equals(d.getId())){
+                    tally.put(target,tally.getOrDefault(target,0)+1);validVotes++;
+                }else{
+                    invalidVotes.delete(d.getReference());invalidCount++;
+                }
+            }
+            if(invalidCount>0)invalidVotes.commit();
+            if(validVotes!=livingIds.size()){
+                toast(invalidCount>0?"Invalid or stale votes were cleared. Ask those players to vote again.":"Wait for every living player to vote.");
+                return;
+            }
             String eliminated="";int max=0;boolean tie=false;for(Map.Entry<String,Integer> e:tally.entrySet()){if(e.getValue()>max){max=e.getValue();eliminated=e.getKey();tie=false;}else if(e.getValue()==max)tie=true;}
             if(tie)eliminated="";String out=eliminated;
             Map<String,Object> state=new HashMap<>();state.put("type","MAFIA");state.put("phase","RESULT");state.put("round",round);state.put("eliminatedUid",out);state.put("winner",out.isEmpty()?"TIE":"TOWN VOTE COMPLETE");state.put("finishedAt",FieldValue.serverTimestamp());
