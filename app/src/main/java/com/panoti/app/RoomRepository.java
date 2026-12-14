@@ -224,6 +224,7 @@ public class RoomRepository {
         DocumentReference roomRef = db.collection("rooms").document(roomId);
         DocumentReference memberRef = roomRef.collection("members").document(uid);
         DocumentReference voteRef = roomRef.collection("votes").document(uid);
+        DocumentReference privateRef = roomRef.collection("private").document(uid);
         db.runTransaction(transaction -> {
             com.google.firebase.firestore.DocumentSnapshot room = transaction.get(roomRef);
             if (!room.exists()) return null;
@@ -232,7 +233,9 @@ public class RoomRepository {
             } else {
                 com.google.firebase.firestore.DocumentSnapshot member = transaction.get(memberRef);
                 com.google.firebase.firestore.DocumentSnapshot vote = transaction.get(voteRef);
+                com.google.firebase.firestore.DocumentSnapshot privateState = transaction.get(privateRef);
                 if (member.exists()) transaction.delete(memberRef);
+                if (privateState.exists()) transaction.delete(privateRef);
                 if (vote.exists()) {
                     // The host counts live vote documents; no room-wide write is needed here.
                     transaction.delete(voteRef);
