@@ -61,6 +61,16 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isEliminated'])
             && request.resource.data.isEliminated == true)
+          // A host may clear eliminations only as part of an atomic Mafia rematch:
+          // the same batch must assign a fresh private role and move the room to NIGHT.
+          || (signedIn()
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'MAFIA'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'NIGHT'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isEliminated'])
+            && request.resource.data.isEliminated == false
+            && existsAfter(/databases/$(database)/documents/rooms/$(roomId)/private/$(memberUid))
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)/private/$(memberUid)).data.game == 'MAFIA')
           || (signedIn()
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
