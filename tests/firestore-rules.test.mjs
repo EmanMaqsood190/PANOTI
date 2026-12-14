@@ -190,3 +190,23 @@ test("Ludo shared game state can be changed by the host but not by players", asy
     }
   }));
 });
+
+test("only the host can append room moderation audit events", async () => {
+  const hostDb = env.authenticatedContext("host").firestore();
+  await assertSucceeds(setDoc(doc(hostDb, "rooms/room1/moderationEvents/host-event"), {
+    actorUid: "host",
+    action: "MUTE",
+    targetUid: "player",
+    targetName: "Player",
+    createdAt: serverTimestamp()
+  }));
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  await assertFails(setDoc(doc(playerDb, "rooms/room1/moderationEvents/fake-event"), {
+    actorUid: "player",
+    action: "MUTE",
+    targetUid: "muted",
+    targetName: "Muted",
+    createdAt: serverTimestamp()
+  }));
+});
