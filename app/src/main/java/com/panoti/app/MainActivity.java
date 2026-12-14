@@ -51,7 +51,7 @@ public class MainActivity extends AppCompatActivity {
         if (prefs.getBoolean("completed", false)) return;
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("WELCOME TO PANOTI.")
-                .setMessage("Create a room and share its six-character code with your crew. Choose a game, respect the play zone, and use chat moderation if needed. Offline Radio connects nearby devices; keep it open while broadcasting. PANOTI is a beta, so play safely and report anything broken.")
+                .setMessage("Create a room and share its six-character code with your crew. Choose a game, respect the play zone, and use chat moderation if needed. Offline Radio supports nearby text, voice notes and live voice; keep the screen open while speaking and stop the microphone when finished. PANOTI is a beta, so play safely and report anything broken.")
                 .setPositiveButton("LET'S PLAY", (d, which) ->
                         prefs.edit().putBoolean("completed", true).apply())
                 .setNeutralButton("PRIVACY & SAFETY", (d, which) -> {
