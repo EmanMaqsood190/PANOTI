@@ -22,7 +22,6 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.Query;
-import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.List;
 import java.util.Map;
