@@ -378,6 +378,7 @@ public class LudoActivity extends AppCompatActivity {
             diceText.setText("🏆");
             rollButton.setEnabled(false);
             rematchButton.setVisibility(host ? android.view.View.VISIBLE : android.view.View.GONE);
+            rematchButton.setEnabled(host && !actionInFlight);
         } else {
             statusText.setText(lastMove);
             turnText.setText("TURN: " + turnName.toUpperCase());
@@ -625,7 +626,7 @@ public class LudoActivity extends AppCompatActivity {
     }
 
     private void startRematch() {
-        if (!host) return;
+        if (!host || actionInFlight) return;
         Map<String, Object> next = new HashMap<>(game);
         Map<String, Object> positions = new HashMap<>();
         for (String uid : players()) positions.put(uid, new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L)));
