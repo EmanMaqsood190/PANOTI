@@ -48,12 +48,12 @@ public class PanotiMessagingService extends FirebaseMessagingService {
 
     static void registerCurrentToken(Context context) {
         if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        String uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
                 .addOnSuccessListener(token -> {
                     if (token != null && !token.isEmpty()) {
                         FirebaseFirestore.getInstance().collection("users")
-                                .document(FirebaseAuth.getInstance().getCurrentUser().getUid())
-                                .update("fcmToken", token);
+                                .document(uid).update("fcmToken", token);
                     }
                 });
     }
