@@ -220,13 +220,20 @@ service cloud.firestore {
       match /moderationEvents/{eventId} {
         // Only the room host may append or inspect the moderation audit trail.
         allow create: if signedIn()
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+          && (
+            get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+            || (request.resource.data.action == 'TAG'
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'HIDE_SEEK'
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'IN_PROGRESS'
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.seekerUid == request.auth.uid)
+          )
           && request.resource.data.keys().hasOnly([
             'actorUid', 'action', 'targetUid', 'targetName', 'createdAt'
           ])
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.action in [
-            'MUTE', 'UNMUTE', 'KICK', 'REPORT_REVIEWED', 'IN_GAME_MUTE', 'IN_GAME_KICK'
+            'MUTE', 'UNMUTE', 'KICK', 'REPORT_REVIEWED', 'IN_GAME_MUTE', 'IN_GAME_KICK',
+            'FREEZE', 'UNFREEZE', 'TAG'
           ]
           && request.resource.data.targetUid is string
           && request.resource.data.targetName is string
