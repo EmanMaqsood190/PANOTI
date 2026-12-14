@@ -199,13 +199,26 @@ public class RoomRepository {
         final String uid = user.getUid();
         DocumentReference roomRef = db.collection("rooms").document(roomId);
         DocumentReference memberRef = roomRef.collection("members").document(uid);
+        DocumentReference voteRef = roomRef.collection("votes").document(uid);
         db.runTransaction(transaction -> {
             com.google.firebase.firestore.DocumentSnapshot room = transaction.get(roomRef);
             if (!room.exists()) return null;
             if (uid.equals(room.getString("hostUid"))) {
                 transaction.update(roomRef, "status", "CLOSED", "closedAt", FieldValue.serverTimestamp());
             } else {
-                transaction.delete(memberRef);
+                com.google.firebase.firestore.DocumentSnapshot member = transaction.get(memberRef);
+                com.google.firebase.firestore.DocumentSnapshot vote = transaction.get(voteRef);
+                if (member.exists()) transaction.delete(memberRef);
+                if (vote.exists()) {
+                    transaction.delete(voteRef);
+                    Object gameStateValue = room.get("gameState");
+                    if (gameStateValue instanceof Map) {
+                        Object phaseValue = ((Map<?, ?>) gameStateValue).get("phase");
+                        if ("VOTING".equals(phaseValue)) {
+                            transaction.update(roomRef, "gameState.votesSubmitted", FieldValue.increment(-1));
+                        }
+                    }
+                }
             }
             return null;
         }).addOnSuccessListener(unused -> callback.onSuccess(roomId, ""))
