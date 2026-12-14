@@ -74,9 +74,7 @@ public class RoomSetupActivity extends AppCompatActivity {
         brandParams.topMargin = dp(42);
         content.addView(brand, brandParams);
 
-        heading = label(createMode ? "BUILD YOUR
-GAME ROOM." : "JOIN THE
-CHAOS.", 34, white, true);
+        heading = label(createMode ? "BUILD YOUR\\nGAME ROOM." : "JOIN THE\\nCHAOS.", 34, white, true);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
         headingParams.topMargin = dp(18);
         content.addView(heading, headingParams);
