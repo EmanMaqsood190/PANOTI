@@ -92,7 +92,7 @@ public class RoomChatActivity extends AppCompatActivity {
         com.google.firebase.firestore.DocumentReference member=room.collection("members").document(uid);
         com.google.firebase.firestore.DocumentReference messageRef=room.collection("messages").document();
         WriteBatch batch=db.batch();
-        batch.update(member,"lastMessageAt",FieldValue.serverTimestamp());
+        batch.update(member,"lastMessageAt",FieldValue.serverTimestamp(),"lastMessageId",messageRef.getId());
         batch.set(messageRef,message);
         batch.commit().addOnSuccessListener(unused->{lastMessageSentAt=System.currentTimeMillis();composer.setText("");composer.setEnabled(true);})
                 .addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
