@@ -48,6 +48,11 @@ service cloud.firestore {
             .hasOnly(['isFrozen', 'frozenAt', 'freedAt'])
           && request.resource.data.isFrozen is bool
           || (signedIn()
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isEliminated'])
+            && request.resource.data.isEliminated == true)
+          || (signedIn()
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught', 'caughtAt'])
@@ -91,7 +96,9 @@ service cloud.firestore {
           && request.resource.data.targetUid != request.auth.uid
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.resource.data.targetUid))
           && request.resource.data.keys().hasOnly(['targetUid', 'role', 'createdAt']);
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if signedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid;
       }
 
       match /votes/{voterUid} {
