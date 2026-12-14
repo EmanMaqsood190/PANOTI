@@ -409,25 +409,22 @@ public class ImposterActivity extends AppCompatActivity {
                         }
                     }
                     if (tied) eliminated = "";
-                    String imposter = "";
                     db.collection("rooms").document(roomId).collection("private").get()
                             .addOnSuccessListener(secrets -> {
+                                String imposter = "";
                                 for (DocumentSnapshot secret : secrets.getDocuments()) {
                                     if ("IMPOSTER".equals(secret.getString("role"))
                                             && number(secret.get("round")) == round) {
-                                        // Private documents are not readable by the host under
-                                        // the per-player privacy rule. The host tracks the draw
-                                        // locally when assigning roles in this session.
+                                        imposter = secret.getId();
+                                        break;
                                     }
                                 }
                                 finishResolution(eliminated, imposter, tied);
-                            }).addOnFailureListener(error -> finishResolution(eliminated, imposter, tied));
+                            }).addOnFailureListener(error -> toast(error.getLocalizedMessage()));
                 }).addOnFailureListener(error -> toast(error.getLocalizedMessage()));
     }
 
     private void finishResolution(String eliminated, String imposter, boolean tied) {
-        // The imposter UID is recorded in the host's local round state at assignment time.
-        if (imposter.isEmpty()) imposter = assignedImposterUid;
         String finalEliminated = eliminated;
         String finalImposter = imposter;
         boolean crewWon = !tied && !finalImposter.isEmpty() && finalEliminated.equals(finalImposter);
@@ -445,8 +442,6 @@ public class ImposterActivity extends AppCompatActivity {
                 .addOnSuccessListener(unused -> toast("Round complete."))
                 .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
     }
-
-    private String assignedImposterUid = "";
 
     private String displayName(String uid) {
         for (Map<String, Object> member : members) {
