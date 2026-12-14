@@ -158,14 +158,16 @@ public class RoomLobbyActivity extends AppCompatActivity {
     private void updateRoom(Map<String, Object> room, List<Map<String, Object>> members) {
         Object game = room.get("gameType");
         if (game != null) gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
-        status.setText(String.valueOf(room.getOrDefault("status", "WAITING")).replace('_', ' '));
+        Object roomStatus = room.get("status");
+        status.setText(String.valueOf(roomStatus == null ? "WAITING" : roomStatus).replace('_', ' '));
         memberList.removeAllViews();
         if (members.isEmpty()) {
             memberList.addView(text("Waiting for the first player...", 13, color(R.color.panoti_muted), false));
             return;
         }
         for (Map<String, Object> member : members) {
-            String name = String.valueOf(member.getOrDefault("displayName", "Player"));
+            Object displayName = member.get("displayName");
+            String name = String.valueOf(displayName == null ? "Player" : displayName);
             boolean host = "HOST".equals(member.get("role"));
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
