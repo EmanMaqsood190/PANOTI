@@ -19,6 +19,8 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.WriteBatch;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,7 +91,7 @@ public class MafiaActivity extends AppCompatActivity {
 
     }
     private void awardParticipationXp(){
-        if(isHost()||!"RESULT".equals(phase)||!roleLoaded||round<=0||scoredRounds.contains(round))return;
+        if(isHost()||!("RESULT".equals(phase)||"GAME_OVER".equals(phase))||!roleLoaded||round<=0||scoredRounds.contains(round))return;
         scoredRounds.add(round);
         db.collection("publicProfiles").document(uid).update("score",FieldValue.increment(10))
                 .addOnFailureListener(error->{scoredRounds.remove(round);toast("Round XP could not sync.");});
@@ -100,13 +102,13 @@ public class MafiaActivity extends AppCompatActivity {
     private boolean isHost(){return uid!=null&&uid.equals(hostUid);}
     private void refreshActions(){
         if(actions==null)return;actions.removeAllViews();
-        if(isHost()&&("LOBBY".equals(phase)||"RESULT".equals(phase)))action("START A NEW NIGHT",this::startGame);
+        if(isHost()&&("LOBBY".equals(phase)||"RESULT".equals(phase)||"GAME_OVER".equals(phase)))action("START A NEW NIGHT",this::startGame);
         if(isHost()&&"NIGHT".equals(phase))action("SUNRISE  /  RESOLVE NIGHT",this::resolveNight);
         if(isHost()&&"DAY".equals(phase))action("OPEN TOWN VOTE",this::openVoting);
         if(isHost()&&"VOTING".equals(phase))action("COUNT THE VOTES",this::resolveVotes);
         if(!isHost()&&"NIGHT".equals(phase)&&roleLoaded&&!"VILLAGER".equals(role)&&!nightActionSubmitted)action("MAKE YOUR NIGHT CHOICE",this::nightChoice);
         if(!isHost()&&"VOTING".equals(phase)&&!voteSubmitted)addVoteChoices();
-        if(isHost()&&"RESULT".equals(phase))action("PLAY AGAIN",this::startGame);
+        if(isHost()&&("RESULT".equals(phase)||"GAME_OVER".equals(phase)))action("PLAY AGAIN",this::startGame);
     }
      private void action(String label,Runnable run){TextView b=text(label,12,color(R.color.panoti_bg),true);b.setGravity(Gravity.CENTER);b.setPadding(dp(15),dp(17),dp(15),dp(17));b.setBackground(shape(color(R.color.panoti_lime),0,13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(8);actions.addView(b,p);b.setOnClickListener(v->run.run());}
     private void startGame(){
@@ -147,7 +149,13 @@ public class MafiaActivity extends AppCompatActivity {
             }
             Map<String,Object> state=new HashMap<>();state.put("type","MAFIA");state.put("phase","DAY");state.put("round",round);state.put("nightVictim",killed==null?"":killed);state.put("dayStartedAt",FieldValue.serverTimestamp());
             db.collection("rooms").document(roomId).update("gameState",state).addOnSuccessListener(v->{
-                if(killed!=null) db.collection("rooms").document(roomId).collection("members").document(killed).update("isEliminated",true);
+                if(killed!=null) {
+                    db.collection("rooms").document(roomId).collection("members").document(killed)
+                            .update("isEliminated",true)
+                            .addOnSuccessListener(done->evaluateMafiaWinner());
+                } else {
+                    evaluateMafiaWinner();
+                }
                 toast(killed==null?"Nobody was eliminated last night.":"A player was eliminated. The town must discuss.");db.collection("rooms").document(roomId).collection("nightActions").get().addOnSuccessListener(old->{com.google.firebase.firestore.WriteBatch b=db.batch();for(DocumentSnapshot d:old.getDocuments())b.delete(d.getReference());b.commit();});}).addOnFailureListener(e->toast(e.getLocalizedMessage()));
         }).addOnFailureListener(e->toast(e.getLocalizedMessage()));
     }
@@ -166,9 +174,69 @@ public class MafiaActivity extends AppCompatActivity {
             if(tie)eliminated="";String out=eliminated;
             Map<String,Object> state=new HashMap<>();state.put("type","MAFIA");state.put("phase","RESULT");state.put("round",round);state.put("eliminatedUid",out);state.put("winner",out.isEmpty()?"TIE":"TOWN VOTE COMPLETE");state.put("finishedAt",FieldValue.serverTimestamp());
             db.collection("rooms").document(roomId).update("gameState",state).addOnSuccessListener(v->{
-                if(!out.isEmpty()) db.collection("rooms").document(roomId).collection("members").document(out).update("isEliminated",true);
+                if(!out.isEmpty()) {
+                    db.collection("rooms").document(roomId).collection("members").document(out)
+                            .update("isEliminated",true)
+                            .addOnSuccessListener(done->evaluateMafiaWinner());
+                } else {
+                    evaluateMafiaWinner();
+                }
                 toast(out.isEmpty()?"The vote is tied.":nameFor(out)+" was voted out.");db.collection("rooms").document(roomId).collection("votes").get().addOnSuccessListener(old->{com.google.firebase.firestore.WriteBatch b=db.batch();for(DocumentSnapshot d:old.getDocuments())b.delete(d.getReference());b.commit();});}).addOnFailureListener(e->toast(e.getLocalizedMessage()));
         }).addOnFailureListener(e->toast(e.getLocalizedMessage()));
+    }
+    /**
+     * The host is the trusted moderator on Firebase Spark. After every elimination,
+     * count the living roles and end the match as soon as either side has won.
+     */
+    private void evaluateMafiaWinner(){
+        if(!isHost())return;
+        com.google.firebase.firestore.CollectionReference memberRef=
+                db.collection("rooms").document(roomId).collection("members");
+        memberRef.get().addOnSuccessListener(memberSnapshot->{
+            List<String> livingIds=new ArrayList<>();
+            for(DocumentSnapshot member:memberSnapshot.getDocuments()){
+                if(member.getId().equals(hostUid)||Boolean.TRUE.equals(member.getBoolean("isEliminated")))continue;
+                livingIds.add(member.getId());
+            }
+            if(livingIds.isEmpty())return;
+            List<Task<DocumentSnapshot>> roleReads=new ArrayList<>();
+            for(String playerId:livingIds){
+                roleReads.add(db.collection("rooms").document(roomId)
+                        .collection("private").document(playerId).get());
+            }
+            Tasks.whenAllSuccess(roleReads).addOnSuccessListener(results->{
+                int mafiaAlive=0;
+                for(Object result:results){
+                    DocumentSnapshot secret=(DocumentSnapshot)result;
+                    if(!secret.exists()||!"MAFIA".equals(secret.getString("game")))return;
+                    if("MAFIA".equals(secret.getString("role")))mafiaAlive++;
+                }
+                int living=results.size();
+                String winner=null;
+                if(mafiaAlive==0)winner="TOWN";
+                else if(mafiaAlive*2>=living)winner="MAFIA";
+                if(winner==null)return;
+                Map<String,Object> finalState=new HashMap<>();
+                finalState.put("type","MAFIA");
+                finalState.put("phase","GAME_OVER");
+                finalState.put("round",round);
+                finalState.put("winner",winner);
+                finalState.put("livingPlayers",living);
+                finalState.put("mafiaPlayers",mafiaAlive);
+                finalState.put("finishedAt",FieldValue.serverTimestamp());
+                db.collection("rooms").document(roomId).update("gameState",finalState)
+                        .addOnSuccessListener(done->{
+                            phase="GAME_OVER";
+                            phaseLabel.setText("GAME OVER  /  "+winner);
+                            voteLabel.setText("TOWN".equals(winner)
+                                    ?"The town survived. Every Mafia member has been eliminated."
+                                    :"Mafia controls the majority. The town has fallen.");
+                            refreshActions();
+                            toast("GAME OVER  /  "+("TOWN".equals(winner)?"Town wins!":"Mafia wins!"));
+                        })
+                        .addOnFailureListener(error->toast("Could not save the final result: "+error.getLocalizedMessage()));
+            }).addOnFailureListener(error->toast("Could not verify Mafia roles: "+error.getLocalizedMessage()));
+        }).addOnFailureListener(error->toast("Could not check remaining players: "+error.getLocalizedMessage()));
     }
     private String nameFor(String id){for(Map<String,Object> p:members)if(id.equals(uidOf(p)))return String.valueOf(p.get("displayName"));return "A player";}
     private void toast(String m){Toast.makeText(this,m==null?"PANOTI":m,Toast.LENGTH_LONG).show();}
