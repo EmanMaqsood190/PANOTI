@@ -42,7 +42,7 @@ PANOTI uses Firebase Authentication and Cloud Firestore on the Firebase Spark (n
 
 The Android project is now wired to the Firebase SDK:
 - Google Services Gradle plugin is configured.
-- Firebase Authentication and Cloud Firestore dependencies are included. The app intentionally does not include Firebase Cloud Functions, so the current design stays on the no-billing Spark plan.
+- Firebase Authentication and Cloud Firestore dependencies are included. Firebase Cloud Messaging is included for device-token registration and receiving notifications. The app intentionally does not include Firebase Cloud Functions, so the current design stays on the no-billing Spark plan.
 - The app requests internet access.
 - The launcher opens a PANOTI sign-up/sign-in screen.
 - Registration creates an authenticated Firebase account and writes `users/{uid}` to Firestore.
@@ -109,6 +109,15 @@ When you finish the Firebase Console steps, tell me only:
 - Firestore created: yes/no
 
 You do not need to paste the JSON file contents or any private keys into chat. Once you confirm, we can test registration, profile creation, room creation, joining and live game updates. Friend features and the remaining game modes are separate development milestones.
+
+
+## 10. Push notifications (client setup)
+
+The Android client registers its FCM token in the signed-in user's `users/{uid}.fcmToken` field and displays incoming FCM messages. Android 13+ users must grant notification permission. The app does not send notifications itself.
+
+For a manual smoke test, use Firebase Console > Messaging to compose a test notification and target a registered app/device token if the console workflow offers that targeting option. A message with a notification payload may be displayed by Android while the app is backgrounded; data-only messages are handled by PANOTI's notification service. Keep the message generic and do not include private room details in notification text.
+
+Automatic room-event pushes (invites, turns, chat alerts) are not wired: securely sending to another user's token requires a trusted sender. Do not put a Firebase service-account key or FCM server credential in the Android app or GitHub. On the Spark plan, use manual console sends for basic verification; automated event notifications need a trusted backend. Test notification delivery on a physical device with Google Play services and notification permission enabled.
 
 ## Official references
 
