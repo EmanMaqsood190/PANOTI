@@ -627,19 +627,40 @@ public class LudoActivity extends AppCompatActivity {
 
     private void startRematch() {
         if (!host || actionInFlight) return;
-        Map<String, Object> next = new HashMap<>(game);
-        Map<String, Object> positions = new HashMap<>();
-        for (String uid : players()) positions.put(uid, new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L)));
-        next.put("positions", positions);
-        next.put("turnIndex", 0L);
-        next.put("diceValue", 0L);
-        next.put("phase", "PLAYING");
-        long previousRound=1L;
-        try{previousRound=Long.parseLong(String.valueOf(game.getOrDefault("roundId","1")));}catch(NumberFormatException ignored){}
-        next.put("roundId",String.valueOf(previousRound+1));
-        next.remove("winnerUid");
-        next.put("lastMove", "Rematch ready. Roll a six to leave base.");
-        saveState(next);
+        actionInFlight = true;
+        renderGame();
+        String completedRound = String.valueOf(game.getOrDefault("roundId", "1"));
+        roomRef.collection("gameAwards").whereEqualTo("roundId", completedRound).get()
+                .addOnSuccessListener(awards -> {
+                    if (awards.size() < players().size()) {
+                        actionInFlight = false;
+                        renderGame();
+                        toast("Waiting for every player's score to sync. Keep the game open on all phones, then try again.");
+                        return;
+                    }
+                    Map<String, Object> nextState = new HashMap<>(game);
+                    Map<String, Object> nextPositions = new HashMap<>();
+                    for (String uid : players()) {
+                        nextPositions.put(uid, new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L)));
+                    }
+                    nextState.put("positions", nextPositions);
+                    nextState.put("turnIndex", 0L);
+                    nextState.put("diceValue", 0L);
+                    nextState.put("phase", "PLAYING");
+                    long previousRound = 1L;
+                    try {
+                        previousRound = Long.parseLong(completedRound);
+                    } catch (NumberFormatException ignored) { }
+                    nextState.put("roundId", String.valueOf(previousRound + 1));
+                    nextState.remove("winnerUid");
+                    nextState.put("lastMove", "Rematch ready. Roll a six to leave base.");
+                    saveState(nextState);
+                })
+                .addOnFailureListener(error -> {
+                    actionInFlight = false;
+                    renderGame();
+                    toast("Could not verify Ludo score receipts: " + error.getLocalizedMessage());
+                });
     }
 
     private void toast(String message) {
