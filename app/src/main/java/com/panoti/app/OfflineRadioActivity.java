@@ -137,6 +137,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
         ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},LIVE_AUDIO_PERMISSION_REQUEST);
     }
     private void startLiveVoice(){
+        if(recording){toast("Send or cancel the current voice note before starting live voice.");return;}
         if(liveVoiceActive||connected.isEmpty())return;
         int minimum=AudioRecord.getMinBufferSize(LIVE_SAMPLE_RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
         if(minimum<=0){toast("Live audio is not supported on this device.");return;}
@@ -154,6 +155,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
             liveVoiceActive=true;
             liveVoiceButton.setText("STOP LIVE VOICE  /  MICROPHONE ON");
             liveVoiceButton.setTextColor(0xFFFF786F);
+            voiceButton.setEnabled(false);
             addLine("SYSTEM","Live voice is on. Keep this screen open; only paired nearby players receive audio.");
             liveThread=new Thread(()->{
                 byte[] pcm=new byte[1280]; // 40 ms of 16 kHz, mono, 16-bit audio.
@@ -201,7 +203,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
         liveVoiceActive=false;
         if(liveThread!=null){liveThread.interrupt();liveThread=null;}
         releaseLiveAudio();
-        if(liveVoiceButton!=null){liveVoiceButton.setText("START LIVE VOICE  /  CONNECTED CREW ONLY");liveVoiceButton.setTextColor(color(R.color.panoti_text));}
+        if(liveVoiceButton!=null){liveVoiceButton.setText("START LIVE VOICE  /  CONNECTED CREW ONLY");liveVoiceButton.setTextColor(color(R.color.panoti_text));}\n        if(voiceButton!=null)voiceButton.setEnabled(true);
         addLine("SYSTEM","Live voice stopped.");
     }
     private void configureVoiceAudioMode(){
@@ -227,6 +229,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
         ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},AUDIO_PERMISSION_REQUEST);
     }
     private void startVoiceRecording(){
+        if(liveVoiceActive){toast("Stop live voice before recording a separate voice note.");return;}
         if(connected.isEmpty()){toast("Connect to a nearby player before recording.");return;}
         try{
             voiceFile=new File(getCacheDir(),"panoti-voice-"+System.currentTimeMillis()+".m4a");
@@ -242,10 +245,12 @@ public class OfflineRadioActivity extends AppCompatActivity {
             recorder.prepare();recorder.start();recording=true;
             voiceButton.setText("STOP & SEND VOICE NOTE");
             voiceButton.setTextColor(0xFFFF786F);
+            liveVoiceButton.setEnabled(false);
             addLine("SYSTEM","Recording started. Stop within 15 seconds to send.");
         }catch(IOException|RuntimeException error){
             recording=false;
             releaseRecorder();
+            liveVoiceButton.setEnabled(true);
             toast("Could not start recording: "+error.getLocalizedMessage());
         }
     }
@@ -255,6 +260,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
         releaseRecorder();recording=false;
         voiceButton.setText("RECORD VOICE NOTE  /  UP TO 15 SECONDS");
         voiceButton.setTextColor(color(R.color.panoti_text));
+        liveVoiceButton.setEnabled(true);
         if(voiceFile==null||!voiceFile.exists()||voiceFile.length()==0){toast("No audio was captured.");return;}
         for(String endpoint:new HashSet<>(connected)){
             try{
