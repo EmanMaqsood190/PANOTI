@@ -285,7 +285,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
                                 .append("  /  ").append(target == null ? "Player" : target);
                         if (time != null) history.append("  /  ").append(
                                 new java.text.SimpleDateFormat("dd MMM, HH:mm", java.util.Locale.getDefault()).format(time.toDate()));
-                        history.append("\\n");
+                        history.append("\n");
                     }
                     new AlertDialog.Builder(this).setTitle("MODERATION HISTORY / LAST 30")
                             .setMessage(history.toString())
