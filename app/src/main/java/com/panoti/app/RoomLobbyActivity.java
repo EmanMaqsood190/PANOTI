@@ -15,6 +15,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.List;
@@ -28,6 +29,8 @@ public class RoomLobbyActivity extends AppCompatActivity {
     private LinearLayout memberList;
     private TextView gameTitle;
     private TextView status;
+    private TextView startButton;
+    private TextView leaveButton;
     private ListenerRegistration registration;
 
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
@@ -141,6 +144,51 @@ public class RoomLobbyActivity extends AppCompatActivity {
         np.topMargin = dp(22);
         content.addView(note, np);
 
+        startButton = text("START GAME  ↗", 13, bg, true);
+        startButton.setGravity(Gravity.CENTER);
+        startButton.setBackground(rounded(lime, 0, 14));
+        LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(-1, dp(52));
+        startParams.topMargin = dp(22);
+        content.addView(startButton, startParams);
+        startButton.setOnClickListener(v -> {
+            startButton.setEnabled(false);
+            startButton.setText("STARTING...");
+            new RoomRepository().startRoom(roomId, new RoomRepository.RoomCallback() {
+                @Override public void onSuccess(String ignoredId, String ignoredCode) {
+                    Toast.makeText(RoomLobbyActivity.this, "Game room started.", Toast.LENGTH_SHORT).show();
+                }
+                @Override public void onError(Exception error) {
+                    startButton.setEnabled(true);
+                    startButton.setText("START GAME  ↗");
+                    Toast.makeText(RoomLobbyActivity.this,
+                            error.getLocalizedMessage() == null ? "Could not start room." : error.getLocalizedMessage(),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+
+        leaveButton = text("LEAVE ROOM", 12, white, true);
+        leaveButton.setGravity(Gravity.CENTER);
+        leaveButton.setBackground(rounded(surface, 0, 14));
+        LinearLayout.LayoutParams leaveParams = new LinearLayout.LayoutParams(-1, dp(48));
+        leaveParams.topMargin = dp(10);
+        content.addView(leaveButton, leaveParams);
+        leaveButton.setOnClickListener(v -> {
+            leaveButton.setEnabled(false);
+            new RoomRepository().leaveRoom(roomId, new RoomRepository.RoomCallback() {
+                @Override public void onSuccess(String ignoredId, String ignoredCode) {
+                    Toast.makeText(RoomLobbyActivity.this, "You left the room.", Toast.LENGTH_SHORT).show();
+                    finish();
+                }
+                @Override public void onError(Exception error) {
+                    leaveButton.setEnabled(true);
+                    Toast.makeText(RoomLobbyActivity.this,
+                            error.getLocalizedMessage() == null ? "Could not leave room." : error.getLocalizedMessage(),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+
         TextView back = text("←  BACK TO HOME", 12, lime, true);
         back.setGravity(Gravity.CENTER);
         back.setBackground(rounded(surface, 0, 14));
@@ -159,7 +207,15 @@ public class RoomLobbyActivity extends AppCompatActivity {
         Object game = room.get("gameType");
         if (game != null) gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
         Object roomStatus = room.get("status");
-        status.setText(String.valueOf(roomStatus == null ? "WAITING" : roomStatus).replace('_', ' '));
+        String statusValue = String.valueOf(roomStatus == null ? "WAITING" : roomStatus);
+        status.setText(statusValue.replace('_', ' '));
+        String currentUid = FirebaseAuth.getInstance().getCurrentUser() == null
+                ? "" : FirebaseAuth.getInstance().getCurrentUser().getUid();
+        boolean isHost = currentUid.equals(room.get("hostUid"));
+        startButton.setVisibility(isHost ? android.view.View.VISIBLE : android.view.View.GONE);
+        startButton.setEnabled(isHost && "WAITING".equals(statusValue));
+        if ("IN_PROGRESS".equals(statusValue)) startButton.setText("GAME IN PROGRESS");
+        else startButton.setText("START GAME  ↗");
         memberList.removeAllViews();
         if (members.isEmpty()) {
             memberList.addView(text("Waiting for the first player...", 13, color(R.color.panoti_muted), false));
