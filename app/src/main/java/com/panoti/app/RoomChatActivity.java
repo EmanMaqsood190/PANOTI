@@ -49,12 +49,12 @@ public class RoomChatActivity extends AppCompatActivity {
                     if(muted)toast("The host has muted chat for this account.");
                 });}
     private void render(){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(color(R.color.panoti_bg));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(color(R.color.panoti_bg));
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(20),dp(18),dp(20),dp(15));
         TextView back=text("←",24,color(R.color.panoti_lime),true);header.addView(back);back.setOnClickListener(v->finish());
-        LinearLayout title=new LinearLayout(this);title.setOrientation(1);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(14);header.addView(title,tp);
+        LinearLayout title=new LinearLayout(this);title.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(14);header.addView(title,tp);
         title.addView(text("THE CREW CHAT",15,color(R.color.panoti_text),true));title.addView(text("ROOM ONLY  /  LIVE",9,color(R.color.panoti_lime),true));root.addView(header);
-        scroll=new ScrollView(this);scroll.setFillViewport(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(dp(16),dp(12),dp(16),dp(20));scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        scroll=new ScrollView(this);scroll.setFillViewport(false);messages=new LinearLayout(this);messages.setOrientation(LinearLayout.VERTICAL);messages.setPadding(dp(16),dp(12),dp(16),dp(20));scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout inputBar=new LinearLayout(this);inputBar.setGravity(Gravity.CENTER_VERTICAL);inputBar.setPadding(dp(12),dp(10),dp(12),dp(12));inputBar.setBackgroundColor(color(R.color.panoti_surface));
         composer=new EditText(this);composer.setSingleLine(true);composer.setTextSize(14);composer.setTextColor(color(R.color.panoti_text));composer.setHintTextColor(color(R.color.panoti_muted));composer.setHint("Drop a message...");composer.setPadding(dp(14),0,dp(14),0);composer.setBackground(shape(color(R.color.panoti_surface_2),14));inputBar.addView(composer,new LinearLayout.LayoutParams(0,dp(48),1));
         sendButton=text("SEND  ↗",11,color(R.color.panoti_bg),true);sendButton.setGravity(Gravity.CENTER);sendButton.setBackground(shape(color(R.color.panoti_lime),12));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(82),dp(48));sp.leftMargin=dp(8);inputBar.addView(sendButton,sp);sendButton.setOnClickListener(v->sendMessage());root.addView(inputBar);setContentView(root);
@@ -65,7 +65,7 @@ public class RoomChatActivity extends AppCompatActivity {
                     if(snapshots.getDocumentChanges().isEmpty()&&rendered==snapshots.size())return;
                     messages.removeAllViews();rendered=snapshots.size();
                     for(DocumentSnapshot d:snapshots.getDocuments()){String sender=d.getString("senderUid");String name=d.getString("displayName");String body=d.getString("text");boolean mine=uid.equals(sender);
-                        LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(1);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(color(mine?R.color.panoti_surface_2:R.color.panoti_surface),14));
+                        LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(LinearLayout.VERTICAL);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(color(mine?R.color.panoti_surface_2:R.color.panoti_surface),14));
                         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(7);bp.leftMargin=mine?dp(42):0;bp.rightMargin=mine?0:dp(42);messages.addView(bubble,bp);
                         bubble.addView(text(mine?"YOU":(name==null?"PLAYER":name.toUpperCase()),9,mine?color(R.color.panoti_lime):color(R.color.panoti_cyan),true));
                         TextView content=text(body==null?"":body,14,color(R.color.panoti_text),false);content.setPadding(0,dp(4),0,0);bubble.addView(content);
