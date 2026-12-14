@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -108,7 +110,7 @@ public class SocialActivity extends AppCompatActivity {
     }
 
     private void findPlayer() {
-        String username=usernameInput.getText().toString().trim().replace("@","").toLowerCase();
+        String username=usernameInput.getText().toString().trim().replace("@","").toLowerCase(Locale.ROOT);
         if(username.length()<3){usernameInput.setError("Enter at least 3 characters");return;}
         db.collection("publicProfiles").whereEqualTo("username",username).limit(1).get()
                 .addOnSuccessListener(result -> {
@@ -214,7 +216,7 @@ public class SocialActivity extends AppCompatActivity {
                         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(14),dp(14),dp(14));row.setBackground(shape(color(R.color.panoti_surface),0,13));
                         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(7);body.addView(row,rp);
                         TextView number=text(String.format(java.util.Locale.US,"%02d",rank++),17,rank==2?color(R.color.panoti_lime):color(R.color.panoti_muted),true);row.addView(number);
-                        TextView playerName=text(name==null?"PLAYER":name.toUpperCase(),13,color(R.color.panoti_text),true);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-2,1);np.leftMargin=dp(14);row.addView(playerName,np);
+                        TextView playerName=text(name==null?"PLAYER":name.toUpperCase(Locale.ROOT),13,color(R.color.panoti_text),true);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-2,1);np.leftMargin=dp(14);row.addView(playerName,np);
                         row.addView(text((score==null?0:score)+" XP",11,color(R.color.panoti_lime),true));
                     }
                 });
