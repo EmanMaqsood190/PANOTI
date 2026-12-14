@@ -1,6 +1,6 @@
 # PANOTI release signing
 
-PANOTI reads release signing credentials from environment variables. The keystore and passwords must remain on the release owner's computer and must never be committed to GitHub.
+PANOTI can read release signing credentials from a local `keystore.properties` file or environment variables. Both methods stay on the release owner's computer. Never commit a keystore or passwords to GitHub.
 
 ## 1. Create a release keystore
 
@@ -12,41 +12,39 @@ keytool -genkeypair -v -keystore panoti-release.jks -keyalg RSA -keysize 2048 -v
 
 Keep the generated `panoti-release.jks` and its passwords in a secure backup. Losing the keystore can prevent future updates to the same Play Store application.
 
-## 2. Set local environment variables
+## 2. Configure local signing
 
-In PowerShell, set these values for the current terminal session:
+Create `keystore.properties` in the repository root (next to `settings.gradle`):
 
-```powershell
-$env:PANOTI_KEYSTORE_PATH = "C:\secure\panoti-release.jks"
-$env:PANOTI_KEYSTORE_PASSWORD = "YOUR_KEYSTORE_PASSWORD"
-$env:PANOTI_KEY_ALIAS = "panoti"
-$env:PANOTI_KEY_PASSWORD = "YOUR_KEY_PASSWORD"
+```properties
+storeFile=C:/secure/panoti-release.jks
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyAlias=panoti
+keyPassword=YOUR_KEY_PASSWORD
 ```
 
-Do not paste the passwords into chat, source files, Gradle files, or GitHub commits.
+Use forward slashes in the Windows path. This file is ignored by Git. Alternatively, set `PANOTI_KEYSTORE_PATH`, `PANOTI_KEYSTORE_PASSWORD`, `PANOTI_KEY_ALIAS`, and `PANOTI_KEY_PASSWORD` in the build environment. Environment variables take precedence.
+
+Do not paste passwords into chat, source files, Gradle files, or GitHub commits.
 
 ## 3. Build the release bundle
 
 From the PANOTI repository root:
 
 ```powershell
-.\gradlew.bat bundleRelease
+.\\gradlew.bat bundleRelease
 ```
 
-The Android App Bundle is generated at:
+The Android App Bundle is generated at `app/build/outputs/bundle/release/app-release.aab`.
 
-```text
-app/build/outputs/bundle/release/app-release.aab
-```
-
-The release build uses the signing configuration only when `PANOTI_KEYSTORE_PATH` is set. A release built without the environment variables is not a store-ready signed release.
+Gradle signs the release only when all four signing values are present. Without them, the build is unsigned and is not ready for Play Store submission.
 
 ## 4. Before publishing
 
 - Confirm the Firebase Android app package is `com.panoti.app`.
 - Add the production Firebase configuration locally as `app/google-services.json`.
 - Publish the current `firestore.rules` file in Firebase Console.
-- Test sign-in, room joining, moderation, and all game flows on multiple physical devices.
+- Test sign-in, room joining, moderation, and every game flow on multiple physical devices.
 - Complete the privacy policy, data-safety declarations, store listing, age rating, and support contact details.
 - Verify the signed AAB in Play Console's internal testing track before production.
 
