@@ -8,6 +8,7 @@ import android.location.LocationManager;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,6 +18,9 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -67,6 +71,14 @@ public class HideSeekActivity extends AppCompatActivity {
         phaseStatus=text("ROUND SETUP",11,color(R.color.panoti_lime),true);panel.addView(phaseStatus);
         roleStatus=text("Checking your role...",18,color(R.color.panoti_text),true);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);panel.addView(roleStatus,rp);
         zoneStatus=text("Zone not calibrated yet.",12,color(R.color.panoti_muted),false);LinearLayout.LayoutParams zp=new LinearLayout.LayoutParams(-1,-2);zp.topMargin=dp(8);panel.addView(zoneStatus,zp);
+        ImageView myQr = new ImageView(this);
+        myQr.setImageBitmap(QrCodeUtil.create("PANOTI:SEEK:" + roomId + ":" + uid, dp(176)));
+        myQr.setBackground(shape(0xFFFFFFFF,0));
+        myQr.setPadding(dp(7),dp(7),dp(7),dp(7));
+        LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(dp(190),dp(190));
+        qrParams.gravity=Gravity.CENTER_HORIZONTAL; qrParams.topMargin=dp(18); panel.addView(myQr,qrParams);
+        TextView qrHint=text("YOUR PLAYER TAG  /  SHOW THE SEEKER",9,color(R.color.panoti_cyan),true);
+        qrHint.setGravity(Gravity.CENTER); panel.addView(qrHint);
         TextView safety=text("LOCATION PRIVACY  /  Your GPS coordinates are checked locally and are never uploaded as a hider's live location.",10,color(R.color.panoti_cyan),true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(15);panel.addView(safety,sp);
         actions=new LinearLayout(this);actions.setOrientation(1);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(18);page.addView(actions,ap);
         TextView heading=text("FIELD ROSTER",11,color(R.color.panoti_text),true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(28);page.addView(heading,hp);
@@ -123,6 +135,8 @@ public class HideSeekActivity extends AppCompatActivity {
         if(uid.equals(hostUid)&&!"IN_PROGRESS".equals(phase)){
             action("01  /  CALIBRATE CAMPUS ZONE",this::calibrateZone);
             action("02  /  PICK SEEKER & START",this::startRound);
+        }else if("IN_PROGRESS".equals(phase)&&uid.equals(seekerUid)){
+            action("SCAN HIDER QR  /  TAG PLAYER",this::scanHiderTag);
         }else if("IN_PROGRESS".equals(phase)&&!uid.equals(seekerUid)){
             action("I'VE BEEN CAUGHT",this::markCaught);
         }else if(uid.equals(hostUid)){
@@ -141,6 +155,24 @@ public class HideSeekActivity extends AppCompatActivity {
         String seeker=playerIds.get(new Random().nextInt(playerIds.size()));Map<String,Object> state=new HashMap<>();
         state.put("type","HIDE_SEEK");state.put("phase","IN_PROGRESS");state.put("seekerUid",seeker);state.put("zoneLat",centerLat);state.put("zoneLon",centerLon);state.put("zoneRadius",radius);state.put("startedAt",FieldValue.serverTimestamp());
         db.collection("rooms").document(roomId).update("gameState",state).addOnSuccessListener(v->toast("The seeker is chosen. GO!")).addOnFailureListener(e->toast(e.getLocalizedMessage()));
+    }
+    private void scanHiderTag(){
+        GmsBarcodeScannerOptions options=new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build();
+        GmsBarcodeScanning.getClient(this,options).startScan()
+                .addOnSuccessListener(barcode->{
+                    String raw=barcode.getRawValue();String prefix="PANOTI:SEEK:"+roomId+":";
+                    if(raw==null||!raw.startsWith(prefix)){toast("That tag belongs to another room or game.");return;}
+                    String target=raw.substring(prefix.length());
+                    if(target.equals(hostUid)||target.equals(seekerUid)||!playerIds.contains(target)){
+                        toast("That player is not a hider in this match.");return;
+                    }
+                    db.collection("rooms").document(roomId).collection("members").document(target)
+                            .update("isCaught",true,"caughtAt",FieldValue.serverTimestamp())
+                            .addOnSuccessListener(v->toast("Tagged! Hider is caught."))
+                            .addOnFailureListener(e->toast(e.getLocalizedMessage()));
+                }).addOnCanceledListener(()->toast("Scan cancelled."))
+                .addOnFailureListener(e->toast(e.getLocalizedMessage()));
     }
     private void markCaught(){
         db.collection("rooms").document(roomId).collection("members").document(uid).update("isCaught",true,"caughtAt",FieldValue.serverTimestamp())
