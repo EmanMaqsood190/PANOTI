@@ -389,6 +389,14 @@ public class BarfPaniActivity extends AppCompatActivity {
         long endMillis = endValue instanceof Timestamp
                 ? ((Timestamp) endValue).toDate().getTime()
                 : endValue instanceof Number ? ((Number) endValue).longValue() : -1L;
+        // New rounds use Firestore's server timestamp as the shared clock origin.
+        // Keep endsAt parsing for compatibility with rooms created by older builds.
+        if (endMillis <= 0L && state.get("startedAt") instanceof Timestamp) {
+            long startedAt = ((Timestamp) state.get("startedAt")).toDate().getTime();
+            Object duration = state.get("durationSeconds");
+            long seconds = duration instanceof Number ? ((Number) duration).longValue() : 180L;
+            endMillis = startedAt + seconds * 1000L;
+        }
         if (endMillis <= 0L) {
             if (timerLabel != null) timerLabel.setText("ROUND IN PROGRESS");
             return;
@@ -419,15 +427,11 @@ public class BarfPaniActivity extends AppCompatActivity {
         roundScores.clear();
         teamScores.clear();
         renderScoreboard();
-        long endMillis = System.currentTimeMillis() + 180000L;
-        Timestamp endsAt = new Timestamp(endMillis / 1000L,
-                (int) ((endMillis % 1000L) * 1000000L));
         Map<String,Object> state = new HashMap<>();
         state.put("type", "BARF_PANI");
         state.put("phase", "RUNNING");
         state.put("durationSeconds", 180);
         state.put("startedAt", FieldValue.serverTimestamp());
-        state.put("endsAt", endsAt);
         com.google.firebase.firestore.DocumentReference room=db.collection("rooms").document(roomId);
         room.collection("members").get().addOnSuccessListener(snapshot->{
             List<DocumentSnapshot> players=new ArrayList<>();
