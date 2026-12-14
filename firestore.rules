@@ -70,7 +70,7 @@ service cloud.firestore {
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
         allow create, update: if signedIn()
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['game', 'round', 'role', 'secretWord', 'assignedAt'])
+          && request.resource.data.keys().hasOnly(['game', 'round', 'role', 'secretWord', 'assignedAt', 'investigationResult'])
           && request.resource.data.game in ['IMPOSTER', 'MAFIA']
           && ((request.resource.data.game == 'IMPOSTER'
               && request.resource.data.role in ['IMPOSTER', 'CREW'])
@@ -94,6 +94,7 @@ service cloud.firestore {
           && request.resource.data.role in ['MAFIA', 'DOCTOR', 'DETECTIVE']
           && request.resource.data.targetUid is string
           && request.resource.data.targetUid != request.auth.uid
+          && request.resource.data.targetUid != get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.resource.data.targetUid))
           && request.resource.data.keys().hasOnly(['targetUid', 'role', 'createdAt']);
         allow update: if false;
