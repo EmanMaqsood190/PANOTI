@@ -185,23 +185,26 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      match /gameAwards/{playerUid} {
-        // Each Ludo player may claim one score award after the host records a finished round.
+      match /gameAwards/{awardId} {
+        // One score award per player per Ludo round; rematches use a new round ID.
         allow create: if signedIn()
-          && request.auth.uid == playerUid
-          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(playerUid))
+          && request.resource.data.uid is string
+          && request.auth.uid == request.resource.data.uid
+          && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'LUDO'
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'FINISHED'
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.players.hasAny([playerUid])
-          && request.resource.data.keys().hasOnly(['uid', 'points', 'createdAt'])
-          && request.resource.data.uid == playerUid
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.players.hasAny([request.auth.uid])
+          && request.resource.data.keys().hasOnly(['uid', 'roundId', 'points', 'createdAt'])
+          && request.resource.data.roundId is string
+          && request.resource.data.roundId == get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.roundId
+          && awardId == request.resource.data.roundId + '_' + request.auth.uid
           && request.resource.data.points is int
           && request.resource.data.points == (
-            get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.winnerUid == playerUid ? 25 : 5
+            get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.winnerUid == request.auth.uid ? 25 : 5
           )
           && request.resource.data.createdAt == request.time;
         allow read: if signedIn()
-          && (request.auth.uid == playerUid
+          && (request.auth.uid == resource.data.uid
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
         allow update, delete: if false;
       }
