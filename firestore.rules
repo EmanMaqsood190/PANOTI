@@ -236,6 +236,9 @@ service cloud.firestore {
             'FREEZE', 'UNFREEZE', 'TAG'
           ]
           && request.resource.data.targetUid is string
+          && (request.resource.data.action != 'TAG'
+            || (request.resource.data.targetUid != request.auth.uid
+              && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.resource.data.targetUid))))
           && request.resource.data.targetName is string
           && request.resource.data.createdAt == request.time;
         allow read: if signedIn()
