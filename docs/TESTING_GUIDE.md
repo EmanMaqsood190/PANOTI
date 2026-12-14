@@ -39,7 +39,7 @@ The Firebase setup checklist is in [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
 
 Use at least two Android phones and separate Firebase accounts. For each game, use one host account and join with player accounts.
 
-- **Account:** sign up, sign out, sign in, request a password-reset email from the sign-in screen, then confirm the profile loads.
+- **Account:** sign up, sign out, sign in, request a password-reset email from the sign-in screen, then confirm the profile loads and edit the display name to verify it updates on the public player card.
 - **Rooms:** create a room, copy the six-character code, join from another phone, confirm the lobby updates, start the game.
 - **Imposter:** confirm each player sees only their own role, host can moderate, players vote, result appears.
 - **Barf Pani:** start a round, confirm A/B teams are assigned, scan a player's QR tag, freeze/free players, wait for the three-minute timer, confirm any active member's phone can finish the round if the host disconnects, verify individual/team scores and that each player's frozen flag clears.
