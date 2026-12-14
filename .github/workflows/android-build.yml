@@ -88,6 +88,10 @@ jobs:
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Run Android lint
+        run: gradle --no-daemon lintDebug
+        continue-on-error: true
+
       # No release keystore is available in CI. This validates the release
       # variant and produces an explicitly unsigned AAB for local signing.
       - name: Assemble unsigned release bundle
@@ -105,4 +109,13 @@ jobs:
         with:
           name: panoti-release-unsigned-aab
           path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panoti-android-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
           retention-days: 14
