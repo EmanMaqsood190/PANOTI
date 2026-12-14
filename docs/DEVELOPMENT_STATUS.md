@@ -11,7 +11,7 @@ Last updated: 14 December 2026
 - Firebase email/password authentication, player profile creation and sign-out.
 - Room creation, six-character invite codes, joining, live lobby membership, host start and leave/close flow.
 - Room-only live chat with a 500-character message limit.
-- Host-only pre-game lobby mute and kick controls, in-game chat mute/removal controls, message reporting and host report review; muted members cannot send room chat messages. Chat send cooldown is client-side and is not a server-enforced anti-spam guarantee.
+- Host-only pre-game lobby mute and kick controls, in-game chat mute/removal controls, message reporting and host report review; muted members cannot send room chat messages. Firestore rules enforce a two-second per-member cooldown and bind each rate-limit update to exactly one message ID.
 
 ### Social features
 - Search public player cards by PANOTI username.
@@ -51,7 +51,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 
 ## Build and test status
 
-GitHub Actions successfully assembled both artifacts for PANOTI `0.3.0` / versionCode `3` at source checkpoint `fbb2f50d` (workflow run 195): `panoti-debug-apk` and `panoti-release-unsigned-aab`. The artifacts are available from the [successful workflow run](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49297292761) until 28 December 2026. The AAB is unsigned because no owner keystore is stored in GitHub. The Android build compiles the current app source and uploads both artifacts. A separate Firestore emulator workflow passes five security tests for private roles, paired chat writes, muted chat blocking and host-only team assignment. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior.
+GitHub Actions successfully assembled both artifacts for PANOTI `0.3.0` / versionCode `3` at source checkpoint `fbb2f50d` (workflow run 195): `panoti-debug-apk` and `panoti-release-unsigned-aab`. The artifacts are available from the [successful workflow run](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49297292761) until 28 December 2026. The AAB is unsigned because no owner keystore is stored in GitHub. The Android build compiles the current app source and uploads both artifacts. A separate Firestore emulator workflow passes six security tests for private roles, paired chat writes, muted chat blocking and host-only team assignment. CI uses a temporary placeholder Firebase configuration: a successful build verifies compilation only, not connection to the owner's Firebase project or runtime multiplayer behavior.
 
 Real testing still requires the owner's local `app/google-services.json`, current published Firestore rules, Google Play services on supported devices, location/nearby permissions, and multiple Android devices/accounts. No end-to-end device test is claimed yet.
 
