@@ -33,35 +33,33 @@ This repository currently has no Firebase project credentials and Firebase is no
    - `rooms/{roomId}/private/{uid}`: per-player secret game state. Never expose this to other players.
 5. Do not store passwords in Firestore. Firebase Authentication handles credentials.
 
-## 4. Connect the Android project
+## 4. Android Firebase integration (now in the repository)
 
-The project uses Groovy Gradle files. In the project-level `build.gradle`, add the Google Services plugin to the existing plugins block:
+The Android project is now wired to the Firebase SDK:
+- Google Services Gradle plugin is configured.
+- Firebase Authentication and Cloud Firestore dependencies are included.
+- The app requests internet access.
+- The launcher opens a PANOTI sign-up/sign-in screen.
+- Registration creates an authenticated Firebase account and writes `users/{uid}` to Firestore.
+- Sign-in loads the user's profile; if a profile is missing, the app attempts to create it.
+- Tap the circular player avatar on the Home screen to sign out.
 
-```gradle
-plugins {
-    id 'com.android.application' version '8.7.3' apply false
-    id 'com.google.gms.google-services' version '4.6.0' apply false
-}
-```
+Your local `app/google-services.json` is required for Gradle sync and runtime configuration. It is intentionally ignored by Git and must remain on your computer.
 
-In `app/build.gradle`, change the plugins block to:
+In Android Studio:
+1. Confirm the file is at `app/google-services.json` (inside the app module, not the project root).
+2. Open **Build > Clean Project**, then **File > Sync Project with Gradle Files**.
+3. If Android Studio reports that Email/Password is not enabled, go to Firebase Console > Authentication > Sign-in method and enable it.
+4. Run the app on a device/emulator with internet access.
 
-```gradle
-plugins {
-    id 'com.android.application'
-    id 'com.google.gms.google-services'
-}
-```
+## 5. Publish the first Firestore security rules
 
-Then add these dependencies inside the existing `dependencies` block:
+The repository includes `firestore.rules`. In Firebase Console:
+1. Open **Firestore Database > Rules**.
+2. Replace the editor contents with the complete contents of the repository's `firestore.rules` file.
+3. Click **Publish**.
 
-```gradle
-implementation platform('com.google.firebase:firebase-bom:35.3.0')
-implementation 'com.google.firebase:firebase-auth'
-implementation 'com.google.firebase:firebase-firestore'
-```
-
-Finally, click **Sync Now** in Android Studio. The Google Services plugin reads `app/google-services.json` and generates the Firebase resources. Do not add Analytics unless you decide you need it.
+These initial rules allow a signed-in user to access only their own `users/{uid}` profile. All other collections remain denied by default. This is deliberate: room, chat, friend-request, and private-role rules will be added only when those features are implemented and tested. Do not loosen the rules to public access.
 
 ## 5. Verify the connection
 
@@ -85,7 +83,7 @@ When you finish the Firebase Console steps, tell me only:
 - Email/Password Authentication enabled: yes/no
 - Firestore created: yes/no
 
-You do not need to paste the JSON file contents or any private keys into chat. Once you confirm, I can wire the Firebase SDK and implement sign-up/login, profile creation, and Firestore repositories in the next code milestone.
+You do not need to paste the JSON file contents or any private keys into chat. Once you confirm, we can test registration and profile creation, then implement the room and friend workflows.
 
 ## Official references
 
