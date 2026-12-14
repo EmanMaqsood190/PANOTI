@@ -47,6 +47,27 @@ service cloud.firestore {
           .affectedKeys().hasOnly(['phase', 'finishedAt'])
         && request.resource.data.gameState.finishedAt == request.time
         && request.time >= resource.data.gameState.startedAt + duration.value(600, 's');
+
+      // Any active member can finalize Barf Pani after the shared three-minute
+      // deadline. Players clear their own frozen flag after the room is finished.
+      allow update: if signedIn()
+        && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+        && resource.data.status == 'IN_PROGRESS'
+        && request.resource.data.status == 'IN_PROGRESS'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameState'])
+        && resource.data.gameState.type == 'BARF_PANI'
+        && resource.data.gameState.phase == 'RUNNING'
+        && request.resource.data.gameState.phase == 'FINISHED'
+        && request.resource.data.gameState.diff(resource.data.gameState)
+          .affectedKeys().hasOnly([
+            'phase', 'survivorCount', 'frozenCount', 'scores', 'teamScores', 'finishedAt'
+          ])
+        && request.resource.data.gameState.survivorCount is int
+        && request.resource.data.gameState.frozenCount is int
+        && request.resource.data.gameState.scores is map
+        && request.resource.data.gameState.teamScores is map
+        && request.resource.data.gameState.finishedAt == request.time
+        && request.time >= resource.data.gameState.startedAt + duration.value(180, 's');
       allow delete: if false;
 
       match /members/{memberUid} {
@@ -62,6 +83,9 @@ service cloud.firestore {
         allow update: if signedIn()
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'BARF_PANI'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'RUNNING'
+          && request.time < get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.startedAt + duration.value(180, 's')
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['isFrozen', 'frozenAt', 'freedAt'])
           && request.resource.data.isFrozen is bool
@@ -114,6 +138,13 @@ service cloud.firestore {
             && request.resource.data.lastMessageId is string
             && (!('lastMessageAt' in resource.data)
               || request.time - resource.data.lastMessageAt > duration.value(2, 's')))
+          || (signedIn()
+            && request.auth.uid == memberUid
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'BARF_PANI'
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'FINISHED'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFrozen', 'freedAt'])
+            && request.resource.data.isFrozen == false
+            && request.resource.data.freedAt == request.time)
           || (signedIn()
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
