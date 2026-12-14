@@ -54,7 +54,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - The GitHub APK is a compile/test artifact until it is built with your real Firebase configuration.
 - The game moderator is the trusted host because the project intentionally avoids paid Firebase Cloud Functions.
 - Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
-- Offline Radio voice notes and a foreground live-voice mode are implemented. Live voice quality and device compatibility still need physical testing; the radio screen must remain open and background operation is not implemented.
+- Offline Radio voice notes and a foreground live-voice mode are implemented. Live voice quality and device compatibility still need physical testing; microphone and playback resources should release when Offline Radio leaves the foreground.
 - Ludo is implemented in a host-moderated first milestone and still requires real-device gameplay testing. Automatic room-event push notifications are not included: FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
 - A Play Store release requires a private release keystore and signed AAB. Follow [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
