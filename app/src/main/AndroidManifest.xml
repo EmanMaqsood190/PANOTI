@@ -17,7 +17,10 @@
     <application
         android:theme="@style/Theme.Panoti"
         android:label="PANOTI"
+        android:icon="@drawable/ic_panoti_launcher"
+        android:roundIcon="@drawable/ic_panoti_launcher"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:supportsRtl="true">
         <activity
             android:name=".AuthActivity"
