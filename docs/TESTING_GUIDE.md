@@ -46,7 +46,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - **Hide & Seek:** grant location permission, calibrate the play area on the host, start a round, confirm the zone and timer appear, test a seeker QR tag on another device.
 - **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
 - **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, finish with an exact roll, win with all four tokens home and start a rematch. All devices should show the same turn, dice and token positions.
-- **Chat/moderation:** send messages, confirm the two-second cooldown, report a message, review it as host, mute a player and confirm they cannot send.
+- **Chat/moderation:** send messages, confirm the two-second cooldown, report a message, review it as host, mute a player and confirm they cannot send. Check that host moderation history records lobby mute/unmute, kick and report-review actions.
 - **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note, then start live voice on both devices and check two-way audio, echo, disconnect/reconnect and stopping the microphone.
 
 ## 4. Current limitations
