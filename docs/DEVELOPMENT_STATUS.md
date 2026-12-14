@@ -7,7 +7,7 @@ Last updated: 14 December 2026
 ### App foundation and visual direction
 - Native Android app using Java and programmatic Android views.
 - Dark Neon Arcade visual identity: midnight charcoal, electric lime, restrained purple/cyan accents, condensed display typography and solid-color surfaces.
-- Home game hub, Play / Friends / Scores / Profile navigation and dedicated Offline Radio entry point.
+- Home game hub, Play / Friends / Scores / Profile navigation, dedicated Offline Radio entry point, and an in-app beta privacy/safety information screen.
 - Firebase email/password authentication, player profile creation and sign-out.
 - Room creation, six-character invite codes, joining, live lobby membership, host start and leave/close flow.
 - Room-only live chat with a 500-character message limit.
@@ -39,7 +39,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 - Barf Pani now assigns balanced A/B teams and stores both individual survival points and team totals in the room game state. Host-only team assignment is covered by a Firestore Rules emulator test.
 - Host-independent server-side round completion is still unavailable without a trusted backend; Hide & Seek and Barf Pani countdowns use Firestore's server timestamp as their shared start-time reference, while the host device still performs round-end writes. Real-device GPS accuracy testing remains.
 - Live Offline Radio voice mode, background behavior and device compatibility testing. Current milestone supports nearby text and short voice notes.
-- Ludo, push notifications, onboarding polish, owner-generated keystore and signed release bundle, and store-ready privacy/legal pages. Environment-based signing configuration and local keystore instructions are now in the repository; no signing credentials are included.
+- Ludo, push notifications, onboarding polish, owner-generated keystore and signed release bundle remain. Beta privacy and terms drafts plus an in-app privacy/safety screen are now present, but verified operator contact details and legal review are still required before store release. Environment-based signing configuration and local keystore instructions are in the repository; no signing credentials are included.
 - Expand automated Firestore Rules tests to cover the remaining game/social flows, and complete multi-device testing. Six emulator tests currently pass for private-role access, host moderation, paired chat writes, muted chat blocking and host-only Barf Pani team assignment.
 
 ## Firebase rules and setup
