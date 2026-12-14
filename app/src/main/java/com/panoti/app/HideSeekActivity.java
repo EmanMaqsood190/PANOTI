@@ -61,7 +61,7 @@ public class HideSeekActivity extends AppCompatActivity {
 
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private int color(int id){return ContextCompat.getColor(this,id);}
-    private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",bold?1:0));return t;}
+    private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));return t;}
     private android.graphics.drawable.GradientDrawable shape(int fill,int stroke){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(15));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
 
     @Override protected void onCreate(Bundle state){
@@ -72,13 +72,13 @@ public class HideSeekActivity extends AppCompatActivity {
     }
     private void render(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(color(R.color.panoti_bg));
-        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(22),dp(25),dp(22),dp(30));
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(22),dp(25),dp(22),dp(30));
         TextView back=text("←  ROOM LOBBY",11,color(R.color.panoti_lime),true);page.addView(back);back.setOnClickListener(v->finish());
         TextView brand=text("PANOTI.",27,color(R.color.panoti_lime),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(22);page.addView(brand,bp);
         TextView kicker=text("CAMPUS FIELD GAME  /  GPS ZONES",10,color(R.color.panoti_muted),true);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(28);page.addView(kicker,kp);
         TextView title=text("HIDE & SEEK",36,color(R.color.panoti_text),true);page.addView(title);
         TextView copy=text("The campus is your arena. Your exact position stays on your phone; the room only sees your game status.",13,color(R.color.panoti_muted),false);copy.setLineSpacing(dp(3),1f);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(7);page.addView(copy,cp);
-        LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(shape(color(R.color.panoti_surface),0));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(22);page.addView(panel,pp);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(shape(color(R.color.panoti_surface),0));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(22);page.addView(panel,pp);
         phaseStatus=text("ROUND SETUP",11,color(R.color.panoti_lime),true);panel.addView(phaseStatus);
         timerStatus=text("10:00  /  ROUND TIMER",12,color(R.color.panoti_cyan),true);
         LinearLayout.LayoutParams timerParams=new LinearLayout.LayoutParams(-1,-2);timerParams.topMargin=dp(8);panel.addView(timerStatus,timerParams);
@@ -93,9 +93,9 @@ public class HideSeekActivity extends AppCompatActivity {
         TextView qrHint=text("YOUR PLAYER TAG  /  SHOW THE SEEKER",9,color(R.color.panoti_cyan),true);
         qrHint.setGravity(Gravity.CENTER); panel.addView(qrHint);
         TextView safety=text("LOCATION PRIVACY  /  Your GPS coordinates are checked locally and are never uploaded as a hider's live location.",10,color(R.color.panoti_cyan),true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(15);panel.addView(safety,sp);
-        actions=new LinearLayout(this);actions.setOrientation(1);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(18);page.addView(actions,ap);
+        actions=new LinearLayout(this);actions.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(18);page.addView(actions,ap);
         TextView heading=text("FIELD ROSTER",11,color(R.color.panoti_text),true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(28);page.addView(heading,hp);
-        players=new LinearLayout(this);players.setOrientation(1);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(9);page.addView(players,lp);
+        players=new LinearLayout(this);players.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(9);page.addView(players,lp);
         scroll.addView(page);setContentView(scroll);
     }
     private void listen(){
