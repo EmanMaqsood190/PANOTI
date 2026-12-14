@@ -75,7 +75,7 @@ public class LegalActivity extends AppCompatActivity {
         addSection(page, "01  /  ACCOUNT INFORMATION",
                 "PANOTI uses Firebase Authentication for email and password sign-in. The app stores your player profile, including your display name, username and game score, in Firebase. A Firebase Cloud Messaging device token is also stored on your own user profile so the app can receive push messages when a trusted sender is configured. Your email and account record are not shown on public player cards.");
         addSection(page, "02  /  ROOMS & MESSAGES",
-                "When you join a room, PANOTI stores room membership and game information in Cloud Firestore. Room chat messages and reports are visible to members or room hosts as described by the in-app controls. Do not post passwords, private contact details or sensitive personal information.");
+                "When you join a room, PANOTI stores room membership and game information in Cloud Firestore. Room chat messages and reports are visible to members or room hosts as described by the in-app controls. Host moderation actions such as lobby or chat mute, unmute, player removal and report review are recorded in a room audit history visible to the host. Do not post passwords, private contact details or sensitive personal information.");
         addSection(page, "03  /  LOCATION",
                 "Hide & Seek uses device location to help players stay within the play zone. The current design keeps hiders' precise GPS coordinates on the device and does not upload those coordinates. Location permission can be denied in Android settings, but location-based gameplay will not work correctly.");
         addSection(page, "04  /  OFFLINE RADIO",
