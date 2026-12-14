@@ -3,11 +3,13 @@
 PANOTI is a campus multiplayer party-game companion. This repository began as a concept/design brief; the Android Studio project is now being added in incremental milestones.
 
 ## Current milestone
-- Native Android app scaffold (Java + Android resources)
-- Dark Neon Arcade design tokens
-- First interactive Home / Game Hub screen
+- Native Android app (Java + XML-built views)
+- Dark Neon Arcade design foundation and Home / Game Hub
+- Firebase Authentication email/password sign-up and sign-in screen
+- Firestore player profile creation at `users/{uid}`
+- Signed-in Home screen with profile initial and sign-out action
+- Owner-only starter Firestore security rules in `firestore.rules`
 - Game cards for Imposter, Hide & Seek, Barf Pani and Mafia
-- Bottom navigation visual foundation
 
 ## Open in Android Studio
 1. Open the `PANOTI` folder.
@@ -21,7 +23,7 @@ Requirements: Android Studio with JDK 17, Android SDK 35, and internet access fo
 Follow [`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md) to create and connect your own Firebase project. The repository intentionally does not contain `google-services.json` or any account credentials.
 
 ## Important implementation status
-The current home screen is a UI foundation. Authentication, Firebase, real multiplayer rooms, location/geofencing, QR tagging, Mafia narration, and Nearby Connections are not yet wired. Buttons currently provide honest placeholder feedback rather than pretending those services work.
+Firebase Authentication and the first Firestore profile workflow are implemented in source. They require your own local `app/google-services.json`, Email/Password sign-in enabled in Firebase Console, published rules from `firestore.rules`, and a successful Android Studio Gradle sync. Room creation/joining, live multiplayer, friend requests, chat, location/geofencing, QR tagging, Mafia narration, and Nearby Connections are still planned; their Home/game buttons remain placeholders. The project has not yet been verified with a successful local Android build or device test.
 
 ## Design direction
 Midnight charcoal surfaces, electric-lime primary actions, purple/cyan game accents, expressive condensed headings, generous spacing, and accessible body text.
