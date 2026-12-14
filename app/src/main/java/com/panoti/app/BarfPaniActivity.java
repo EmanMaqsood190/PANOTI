@@ -372,9 +372,18 @@ public class BarfPaniActivity extends AppCompatActivity {
         state.put("durationSeconds", 180);
         state.put("startedAt", FieldValue.serverTimestamp());
         state.put("endsAt", endsAt);
-        db.collection("rooms").document(roomId).update("gameState", state)
-                .addOnSuccessListener(unused -> toast("Round started. Three minutes on the clock!"))
-                .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+        com.google.firebase.firestore.DocumentReference room=db.collection("rooms").document(roomId);
+        room.collection("members").get().addOnSuccessListener(snapshot->{
+            com.google.firebase.firestore.WriteBatch batch=db.batch();
+            for(DocumentSnapshot member:snapshot.getDocuments()){
+                if(!member.getId().equals(hostUid)&&Boolean.TRUE.equals(member.getBoolean("isFrozen"))){
+                    batch.update(member.getReference(),"isFrozen",false,"freedAt",FieldValue.serverTimestamp());
+                }
+            }
+            batch.update(room,"gameState",state);
+            batch.commit().addOnSuccessListener(unused->toast("Round started. Three minutes on the clock!"))
+                    .addOnFailureListener(error->toast(error.getLocalizedMessage()));
+        }).addOnFailureListener(error->toast(error.getLocalizedMessage()));
     }
 
     private void finishRound() {
