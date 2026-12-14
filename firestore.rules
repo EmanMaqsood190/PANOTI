@@ -213,7 +213,7 @@ service cloud.firestore {
         // The room host is the round moderator on the Spark (no-billing) plan.
         // Each player can read only their own secret role.
         allow read: if signedIn()
-          && (request.auth.uid == playerUid
+          && (resource.data.uid == request.auth.uid
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
         allow create, update: if signedIn()
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
