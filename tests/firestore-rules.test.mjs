@@ -64,6 +64,16 @@ beforeEach(async () => {
       round: 1,
       role: "VILLAGER"
     });
+    await setDoc(doc(db, "publicProfiles/player"), {
+      displayName: "Player",
+      username: "player",
+      score: 10
+    });
+    await setDoc(doc(db, "publicProfiles/muted"), {
+      displayName: "Muted",
+      username: "muted",
+      score: 10
+    });
   });
 });
 
@@ -211,4 +221,39 @@ test("only the host can append room moderation audit events", async () => {
     targetName: "Muted",
     createdAt: serverTimestamp()
   }));
+});
+
+test("Ludo winner can claim one 25-point award and cannot claim it twice", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "rooms/room1"), {
+      hostUid: "host",
+      status: "IN_PROGRESS",
+      gameType: "Ludo",
+      gameState: {
+        type: "LUDO",
+        phase: "FINISHED",
+        players: ["player", "muted"],
+        winnerUid: "player"
+      }
+    });
+  });
+
+  const playerDb = env.authenticatedContext("player").firestore();
+  const award = writeBatch(playerDb);
+  award.update(doc(playerDb, "publicProfiles/player"), { score: 35 });
+  award.set(doc(playerDb, "rooms/room1/gameAwards/player"), {
+    uid: "player",
+    points: 25,
+    createdAt: serverTimestamp()
+  });
+  await assertSucceeds(award.commit());
+
+  const duplicate = writeBatch(playerDb);
+  duplicate.update(doc(playerDb, "publicProfiles/player"), { score: 60 });
+  duplicate.set(doc(playerDb, "rooms/room1/gameAwards/player"), {
+    uid: "player",
+    points: 25,
+    createdAt: serverTimestamp()
+  });
+  await assertFails(duplicate.commit());
 });
