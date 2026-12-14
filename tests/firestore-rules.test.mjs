@@ -10,6 +10,7 @@ import {
   getDoc,
   serverTimestamp,
   setDoc,
+  updateDoc,
   writeBatch
 } from "firebase/firestore";
 
@@ -168,10 +169,7 @@ test("only the host can assign Barf Pani teams in the atomic round-start batch",
 
 test("Ludo shared game state can be changed by the host but not by players", async () => {
   const hostDb = env.authenticatedContext("host").firestore();
-  await assertSucceeds(setDoc(doc(hostDb, "rooms/room1"), {
-    hostUid: "host",
-    status: "IN_PROGRESS",
-    gameType: "Ludo",
+  await assertSucceeds(updateDoc(doc(hostDb, "rooms/room1"), {
     gameState: {
       type: "LUDO",
       phase: "PLAYING",
@@ -182,10 +180,7 @@ test("Ludo shared game state can be changed by the host but not by players", asy
   }));
 
   const playerDb = env.authenticatedContext("player").firestore();
-  await assertFails(setDoc(doc(playerDb, "rooms/room1"), {
-    hostUid: "host",
-    status: "IN_PROGRESS",
-    gameType: "Ludo",
+  await assertFails(updateDoc(doc(playerDb, "rooms/room1"), {
     gameState: {
       type: "LUDO",
       phase: "PLAYING",
