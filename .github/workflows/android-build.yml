@@ -3,8 +3,28 @@ name: Android build
 on:
   push:
     branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle/**'
+      - 'gradlew*'
+      - 'settings.gradle'
+      - 'build.gradle'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - '.github/workflows/android-build.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle/**'
+      - 'gradlew*'
+      - 'settings.gradle'
+      - 'build.gradle'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
 permissions:
