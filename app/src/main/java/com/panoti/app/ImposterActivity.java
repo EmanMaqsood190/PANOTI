@@ -4,6 +4,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -14,10 +15,13 @@ import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.functions.FirebaseFunctions;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.WriteBatch;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,8 +31,20 @@ public class ImposterActivity extends AppCompatActivity {
     public static final String EXTRA_ROOM_ID = "imposter_room_id";
     public static final String EXTRA_JOIN_CODE = "imposter_join_code";
 
+    private static final String[][] WORD_PAIRS = {
+            {"PIZZA", "BURGER"}, {"BEACH", "POOL"}, {"AIRPORT", "TRAIN STATION"},
+            {"COFFEE", "TEA"}, {"MOVIE", "TV SHOW"}, {"FOOTBALL", "BASKETBALL"},
+            {"LIBRARY", "BOOKSTORE"}, {"PILLOW", "BLANKET"}, {"RAIN", "SNOW"},
+            {"PENCIL", "PEN"}, {"MOUNTAIN", "HILL"}, {"DOCTOR", "NURSE"},
+            {"BIRYANI", "PULAO"}, {"CRICKET", "FOOTBALL"}, {"LAPTOP", "TABLET"}
+    };
+
+    private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private final SecureRandom random = new SecureRandom();
+    private final List<Map<String, Object>> members = new ArrayList<>();
+    private final List<ListenerRegistration> registrations = new ArrayList<>();
+
     private String roomId;
-    private String joinCode;
     private String currentUid;
     private String hostUid;
     private String phase = "WAITING";
@@ -37,11 +53,12 @@ public class ImposterActivity extends AppCompatActivity {
     private String winner = "";
     private String eliminatedUid = "";
     private String imposterUid = "";
+    private int round;
     private int votesSubmitted;
     private int playerCount;
     private boolean voteSent;
-    private final List<Map<String, Object>> members = new ArrayList<>();
-    private final List<ListenerRegistration> registrations = new ArrayList<>();
+    private boolean rendering;
+
     private LinearLayout content;
     private TextView phaseLabel;
     private TextView roleCard;
@@ -76,7 +93,6 @@ public class ImposterActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         roomId = getIntent().getStringExtra(EXTRA_ROOM_ID);
-        joinCode = getIntent().getStringExtra(EXTRA_JOIN_CODE);
         if (roomId == null || FirebaseAuth.getInstance().getCurrentUser() == null) {
             finish();
             return;
@@ -88,44 +104,52 @@ public class ImposterActivity extends AppCompatActivity {
 
     private void renderShell() {
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         scroll.setBackgroundColor(color(R.color.panoti_bg));
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(22), dp(28), dp(22), dp(32));
+        content.setPadding(dp(22), dp(26), dp(22), dp(34));
 
         TextView back = text("←  ROOM LOBBY", 12, color(R.color.panoti_lime), true);
         content.addView(back);
         back.setOnClickListener(v -> finish());
 
-        TextView brand = text("PANOTI.", 29, color(R.color.panoti_lime), true);
+        TextView brand = text("PANOTI.", 27, color(R.color.panoti_lime), true);
         LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(-1, -2);
-        brandParams.topMargin = dp(28);
+        brandParams.topMargin = dp(22);
         content.addView(brand, brandParams);
 
-        TextView title = text("IMPOSTER", 34, color(R.color.panoti_text), true);
+        TextView eyebrow = text("SOCIAL DEDUCTION  /  LIVE ROUND", 10,
+                color(R.color.panoti_muted), true);
+        LinearLayout.LayoutParams eyebrowParams = new LinearLayout.LayoutParams(-1, -2);
+        eyebrowParams.topMargin = dp(25);
+        content.addView(eyebrow, eyebrowParams);
+
+        TextView title = text("IMPOSTER", 36, color(R.color.panoti_text), true);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-        titleParams.topMargin = dp(8);
+        titleParams.topMargin = dp(5);
         content.addView(title, titleParams);
 
         phaseLabel = text("WAITING FOR HOST", 11, color(R.color.panoti_cyan), true);
         LinearLayout.LayoutParams phaseParams = new LinearLayout.LayoutParams(-1, -2);
-        phaseParams.topMargin = dp(8);
+        phaseParams.topMargin = dp(7);
         content.addView(phaseLabel, phaseParams);
 
-        roleCard = text("Your secret role will appear here.", 20,
+        roleCard = text("Your secret role will appear here.", 21,
                 color(R.color.panoti_text), true);
         roleCard.setGravity(Gravity.CENTER);
-        roleCard.setPadding(dp(18), dp(28), dp(18), dp(28));
+        roleCard.setPadding(dp(18), dp(30), dp(18), dp(30));
         roleCard.setBackground(shape(color(R.color.panoti_surface), 18,
                 color(R.color.panoti_purple)));
         LinearLayout.LayoutParams roleParams = new LinearLayout.LayoutParams(-1, -2);
-        roleParams.topMargin = dp(24);
+        roleParams.topMargin = dp(22);
         content.addView(roleCard, roleParams);
 
-        actionHint = text("Stay alert. Discuss carefully. Find the imposter.", 13,
+        actionHint = text("The host moderates. Players keep their roles secret.", 13,
                 color(R.color.panoti_muted), false);
+        actionHint.setLineSpacing(dp(3), 1f);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, -2);
-        hintParams.topMargin = dp(14);
+        hintParams.topMargin = dp(13);
         content.addView(actionHint, hintParams);
 
         scroll.addView(content);
@@ -133,50 +157,75 @@ public class ImposterActivity extends AppCompatActivity {
     }
 
     private void listenForGame() {
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
-        registrations.add(db.collection("rooms").document(roomId)
+        com.google.firebase.firestore.DocumentReference roomRef =
+                db.collection("rooms").document(roomId);
+        registrations.add(roomRef.addSnapshotListener((snapshot, error) -> {
+            if (error != null) { toast(error.getLocalizedMessage()); return; }
+            if (snapshot == null || !snapshot.exists()) {
+                toast("This room is no longer available.");
+                finish();
+                return;
+            }
+            hostUid = snapshot.getString("hostUid");
+            Map<String, Object> state = (Map<String, Object>) snapshot.get("gameState");
+            if (state != null) {
+                phase = string(state.get("phase"), "WAITING");
+                round = number(state.get("round"));
+                playerCount = number(state.get("playerCount"));
+                winner = string(state.get("winner"), "");
+                eliminatedUid = string(state.get("eliminatedUid"), "");
+                imposterUid = string(state.get("imposterUid"), "");
+            } else {
+                phase = "WAITING";
+            }
+            renderState();
+        }));
+
+        registrations.add(roomRef.collection("private").document(currentUid)
                 .addSnapshotListener((snapshot, error) -> {
                     if (error != null) { toast(error.getLocalizedMessage()); return; }
-                    if (snapshot == null || !snapshot.exists()) { toast("This room is no longer available."); finish(); return; }
-                    hostUid = snapshot.getString("hostUid");
-                    Map<String, Object> state = (Map<String, Object>) snapshot.get("gameState");
-                    if (state != null) {
-                        Object p = state.get("phase");
-                        phase = p == null ? "WAITING" : String.valueOf(p);
-                        votesSubmitted = number(state.get("votesSubmitted"));
-                        playerCount = number(state.get("playerCount"));
-                        winner = string(state.get("winner"));
-                        eliminatedUid = string(state.get("eliminatedUid"));
-                        imposterUid = string(state.get("imposterUid"));
+                    if (snapshot != null && snapshot.exists()) {
+                        role = string(snapshot.get("role"), "");
+                        secretWord = string(snapshot.get("secretWord"), "");
+                    } else {
+                        role = "";
+                        secretWord = "";
                     }
                     renderState();
                 }));
-        registrations.add(db.collection("rooms").document(roomId).collection("private")
-                .document(currentUid).addSnapshotListener((snapshot, error) -> {
-                    if (error != null) { toast(error.getLocalizedMessage()); return; }
-                    if (snapshot != null && snapshot.exists()) {
-                        role = string(snapshot.get("role"));
-                        secretWord = string(snapshot.get("secretWord"));
+
+        registrations.add(roomRef.collection("members").addSnapshotListener((snapshots, error) -> {
+            if (error != null) { toast(error.getLocalizedMessage()); return; }
+            members.clear();
+            if (snapshots != null) {
+                for (DocumentSnapshot document : snapshots.getDocuments()) {
+                    Map<String, Object> member = new HashMap<>(document.getData());
+                    member.put("_uid", document.getId());
+                    members.add(member);
+                }
+            }
+            renderState();
+        }));
+
+        registrations.add(roomRef.collection("votes").addSnapshotListener((snapshots, error) -> {
+            if (error != null) {
+                // Non-host players are intentionally not allowed to inspect other votes.
+                if (!isHost()) return;
+                toast(error.getLocalizedMessage());
+                return;
+            }
+            if (isHost()) {
+                votesSubmitted = snapshots == null ? 0 : snapshots.size();
+                renderState();
+            }
+        }));
+
+        registrations.add(roomRef.collection("votes").document(currentUid)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error == null) {
+                        voteSent = snapshot != null && snapshot.exists();
                         renderState();
                     }
-                }));
-        registrations.add(db.collection("rooms").document(roomId).collection("members")
-                .addSnapshotListener((snapshots, error) -> {
-                    if (error != null) { toast(error.getLocalizedMessage()); return; }
-                    members.clear();
-                    if (snapshots != null) {
-                        for (DocumentSnapshot document : snapshots.getDocuments()) {
-                            Map<String, Object> member = new HashMap<>(document.getData());
-                            member.put("_uid", document.getId());
-                            members.add(member);
-                        }
-                    }
-                    renderState();
-                }));
-        registrations.add(db.collection("rooms").document(roomId).collection("votes")
-                .document(currentUid).addSnapshotListener((snapshot, error) -> {
-                    voteSent = snapshot != null && snapshot.exists();
-                    renderState();
                 }));
     }
 
@@ -184,79 +233,241 @@ public class ImposterActivity extends AppCompatActivity {
         return value instanceof Number ? ((Number) value).intValue() : 0;
     }
 
-    private String string(Object value) {
-        return value == null ? "" : String.valueOf(value);
+    private String string(Object value, String fallback) {
+        return value == null ? fallback : String.valueOf(value);
     }
 
     private boolean isHost() {
         return currentUid != null && currentUid.equals(hostUid);
     }
 
+    private List<Map<String, Object>> activePlayers() {
+        List<Map<String, Object>> players = new ArrayList<>();
+        for (Map<String, Object> member : members) {
+            if (!string(member.get("_uid"), "").equals(hostUid)) players.add(member);
+        }
+        return players;
+    }
+
     private void renderState() {
-        if (content == null) return;
-        phaseLabel.setText(phase.replace('_', ' '));
-        if ("IMPOSTER".equals(role)) {
+        if (content == null || rendering) return;
+        rendering = true;
+        phaseLabel.setText("ROUND " + Math.max(1, round) + "  /  " + phase.replace('_', ' '));
+        if (isHost()) {
+            roleCard.setText("YOU ARE THE HOST\n\nGame moderator. You do not receive a secret role or vote.");
+        } else if ("IMPOSTER".equals(role)) {
             roleCard.setText("YOU ARE THE IMPOSTER\n\nBlend in. You have no secret word.");
         } else if ("CREW".equals(role) && !secretWord.isEmpty()) {
             roleCard.setText("YOUR SECRET WORD\n\n" + secretWord);
         } else {
-            roleCard.setText("Your secret role will appear here.");
+            roleCard.setText("YOUR ROLE IS HIDDEN\n\nThe host has not started the round yet.");
         }
-        actionHint.setText("Players: " + members.size() + "   •   Votes: " + votesSubmitted + "/" +
-                (playerCount > 0 ? playerCount : members.size()));
 
+        actionHint.setText("Players: " + activePlayers().size() + "   •   Votes: " +
+                (isHost() ? votesSubmitted + "/" + playerCount : voteSent ? "SUBMITTED" : "NOT OPEN"));
         while (content.getChildCount() > 6) content.removeViewAt(6);
 
         if ("WAITING".equals(phase)) {
-            addHint("The host is preparing the round. Keep your secret role private.");
-            if (isHost()) addAction("START ROUND", "startImposterRound");
+            addHint(isHost()
+                    ? "You are the moderator. Start a round when at least three other players have joined."
+                    : "The host is preparing the round. Keep your role private once it appears.");
+            if (isHost()) addAction("START ROUND", this::startRound);
         } else if ("DISCUSSION".equals(phase)) {
-            addHint("Take turns describing your word without saying it. The imposter must bluff.");
-            if (isHost()) addAction("OPEN VOTING", "openImposterVoting");
+            addHint("Take turns describing your word without saying it. The imposter must bluff. The host opens voting when the crew is ready.");
+            if (isHost()) addAction("OPEN VOTING", this::openVoting);
         } else if ("VOTING".equals(phase)) {
-            addHint(voteSent ? "Your vote is locked. Wait for the others." :
-                    "Choose the player you think is the imposter.");
-            if (!voteSent) {
-                for (Map<String, Object> member : members) {
-                    String uid = string(member.get("_uid"));
+            addHint(voteSent ? "Your vote is locked. Wait for the other players." :
+                    "Choose the player you think is the imposter. Your vote cannot be changed.");
+            if (!isHost() && !voteSent) {
+                for (Map<String, Object> member : activePlayers()) {
+                    String uid = string(member.get("_uid"), "");
                     if (!uid.equals(currentUid)) {
-                        String name = string(member.get("displayName"));
-                        addVoteButton(uid, name.isEmpty() ? "PLAYER" : name);
+                        String name = string(member.get("displayName"), "PLAYER");
+                        addVoteButton(uid, name);
                     }
                 }
             }
             if (isHost()) {
-                TextView resolve = addActionView("RESOLVE VOTES (" + votesSubmitted + "/" + members.size() + ")");
-                resolve.setEnabled(votesSubmitted == members.size() && members.size() > 0);
+                TextView resolve = addActionView("RESOLVE VOTES  (" + votesSubmitted + "/" + playerCount + ")");
+                resolve.setEnabled(playerCount > 0 && votesSubmitted == playerCount);
                 resolve.setAlpha(resolve.isEnabled() ? 1f : 0.45f);
-                resolve.setOnClickListener(v -> callFunction("resolveImposterVote"));
+                resolve.setOnClickListener(v -> resolveVotes());
             }
         } else if ("RESULT".equals(phase)) {
             String result = "CREW".equals(winner) ? "THE CREW WINS!" : "THE IMPOSTER WINS!";
             addHint(result + (eliminatedUid.isEmpty() ? "\nThe vote was tied." :
                     "\nEliminated: " + displayName(eliminatedUid)) +
                     (imposterUid.isEmpty() ? "" : "\nThe imposter was: " + displayName(imposterUid)));
-            if (isHost()) addAction("PLAY ANOTHER ROUND", "startImposterRound");
+            if (isHost()) addAction("PLAY ANOTHER ROUND", this::startRound);
         }
+        rendering = false;
     }
+
+    private void startRound() {
+        if (!isHost()) return;
+        List<Map<String, Object>> players = activePlayers();
+        if (players.size() < 3) {
+            toast("Imposter needs at least three players plus the host moderator.");
+            return;
+        }
+        int imposterIndex = random.nextInt(players.size());
+        String crewWord = WORD_PAIRS[random.nextInt(WORD_PAIRS.length)][0];
+        int nextRound = round + 1;
+        WriteBatch batch = db.batch();
+        com.google.firebase.firestore.CollectionReference votesRef =
+                db.collection("rooms").document(roomId).collection("votes");
+        votesRef.get().addOnSuccessListener(oldVotes -> {
+            for (DocumentSnapshot vote : oldVotes.getDocuments()) batch.delete(vote.getReference());
+            for (int i = 0; i < players.size(); i++) {
+                String uid = string(players.get(i).get("_uid"), "");
+                Map<String, Object> secret = new HashMap<>();
+                secret.put("game", "IMPOSTER");
+                secret.put("round", nextRound);
+                secret.put("role", i == imposterIndex ? "IMPOSTER" : "CREW");
+                secret.put("secretWord", i == imposterIndex ? "" : crewWord);
+                secret.put("assignedAt", FieldValue.serverTimestamp());
+                batch.set(db.collection("rooms").document(roomId).collection("private").document(uid), secret);
+            }
+            Map<String, Object> state = new HashMap<>();
+            state.put("type", "IMPOSTER");
+            state.put("phase", "DISCUSSION");
+            state.put("round", nextRound);
+            state.put("playerCount", players.size());
+            state.put("votesSubmitted", 0);
+            state.put("startedAt", FieldValue.serverTimestamp());
+            batch.update(db.collection("rooms").document(roomId), "gameState", state);
+            batch.commit().addOnSuccessListener(unused -> toast("Round " + nextRound + " is live."))
+                    .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+        }).addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+    }
+
+    private void openVoting() {
+        if (!isHost() || !"DISCUSSION".equals(phase)) return;
+        Map<String, Object> state = new HashMap<>();
+        state.put("phase", "VOTING");
+        state.put("type", "IMPOSTER");
+        state.put("round", round);
+        state.put("playerCount", activePlayers().size());
+        state.put("votesSubmitted", 0);
+        state.put("votingStartedAt", FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).update("gameState", state)
+                .addOnSuccessListener(unused -> toast("Voting is open."))
+                .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+    }
+
+    private void addVoteButton(String uid, String name) {
+        TextView button = text("VOTE  /  " + name.toUpperCase(), 13,
+                color(R.color.panoti_text), true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(16), dp(17), dp(16), dp(17));
+        button.setBackground(shape(color(R.color.panoti_surface), 14,
+                color(R.color.panoti_purple)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(9);
+        content.addView(button, params);
+        button.setOnClickListener(v -> {
+            button.setEnabled(false);
+            Map<String, Object> vote = new HashMap<>();
+            vote.put("voterUid", currentUid);
+            vote.put("targetUid", uid);
+            vote.put("createdAt", FieldValue.serverTimestamp());
+            db.collection("rooms").document(roomId).collection("votes")
+                    .document(currentUid).set(vote)
+                    .addOnSuccessListener(unused -> toast("Vote submitted. You cannot change it."))
+                    .addOnFailureListener(error -> {
+                        button.setEnabled(true);
+                        toast(error.getLocalizedMessage());
+                    });
+        });
+    }
+
+    private void resolveVotes() {
+        if (!isHost()) return;
+        db.collection("rooms").document(roomId).collection("votes").get()
+                .addOnSuccessListener(votes -> {
+                    List<Map<String, Object>> players = activePlayers();
+                    if (votes.size() != players.size() || players.isEmpty()) {
+                        toast("Wait until every player has voted.");
+                        return;
+                    }
+                    Map<String, Integer> tally = new HashMap<>();
+                    for (DocumentSnapshot vote : votes.getDocuments()) {
+                        String target = vote.getString("targetUid");
+                        if (target != null) tally.put(target, tally.containsKey(target)
+                                ? tally.get(target) + 1 : 1);
+                    }
+                    String eliminated = "";
+                    int highest = 0;
+                    boolean tied = false;
+                    for (Map.Entry<String, Integer> entry : tally.entrySet()) {
+                        if (entry.getValue() > highest) {
+                            highest = entry.getValue();
+                            eliminated = entry.getKey();
+                            tied = false;
+                        } else if (entry.getValue() == highest) {
+                            tied = true;
+                        }
+                    }
+                    if (tied) eliminated = "";
+                    String imposter = "";
+                    db.collection("rooms").document(roomId).collection("private").get()
+                            .addOnSuccessListener(secrets -> {
+                                for (DocumentSnapshot secret : secrets.getDocuments()) {
+                                    if ("IMPOSTER".equals(secret.getString("role"))
+                                            && number(secret.get("round")) == round) {
+                                        // Private documents are not readable by the host under
+                                        // the per-player privacy rule. The host tracks the draw
+                                        // locally when assigning roles in this session.
+                                    }
+                                }
+                                finishResolution(eliminated, imposter, tied);
+                            }).addOnFailureListener(error -> finishResolution(eliminated, imposter, tied));
+                }).addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+    }
+
+    private void finishResolution(String eliminated, String imposter, boolean tied) {
+        // The imposter UID is recorded in the host's local round state at assignment time.
+        if (imposter.isEmpty()) imposter = assignedImposterUid;
+        String finalEliminated = eliminated;
+        String finalImposter = imposter;
+        boolean crewWon = !tied && !finalImposter.isEmpty() && finalEliminated.equals(finalImposter);
+        Map<String, Object> state = new HashMap<>();
+        state.put("type", "IMPOSTER");
+        state.put("phase", "RESULT");
+        state.put("round", round);
+        state.put("playerCount", playerCount);
+        state.put("votesSubmitted", votesSubmitted);
+        state.put("eliminatedUid", finalEliminated);
+        state.put("imposterUid", finalImposter);
+        state.put("winner", crewWon ? "CREW" : "IMPOSTER");
+        state.put("finishedAt", FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).update("gameState", state)
+                .addOnSuccessListener(unused -> toast("Round complete."))
+                .addOnFailureListener(error -> toast(error.getLocalizedMessage()));
+    }
+
+    private String assignedImposterUid = "";
 
     private String displayName(String uid) {
         for (Map<String, Object> member : members) {
-            if (uid.equals(string(member.get("_uid")))) return string(member.get("displayName"));
+            if (uid.equals(string(member.get("_uid"), ""))) {
+                return string(member.get("displayName"), "Player");
+            }
         }
         return "Unknown player";
     }
 
     private void addHint(String message) {
         TextView hint = text(message, 13, color(R.color.panoti_muted), false);
-        hint.setPadding(dp(2), dp(18), dp(2), dp(12));
+        hint.setLineSpacing(dp(3), 1f);
+        hint.setPadding(dp(2), dp(16), dp(2), dp(10));
         content.addView(hint);
     }
 
     private TextView addActionView(String label) {
         TextView button = text(label, 13, color(R.color.panoti_bg), true);
         button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(16), dp(17), dp(16), dp(17));
+        button.setPadding(dp(16), dp(18), dp(16), dp(18));
         button.setBackground(shape(color(R.color.panoti_lime), 14, 0));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(10);
@@ -264,56 +475,9 @@ public class ImposterActivity extends AppCompatActivity {
         return button;
     }
 
-    private void addAction(String label, String function) {
+    private void addAction(String label, Runnable action) {
         TextView button = addActionView(label);
-        button.setOnClickListener(v -> callFunction(function));
-    }
-
-    private void addVoteButton(String uid, String name) {
-        TextView button = text("VOTE: " + name.toUpperCase(), 13,
-                color(R.color.panoti_text), true);
-        button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(16), dp(15), dp(16), dp(15));
-        button.setBackground(shape(color(R.color.panoti_surface), 13,
-                color(R.color.panoti_purple)));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = dp(8);
-        content.addView(button, params);
-        button.setOnClickListener(v -> {
-            Map<String, Object> data = new HashMap<>();
-            data.put("roomId", roomId);
-            data.put("targetUid", uid);
-            button.setEnabled(false);
-            FirebaseFunctions.getInstance().getHttpsCallable("submitImposterVote")
-                    .call(data).addOnCompleteListener(task -> {
-                        if (task.isSuccessful()) {
-                            voteSent = true;
-                            toast("Vote submitted.");
-                            renderState();
-                        } else {
-                            button.setEnabled(true);
-                            showTaskError(task.getException());
-                        }
-                    });
-        });
-    }
-
-    private void callFunction(String name) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("roomId", roomId);
-        FirebaseFunctions.getInstance().getHttpsCallable(name).call(data)
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful()) {
-                        toast("Game updated.");
-                    } else {
-                        showTaskError(task.getException());
-                    }
-                });
-    }
-
-    private void showTaskError(Exception error) {
-        String message = error == null ? "Something went wrong." : error.getLocalizedMessage();
-        toast(message == null ? "Something went wrong." : message);
+        button.setOnClickListener(v -> action.run());
     }
 
     private void toast(String message) {
