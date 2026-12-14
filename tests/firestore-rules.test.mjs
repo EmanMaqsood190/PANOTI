@@ -240,6 +240,7 @@ test("Ludo winner can claim one 25-point award and cannot claim it twice", async
   });
 
   const playerDb = env.authenticatedContext("player").firestore();
+  await assertSucceeds(getDoc(doc(playerDb, "rooms/room1/gameAwards/1_player")));
   const award = writeBatch(playerDb);
   award.update(doc(playerDb, "publicProfiles/player"), { score: 35 });
   award.set(doc(playerDb, "rooms/room1/gameAwards/1_player"), {
