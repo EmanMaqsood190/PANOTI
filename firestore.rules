@@ -85,8 +85,9 @@ service cloud.firestore {
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status in ['WAITING', 'IN_PROGRESS']
             && resource.data.isMuted != true
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt', 'lastMessageId'])
             && request.resource.data.lastMessageAt == request.time
+            && request.resource.data.lastMessageId is string
             && (!('lastMessageAt' in resource.data)
               || request.time - resource.data.lastMessageAt > duration.value(2, 's')))
           || (signedIn()
@@ -112,6 +113,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
           && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isMuted != true
           && getAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.lastMessageAt == request.time
+          && messageId == getAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.lastMessageId
           && request.resource.data.createdAt == request.time
           && request.resource.data.senderUid == request.auth.uid
           && request.resource.data.text is string
