@@ -15,6 +15,9 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ImposterActivity"
+            android:exported="false" />
+        <activity
             android:name=".RoomLobbyActivity"
             android:exported="false" />
         <activity
