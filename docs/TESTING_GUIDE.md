@@ -1,6 +1,6 @@
 # PANOTI — first phone-testing guide
 
-This guide is for installing the Android app and testing the current multiplayer milestone.
+This guide is for installing the Android app and testing the current multiplayer milestone. Do not start device testing until the owner is given the go-ahead.
 
 ## APK or AAB?
 
@@ -9,17 +9,17 @@ This guide is for installing the Android app and testing the current multiplayer
 
 ## 1. Download the test APK
 
-1. Open the [successful PANOTI Android test build #195 (version 0.3.0)](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49302104803) or the latest successful Android build in the [Actions page](https://github.com/EmanMaqsood190/PANOTI/actions).
-2. Open the newest green **Android build** run.
+1. Open the [successful PANOTI Android build #207 (version 0.4.0)](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49303860610).
+2. Open the green **Android build** run.
 3. Scroll to **Artifacts** and download `panoti-debug-apk`.
 4. Extract the downloaded ZIP. Inside it is `app-debug.apk`.
 5. Transfer `app-debug.apk` to your Android phone and tap it to install. Android may ask you to allow installation from that source.
 
-The workflow also uploads `panoti-release-unsigned-aab`. Ignore that file for phone testing.
+The workflow also uploads `panoti-release-unsigned-aab`. Ignore that file for phone testing. These artifacts expire on 28 December 2026.
 
 ## 2. Important Firebase limitation
 
-The GitHub test build creates a temporary placeholder Firebase configuration so Gradle can compile. It is **not connected to your PANOTI Firebase project**, so sign-up, sign-in, rooms, friends and cloud multiplayer will not work against your real data in that APK.
+The GitHub test build creates a temporary placeholder Firebase configuration so Gradle can compile. It is **not connected to your PANOTI Firebase project**, so sign-up, sign-in, rooms, friends and cloud multiplayer will not work against your real data in that APK. Do not use this APK as a real multiplayer test build.
 
 Before a real Firebase test build:
 1. Create your Firebase project and register Android package `com.panoti.app`.
@@ -54,7 +54,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - The game moderator is the trusted host because the project intentionally avoids paid Firebase Cloud Functions.
 - Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
 - Offline Radio voice notes are implemented; continuous live voice and reliable background operation are not.
-- Ludo and background push notifications are not included in this test milestone.
+- Ludo and automatic room-event push notifications are not included in this test milestone. FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
 - A Play Store release requires a private release keystore and signed AAB. Follow [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
 Do not use real personal or sensitive information in early testing. Use test accounts and a controlled play area.
