@@ -408,7 +408,7 @@ public class BarfPaniActivity extends AppCompatActivity {
         if (activeEndMillis == endMillis && roundTimer != null) return;
         activeEndMillis = endMillis;
         if (roundTimer != null) roundTimer.cancel();
-        long remaining = Math.max(0L, endMillis - System.currentTimeMillis());
+        long remaining = Math.max(0L, endMillis - System.currentTimeMillis()) + 2000L;
         roundTimer = new CountDownTimer(remaining, 1000L) {
             @Override public void onTick(long millisUntilFinished) {
                 long seconds = millisUntilFinished / 1000L;
