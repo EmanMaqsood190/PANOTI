@@ -305,6 +305,9 @@ public class RoomLobbyActivity extends AppCompatActivity {
             } else if ("Mafia".equalsIgnoreCase(gameType)) {
                 gameIntent = new Intent(this, MafiaActivity.class);
                 gameIntent.putExtra(MafiaActivity.EXTRA_ROOM_ID, roomId);
+            } else if ("Ludo".equalsIgnoreCase(gameType)) {
+                gameIntent = new Intent(this, LudoActivity.class);
+                gameIntent.putExtra(LudoActivity.EXTRA_ROOM_ID, roomId);
             }
             if (gameIntent != null) {
                 gameOpened = true;
