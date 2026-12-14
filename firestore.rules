@@ -79,6 +79,16 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught'])
             && request.resource.data.isCaught == false)
+          // A member may update only their own server timestamp to send chat,
+          // and only once every two seconds.
+          || (signedIn()
+            && request.auth.uid == memberUid
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.status in ['WAITING', 'IN_PROGRESS']
+            && resource.data.isMuted != true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt'])
+            && request.resource.data.lastMessageAt == request.time
+            && (!('lastMessageAt' in resource.data)
+              || request.time - resource.data.lastMessageAt > duration.value(2, 's')))
           || (signedIn()
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
@@ -101,6 +111,8 @@ service cloud.firestore {
         allow create: if signedIn()
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
           && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isMuted != true
+          && getAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.lastMessageAt == request.time
+          && request.resource.data.createdAt == request.time
           && request.resource.data.senderUid == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
