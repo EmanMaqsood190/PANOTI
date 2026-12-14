@@ -31,6 +31,10 @@ PANOTI uses Firebase Authentication and Cloud Firestore on the Firebase Spark (n
    - `rooms/{roomId}/members/{uid}`: uid, displayName, role, joinedAt and game status such as isFrozen.
    - `rooms/{roomId}/private/{uid}`: per-player secret game state. Players can read only their own role; the trusted host moderator can assign and inspect roles.
    - `rooms/{roomId}/votes/{uid}`: one vote per player. The voter and host moderator can read it.
+   - `rooms/{roomId}/nightActions/{uid}`: private Mafia night choice, readable by its owner and host moderator.
+   - `rooms/{roomId}/messages/{messageId}`: room-only chat messages, readable by room members.
+   - `publicProfiles/{uid}`: displayName, username and XP score only; never put email or private account data here.
+   - `friendRequests/{requestId}`: fromUid, toUid, status and createdAt.
 5. Do not store passwords in Firestore. Firebase Authentication handles credentials.
 
 ## 4. Android Firebase integration (now in the repository)
@@ -49,7 +53,10 @@ The Android project is now wired to the Firebase SDK:
 - The host can start a room once the selected game has enough players; players can leave, and the host can close the room.
 - Imposter rooms require one host moderator plus at least three participating players (four people total).
 - Imposter uses a host-moderator model so the game can run without Cloud Functions or a billing account. The host is a moderator, not a player; at least three other players are required. Players can read only their own private role. The moderator can assign and inspect roles and resolve votes.
-- Barf Pani has a live player list and host-controlled freeze/unfreeze controls. It requires one host moderator plus at least two participating players. QR tagging is not implemented yet.
+- Barf Pani has a live player list, per-player QR tags and host QR scanning to freeze a tagged player. It requires one host moderator plus at least two participating players.
+- Hide & Seek uses a host-calibrated GPS zone centre and local device-side distance checks. Hiders' precise GPS coordinates are not uploaded. The seeker can scan hider QR tags.
+- Mafia uses host-assigned private roles (Mafia, Doctor, Detective, Villager), night choices and town voting. It requires a host moderator plus at least five players.
+- Room chat, username-based friend requests and the XP leaderboard use Firestore collections protected by the current rules.
 - Players submit one vote each through Firestore; the moderator can read the vote collection to tally results. This is a trusted-host design, not a tamper-proof competitive system.
 - Tap the circular player avatar on Home to open Profile, then use Sign Out.
 
@@ -65,7 +72,9 @@ In Android Studio:
 
 PANOTI deliberately avoids Firebase Cloud Functions so the app does not require the Blaze plan or a billing account. The Imposter host acts as a moderator and is excluded from the round; at least three other players are required. The moderator assigns private roles and tallies votes. Security Rules allow each player to read only their own role while the moderator can read role documents and votes. This is suitable for a trusted campus host, but it is not a tamper-proof competitive backend.
 
-Barf Pani also uses the host-moderator model for manual freeze/unfreeze actions. QR tagging and automatic location-based mechanics remain future work.
+Barf Pani uses the host-moderator model for QR-based freeze and manual unfreeze actions. Hide & Seek stores only the campus zone centre in the room; each hider's exact GPS position is checked locally. QR tags identify a player and room, not their location. Mafia uses private role documents and host-moderated night resolution.
+
+Offline Radio uses Google Nearby Connections for direct device-to-device text. It is separate from Firebase and does not use Firestore or Cloud Functions for radio messages. The Nearby SDK and Google Code Scanner use Google Play services and device permissions, not a Firebase billing plan.
 
 ## 6. Publish the Firestore security rules
 
@@ -74,7 +83,7 @@ The repository includes `firestore.rules`. In Firebase Console:
 2. Replace the editor contents with the complete contents of the repository's `firestore.rules` file.
 3. Click **Publish**.
 
-These rules allow signed-in users to read a room by its ID and read its member list, while only the host can start or close a room. A player can join by creating their own membership document while the room is waiting. Room-code documents can be fetched by signed-in users but cannot be listed. Imposter private roles are readable by the role owner and host moderator; only the host can assign roles. Votes can be created once by their owner and are readable by the host moderator. Barf Pani freeze state can be changed only by the host during an active match. Chat and friend-request collections remain denied by default until their features and specific rules are implemented. Do not loosen the rules to public access.
+These rules allow signed-in users to read a room by its ID and read its member list, while only the host can start or close a room. A player can join by creating their own membership document while the room is waiting. Room-code documents can be fetched by signed-in users but cannot be listed. Private Imposter and Mafia roles are readable by the role owner and host moderator; only the host can assign roles. Votes can be created once by their owner and are readable by the host moderator. Mafia night actions are readable by the player who made them and the host. Barf Pani freeze state is host-controlled; Hide & Seek caught status can be updated by the hider or the active seeker. Room messages are readable by room members and each sender can create their own message. Public player cards contain only a display name, username and score. Friend requests are readable by their sender and recipient; only the recipient can accept. Do not loosen the rules to public access.
 
 ## 7. Verify the connection
 
@@ -87,7 +96,7 @@ These rules allow signed-in users to read a room by its ID and read its member l
 
 The rules must be designed around authenticated users, room membership, and private per-player game state. Do not publish rules such as `allow read, write: if true`. Do not rely on hiding UI elements as security.
 
-The current rules enforce owner-only profile access, room host controls, player-owned membership, owner-and-moderator access to private game roles, one-time player vote creation and host-only freeze controls. The host-moderator design requires trust in the host and is not tamper-proof. Rules should be tested in the Firebase Emulator Suite before a public release.
+The current rules enforce owner-only private profile access, signed-in public player cards, recipient-approved friend requests, room host controls, player-owned membership, owner-and-moderator access to private game roles, one-time player vote creation, private Mafia night actions, member-only room chat and game-specific tag/freeze updates. The host-moderator design requires trust in the host and is not tamper-proof. Rules should be tested in the Firebase Emulator Suite before a public release.
 
 ## 9. What I need from you
 
