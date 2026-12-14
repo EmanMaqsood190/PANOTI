@@ -252,8 +252,9 @@ test("Ludo winner can claim one 25-point award and cannot claim it twice", async
 
   const duplicate = writeBatch(playerDb);
   duplicate.update(doc(playerDb, "publicProfiles/player"), { score: 60 });
-  duplicate.set(doc(playerDb, "rooms/room1/gameAwards/player"), {
+  duplicate.set(doc(playerDb, "rooms/room1/gameAwards/1_player"), {
     uid: "player",
+    roundId: "1",
     points: 25,
     createdAt: serverTimestamp()
   });
