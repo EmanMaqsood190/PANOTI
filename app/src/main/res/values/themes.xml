@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Panoti" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/panoti_lime</item><item name="colorPrimaryVariant">@color/panoti_lime</item><item name="colorOnPrimary">#10130B</item><item name="colorSecondary">@color/panoti_purple</item><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">false</item><item name="android:statusBarColor">@color/panoti_bg</item><item name="android:navigationBarColor">@color/panoti_bg</item><item name="android:windowBackground">@color/panoti_bg</item>
+    </style>
+</resources>
