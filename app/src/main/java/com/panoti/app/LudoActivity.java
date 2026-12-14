@@ -492,7 +492,7 @@ public class LudoActivity extends AppCompatActivity {
                     }
                 }
             }
-            view.setText((cell+1)+(markers.length()==0?"": "\\n"+markers.toString().trim()));
+            view.setText((cell+1)+(markers.length()==0?"": "\n"+markers.toString().trim()));
             view.setTextColor(markerColor);
         }
     }
