@@ -1,5 +1,7 @@
 package com.panoti.app;
 
+import java.util.Locale;
+
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -339,7 +341,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
         if (historyButton != null) historyButton.setVisibility(isHost ? android.view.View.VISIBLE : android.view.View.GONE);
         Object game = room.get("gameType");
         if (game != null) {
-            gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
+            gameTitle.setText(String.valueOf(game).toUpperCase(Locale.ROOT) + " ROOM");
             boolean imposter = "Imposter".equalsIgnoreCase(String.valueOf(game));
             roomNote.setVisibility(imposter ? android.view.View.VISIBLE : android.view.View.GONE);
             if (imposter) roomNote.setText("HOST MODERATED  /  Host does not vote. Three additional players are required.");
@@ -394,7 +396,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
             row.setBackground(rounded(color(R.color.panoti_surface), 0, 13));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
             rp.topMargin = dp(7);
-            TextView initial = text(name.substring(0, 1).toUpperCase(), 16,
+            TextView initial = text(name.substring(0, 1).toUpperCase(Locale.ROOT), 16,
                     color(R.color.panoti_bg), true);
             initial.setGravity(Gravity.CENTER);
             initial.setBackground(rounded(color(R.color.panoti_lime), 0, 20));
