@@ -301,10 +301,24 @@ public class HideSeekActivity extends AppCompatActivity {
                     }
                     db.collection("rooms").document(roomId).collection("members").document(target)
                             .update("isCaught",true,"caughtAt",FieldValue.serverTimestamp())
-                            .addOnSuccessListener(v->toast("Tagged! Hider is caught."))
+                            .addOnSuccessListener(v->{logModerationEvent("TAG",target,targetPlayerName(target));toast("Tagged! Hider is caught.");})
                             .addOnFailureListener(e->toast(e.getLocalizedMessage()));
                 }).addOnCanceledListener(()->toast("Scan cancelled."))
                 .addOnFailureListener(e->toast(e.getLocalizedMessage()));
+    }
+    private String targetPlayerName(String targetUid){
+        int index=playerIds.indexOf(targetUid);
+        return index>=0&&index<playerNames.size()?playerNames.get(index):"Hider";
+    }
+    private void logModerationEvent(String action,String targetUid,String targetName){
+        Map<String,Object> event=new HashMap<>();
+        event.put("actorUid",uid);
+        event.put("action",action);
+        event.put("targetUid",targetUid);
+        event.put("targetName",targetName);
+        event.put("createdAt",FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).collection("moderationEvents").add(event)
+                .addOnFailureListener(error->toast("Could not save moderation history: "+error.getLocalizedMessage()));
     }
     private void markCaught(){
         db.collection("rooms").document(roomId).collection("members").document(uid).update("isCaught",true,"caughtAt",FieldValue.serverTimestamp())
