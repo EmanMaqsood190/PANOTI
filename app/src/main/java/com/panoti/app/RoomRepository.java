@@ -232,11 +232,15 @@ public class RoomRepository {
                 transaction.update(roomRef, "status", "CLOSED", "closedAt", FieldValue.serverTimestamp());
             } else {
                 com.google.firebase.firestore.DocumentSnapshot member = transaction.get(memberRef);
-                com.google.firebase.firestore.DocumentSnapshot vote = transaction.get(voteRef);
                 com.google.firebase.firestore.DocumentSnapshot privateState = transaction.get(privateRef);
+                Object gameStateValue = room.get("gameState");
+                boolean voting = gameStateValue instanceof Map
+                        && "VOTING".equals(((Map<?, ?>) gameStateValue).get("phase"));
+                com.google.firebase.firestore.DocumentSnapshot vote = voting
+                        ? transaction.get(voteRef) : null;
                 if (member.exists()) transaction.delete(memberRef);
                 if (privateState.exists()) transaction.delete(privateRef);
-                if (vote.exists()) {
+                if (vote != null && vote.exists()) {
                     // The host counts live vote documents; no room-wide write is needed here.
                     transaction.delete(voteRef);
                 }
