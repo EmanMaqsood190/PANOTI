@@ -223,12 +223,21 @@ public class RoomLobbyActivity extends AppCompatActivity {
         Object roomStatus = room.get("status");
         String statusValue = String.valueOf(roomStatus == null ? "WAITING" : roomStatus);
         status.setText(statusValue.replace('_', ' '));
-        if ("IN_PROGRESS".equals(statusValue) && "Imposter".equalsIgnoreCase(String.valueOf(room.get("gameType"))) && !gameOpened) {
-            gameOpened = true;
-            Intent gameIntent = new Intent(this, ImposterActivity.class);
-            gameIntent.putExtra(ImposterActivity.EXTRA_ROOM_ID, roomId);
-            gameIntent.putExtra(ImposterActivity.EXTRA_JOIN_CODE, joinCode);
-            startActivity(gameIntent);
+        if ("IN_PROGRESS".equals(statusValue) && !gameOpened) {
+            String gameType = String.valueOf(room.get("gameType"));
+            Intent gameIntent = null;
+            if ("Imposter".equalsIgnoreCase(gameType)) {
+                gameIntent = new Intent(this, ImposterActivity.class);
+                gameIntent.putExtra(ImposterActivity.EXTRA_ROOM_ID, roomId);
+                gameIntent.putExtra(ImposterActivity.EXTRA_JOIN_CODE, joinCode);
+            } else if ("Barf Pani".equalsIgnoreCase(gameType)) {
+                gameIntent = new Intent(this, BarfPaniActivity.class);
+                gameIntent.putExtra(BarfPaniActivity.EXTRA_ROOM_ID, roomId);
+            }
+            if (gameIntent != null) {
+                gameOpened = true;
+                startActivity(gameIntent);
+            }
         }
         String currentUid = FirebaseAuth.getInstance().getCurrentUser() == null
                 ? "" : FirebaseAuth.getInstance().getCurrentUser().getUid();
