@@ -203,8 +203,10 @@ service cloud.firestore {
             get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.winnerUid == request.auth.uid ? 25 : 5
           )
           && request.resource.data.createdAt == request.time;
+        // Room members can read the non-secret score-award receipts. This also
+        // lets a player check whether their own round receipt already exists.
         allow read: if signedIn()
-          && (request.auth.uid == resource.data.uid
+          && (exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
         allow update, delete: if false;
       }
