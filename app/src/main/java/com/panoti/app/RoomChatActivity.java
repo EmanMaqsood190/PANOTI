@@ -108,7 +108,7 @@ public class RoomChatActivity extends AppCompatActivity {
                             .setItems(new String[]{muteLabel,"REMOVE PLAYER FROM ROOM"},(dialog,which)->{
                                 if(which==0){
                                     member.getReference().update("isMuted",!muted)
-                                            .addOnSuccessListener(done->toast(muted?"Player can chat again.":"Player muted."))
+                                            .addOnSuccessListener(done->{logModerationEvent(muted?"UNMUTE":"MUTE",targetUid,member.getString("displayName"));toast(muted?"Player can chat again.":"Player muted.");})
                                             .addOnFailureListener(error->toast(error.getLocalizedMessage()));
                                 }else{
                                     new AlertDialog.Builder(this).setTitle("REMOVE THIS PLAYER?")
@@ -121,6 +121,7 @@ public class RoomChatActivity extends AppCompatActivity {
                                                             room.collection("private").document(targetUid).delete();
                                                             room.collection("votes").document(targetUid).delete();
                                                             room.collection("nightActions").document(targetUid).delete();
+                                                            logModerationEvent("KICK",targetUid,member.getString("displayName"));
                                                             toast("Player removed from the room.");
                                                         })
                                                         .addOnFailureListener(error->toast(error.getLocalizedMessage()));
@@ -130,6 +131,17 @@ public class RoomChatActivity extends AppCompatActivity {
                 }).addOnFailureListener(error->toast(error.getLocalizedMessage()));
     }
 
+    private void logModerationEvent(String action,String targetUid,String targetName){
+        if(!uid.equals(hostUid))return;
+        Map<String,Object> event=new HashMap<>();
+        event.put("actorUid",uid);
+        event.put("action",action);
+        event.put("targetUid",targetUid==null?"":targetUid);
+        event.put("targetName",targetName==null?"":targetName);
+        event.put("createdAt",FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).collection("moderationEvents").add(event)
+                .addOnFailureListener(error->toast("Moderation action completed, but audit entry failed: "+error.getLocalizedMessage()));
+    }
     private void reportMessage(String messageId,String reportedUid){
         if(reportedUid.equals(uid))return;
         String[] reasons={"Harassment or bullying","Hate or abusive language","Spam or flooding","Inappropriate content","Threatening behaviour"};
