@@ -310,7 +310,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private final ConnectionLifecycleCallback connectionCallback=new ConnectionLifecycleCallback(){
         @Override public void onConnectionInitiated(String id,ConnectionInfo info){runOnUiThread(()->new android.app.AlertDialog.Builder(OfflineRadioActivity.this).setTitle("Connect to "+info.getEndpointName()+"?").setMessage("Compare this safety code on both devices: "+info.getAuthenticationDigits()).setPositiveButton("MATCH / CONNECT",(d,w)->client.acceptConnection(id,payloadCallback)).setNegativeButton("REJECT",(d,w)->client.rejectConnection(id)).show());}
         @Override public void onConnectionResult(String id,ConnectionResolution result){runOnUiThread(()->{if(result.getStatus().getStatusCode()==ConnectionsStatusCodes.STATUS_OK){connected.add(id);status.setText("CONNECTED  /  "+connected.size()+" DEVICE(S)");addLine("SYSTEM","Connected to "+discovered.getOrDefault(id,"PANOTI PLAYER"));renderPeers();}else toast("Connection was not completed.");});}
-        @Override public void onDisconnected(String id){runOnUiThread(()->{connected.remove(id);if(liveVoiceActive&&connected.isEmpty())stopLiveVoice();status.setText("DEVICE DISCONNECTED");renderPeers();});}
+        @Override public void onDisconnected(String id){runOnUiThread(()->{connected.remove(id);if((liveVoiceActive||livePlayer!=null)&&connected.isEmpty())stopLiveVoice();status.setText("DEVICE DISCONNECTED");renderPeers();});}
     };
     private final PayloadCallback payloadCallback=new PayloadCallback(){
         @Override public void onPayloadReceived(String id,Payload payload){
@@ -357,5 +357,5 @@ public class OfflineRadioActivity extends AppCompatActivity {
         super.onStop();
     }
 
-    @Override protected void onDestroy(){if(liveVoiceActive)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
+    @Override protected void onDestroy(){if(liveVoiceActive||livePlayer!=null||liveRecorder!=null)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
 }
