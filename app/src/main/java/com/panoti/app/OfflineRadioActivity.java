@@ -349,7 +349,13 @@ public class OfflineRadioActivity extends AppCompatActivity {
         addLine("YOU",message);composer.setText("");
     }
     private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
-    private void stopRadio(){if(liveVoiceActive)stopLiveVoice();client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
+    private void stopRadio(){if(liveVoiceActive)stopLiveVoice();else releaseLiveAudio();client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
     private void toast(String s){Toast.makeText(this,s==null?"Nearby radio update":s,Toast.LENGTH_LONG).show();}
+    @Override protected void onStop(){
+        if(liveVoiceActive)stopLiveVoice();
+        else releaseLiveAudio();
+        super.onStop();
+    }
+
     @Override protected void onDestroy(){if(liveVoiceActive)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
 }
