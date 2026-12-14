@@ -199,11 +199,15 @@ public class RoomRepository {
             roomRef.collection("members").get().addOnSuccessListener(members -> {
                 String gameType = room.getString("gameType");
                 int minimumPlayers = "Imposter".equalsIgnoreCase(gameType) ? 4
-                        : "Barf Pani".equalsIgnoreCase(gameType) ? 3 : 2;
+                        : ("Barf Pani".equalsIgnoreCase(gameType)
+                        || "Hide & Seek".equalsIgnoreCase(gameType)) ? 3
+                        : "Mafia".equalsIgnoreCase(gameType) ? 6 : 2;
                 if (members.size() < minimumPlayers) {
                     String requirement = "Imposter".equalsIgnoreCase(gameType)
                             ? "Imposter needs a host moderator plus at least three players."
-                            : "Barf Pani needs a host moderator plus at least two players.";
+                            : "Mafia needs a host moderator plus at least five players."
+                            .equalsIgnoreCase(gameType) ? "Mafia needs a host moderator plus at least five players."
+                            : "This game needs more players before it can start.";
                     callback.onError(new IllegalStateException(requirement));
                     return;
                 }
