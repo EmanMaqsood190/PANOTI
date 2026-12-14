@@ -412,6 +412,12 @@ test("a room member cannot finish Hide and Seek before its 10-minute deadline", 
     });
   });
 
+  const hostDb = env.authenticatedContext("host").firestore();
+  await assertFails(updateDoc(doc(hostDb, "rooms/room1"), {
+    "gameState.phase": "FINISHED",
+    "gameState.finishedAt": serverTimestamp()
+  }));
+
   const playerDb = env.authenticatedContext("player").firestore();
   await assertFails(updateDoc(doc(playerDb, "rooms/room1"), {
     "gameState.phase": "FINISHED",
