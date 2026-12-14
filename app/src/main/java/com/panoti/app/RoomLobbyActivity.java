@@ -153,6 +153,18 @@ public class RoomLobbyActivity extends AppCompatActivity {
         np.topMargin = dp(22);
         content.addView(note, np);
 
+        TextView chatButton = text("OPEN CREW CHAT  /  LIVE MESSAGES", 12, lime, true);
+        chatButton.setGravity(Gravity.CENTER);
+        chatButton.setBackground(rounded(surface, color(R.color.panoti_surface_2), 14));
+        LinearLayout.LayoutParams chatParams = new LinearLayout.LayoutParams(-1, dp(48));
+        chatParams.topMargin = dp(18);
+        content.addView(chatButton, chatParams);
+        chatButton.setOnClickListener(v -> {
+            Intent chat = new Intent(this, RoomChatActivity.class);
+            chat.putExtra(RoomChatActivity.EXTRA_ROOM_ID, roomId);
+            startActivity(chat);
+        });
+
         startButton = text("START GAME  ↗", 13, bg, true);
         startButton.setGravity(Gravity.CENTER);
         startButton.setBackground(rounded(lime, 0, 14));
