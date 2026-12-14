@@ -20,6 +20,7 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -84,9 +85,17 @@ public class RoomChatActivity extends AppCompatActivity {
     }
     private void sendMessage(){
         String body=composer.getText().toString().trim();if(body.isEmpty())return;if(body.length()>500){composer.setError("Keep messages under 500 characters");return;}
-        long now=System.currentTimeMillis();if(now-lastMessageSentAt<1500L){toast("Slow down a moment before sending again.");return;}
-        composer.setEnabled(false);Map<String,Object> message=new HashMap<>();message.put("senderUid",uid);message.put("displayName",displayName);message.put("text",body);message.put("createdAt",FieldValue.serverTimestamp());
-        db.collection("rooms").document(roomId).collection("messages").add(message).addOnSuccessListener(ref->{lastMessageSentAt=System.currentTimeMillis();composer.setText("");composer.setEnabled(true);}).addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
+        long now=System.currentTimeMillis();if(now-lastMessageSentAt<2000L){toast("Slow down a moment before sending again.");return;}
+        composer.setEnabled(false);
+        Map<String,Object> message=new HashMap<>();message.put("senderUid",uid);message.put("displayName",displayName);message.put("text",body);message.put("createdAt",FieldValue.serverTimestamp());
+        com.google.firebase.firestore.DocumentReference room=db.collection("rooms").document(roomId);
+        com.google.firebase.firestore.DocumentReference member=room.collection("members").document(uid);
+        com.google.firebase.firestore.DocumentReference messageRef=room.collection("messages").document();
+        WriteBatch batch=db.batch();
+        batch.update(member,"lastMessageAt",FieldValue.serverTimestamp());
+        batch.set(messageRef,message);
+        batch.commit().addOnSuccessListener(unused->{lastMessageSentAt=System.currentTimeMillis();composer.setText("");composer.setEnabled(true);})
+                .addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
     }
     private void moderateMember(String targetUid){
         if(!uid.equals(hostUid)||targetUid.equals(uid))return;
