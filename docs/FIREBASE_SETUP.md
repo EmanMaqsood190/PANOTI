@@ -63,7 +63,7 @@ The repository includes `firestore.rules`. In Firebase Console:
 2. Replace the editor contents with the complete contents of the repository's `firestore.rules` file.
 3. Click **Publish**.
 
-These rules allow signed-in users to read lobby metadata and room membership, while only the host can create or update a room and each player can create their own membership document. Room codes are readable only to signed-in users. Private player documents are owner-only. Chat rules are a preliminary baseline and must be tightened before chat ships. Friend-request rules will be added with that feature. Do not loosen the rules to public access.
+These rules allow signed-in users to read lobby metadata and room membership, while only the host can create or update a room and each player can create their own membership document. Room codes are readable only to signed-in users. Private player documents are owner-only. Chat and friend-request collections remain denied by default until their features and specific rules are implemented. Do not loosen the rules to public access.
 
 ## 5. Verify the connection
 
