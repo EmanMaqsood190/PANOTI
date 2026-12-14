@@ -38,6 +38,7 @@ public class MafiaActivity extends AppCompatActivity {
     private ListenerRegistration hostVotesRegistration;
     private boolean roleLoaded=false;
     private boolean voteSubmitted=false;
+    private boolean nightActionSubmitted=false;
 
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private int color(int id){return ContextCompat.getColor(this,id);}
@@ -72,10 +73,13 @@ public class MafiaActivity extends AppCompatActivity {
                 });
             }
             Map<String,Object> game=(Map<String,Object>)snapshot.get("gameState");
-            if(game!=null){phase=String.valueOf(game.get("phase"));round=game.get("round") instanceof Number?((Number)game.get("round")).intValue():0;phaseLabel.setText("ROUND "+round+"  /  "+phase.replace('_',' '));refreshActions();}
+            if(game!=null){phase=String.valueOf(game.get("phase"));round=game.get("round") instanceof Number?((Number)game.get("round")).intValue():0;phaseLabel.setText("ROUND "+round+"  /  "+phase.replace('_',' '));refreshActions();}else{refreshActions();}
         }));
         listeners.add(room.collection("members").addSnapshotListener((snapshots,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}members.clear();roster.removeAllViews();if(snapshots!=null)for(DocumentSnapshot d:snapshots.getDocuments()){Map<String,Object> m=new HashMap<>(d.getData());m.put("_uid",d.getId());members.add(m);String name=d.getString("displayName");TextView row=text((d.getId().equals(hostUid)?"HOST MODERATOR  /  ":"TOWN MEMBER  /  ")+(name==null?"Player":name),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(13),dp(13),dp(13));row.setBackground(shape(color(R.color.panoti_surface),0,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);roster.addView(row,p);}refreshActions();}));
         listeners.add(room.collection("private").document(uid).addSnapshotListener((snapshot,error)->{if(error!=null)return;if(snapshot!=null&&snapshot.exists()&&"MAFIA".equals(snapshot.getString("game"))){role=snapshot.getString("role");roleLoaded=true;roleCard.setText(role==null?"ROLE ASSIGNED":role.replace('_',' '));roleCard.setTextColor("MAFIA".equals(role)?0xFFFF786F:"DOCTOR".equals(role)?color(R.color.panoti_cyan):color(R.color.panoti_lime));String result=snapshot.getString("investigationResult");voteLabel.setText(result==null?roleHint(role):"INVESTIGATION  /  "+result);}}));
+        listeners.add(room.collection("nightActions").document(uid).addSnapshotListener((snapshot,error)->{
+            if(error==null){nightActionSubmitted=snapshot!=null&&snapshot.exists();if("NIGHT".equals(phase))refreshActions();}
+        }));
         listeners.add(room.collection("votes").document(uid).addSnapshotListener((snapshot,error)->{
             if(error==null){voteSubmitted=snapshot!=null&&snapshot.exists();if("VOTING".equals(phase))refreshActions();}
         }));
@@ -91,7 +95,7 @@ public class MafiaActivity extends AppCompatActivity {
         if(isHost()&&"NIGHT".equals(phase))action("SUNRISE  /  RESOLVE NIGHT",this::resolveNight);
         if(isHost()&&"DAY".equals(phase))action("OPEN TOWN VOTE",this::openVoting);
         if(isHost()&&"VOTING".equals(phase))action("COUNT THE VOTES",this::resolveVotes);
-        if(!isHost()&&"NIGHT".equals(phase)&&roleLoaded&&!"VILLAGER".equals(role))action("MAKE YOUR NIGHT CHOICE",this::nightChoice);
+        if(!isHost()&&"NIGHT".equals(phase)&&roleLoaded&&!"VILLAGER".equals(role)&&!nightActionSubmitted)action("MAKE YOUR NIGHT CHOICE",this::nightChoice);
         if(!isHost()&&"VOTING".equals(phase)&&!voteSubmitted)addVoteChoices();
         if(isHost()&&"RESULT".equals(phase))action("PLAY AGAIN",this::startGame);
     }
