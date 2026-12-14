@@ -1,0 +1,123 @@
+package com.panoti.app;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
+import com.google.android.gms.nearby.Nearby;
+import com.google.android.gms.nearby.connection.ConnectionInfo;
+import com.google.android.gms.nearby.connection.ConnectionLifecycleCallback;
+import com.google.android.gms.nearby.connection.ConnectionResolution;
+import com.google.android.gms.nearby.connection.ConnectionsClient;
+import com.google.android.gms.nearby.connection.ConnectionsStatusCodes;
+import com.google.android.gms.nearby.connection.DiscoveredEndpointInfo;
+import com.google.android.gms.nearby.connection.EndpointDiscoveryCallback;
+import com.google.android.gms.nearby.connection.Payload;
+import com.google.android.gms.nearby.connection.PayloadCallback;
+import com.google.android.gms.nearby.connection.PayloadTransferUpdate;
+import com.google.android.gms.nearby.connection.Strategy;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+public class OfflineRadioActivity extends AppCompatActivity {
+    private static final int PERMISSION_REQUEST=71;
+    private static final String SERVICE_ID="com.panoti.app.radio";
+    private final Set<String> connected=new HashSet<>();
+    private final Map<String,String> discovered=new HashMap<>();
+    private ConnectionsClient client;
+    private LinearLayout peerList,feed;
+    private EditText composer;
+    private TextView status;
+    private String localName="PANOTI PLAYER";
+
+    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+    private int color(int id){return ContextCompat.getColor(this,id);}
+    private android.graphics.drawable.GradientDrawable shape(int fill,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));return d;}
+    private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",bold?1:0));return t;}
+
+    @Override protected void onCreate(Bundle state){super.onCreate(state);client=Nearby.getConnectionsClient(this);String email=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser()==null?null:com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getEmail();if(email!=null&&email.contains("@"))localName=email.substring(0,email.indexOf('@'));render();requestPermissionsIfNeeded();}
+    private void render(){
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(color(R.color.panoti_bg));
+        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(22),dp(25),dp(22),dp(28));
+        TextView back=text("←  BACK TO PANOTI",11,color(R.color.panoti_lime),true);page.addView(back);back.setOnClickListener(v->finish());
+        TextView brand=text("PANOTI.",27,color(R.color.panoti_lime),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(20);page.addView(brand,bp);
+        TextView kicker=text("NO SIGNAL  /  NO PROBLEM",10,color(R.color.panoti_cyan),true);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(28);page.addView(kicker,kp);
+        TextView title=text("OFFLINE RADIO.",34,color(R.color.panoti_text),true);page.addView(title);
+        TextView copy=text("A tiny campus broadcast. Find nearby PANOTI players and pass messages device-to-device. Internet and Firebase are not used for the radio link.",13,color(R.color.panoti_muted),false);copy.setLineSpacing(dp(3),1f);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(7);page.addView(copy,cp);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(15),dp(15),dp(15),dp(15));panel.setBackground(shape(color(R.color.panoti_surface),17));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(22);page.addView(panel,pp);
+        status=text("RADIO STANDBY  /  GRANT NEARBY PERMISSIONS",10,color(R.color.panoti_lime),true);panel.addView(status);
+        TextView onAir=text("GO ON AIR  /  ADVERTISE",12,color(R.color.panoti_bg),true);onAir.setGravity(Gravity.CENTER);onAir.setBackground(shape(color(R.color.panoti_lime),12));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(49));ap.topMargin=dp(13);panel.addView(onAir,ap);onAir.setOnClickListener(v->startAdvertising());
+        TextView tune=text("TUNE IN  /  FIND PLAYERS",12,color(R.color.panoti_text),true);tune.setGravity(Gravity.CENTER);tune.setBackground(shape(color(R.color.panoti_surface_2),12));LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(-1,dp(49));dp.topMargin=dp(8);panel.addView(tune,dp);tune.setOnClickListener(v->startDiscovery());
+        TextView stop=text("STOP RADIO",10,color(R.color.panoti_muted),true);stop.setGravity(Gravity.CENTER);LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(-1,dp(40));stp.topMargin=dp(6);panel.addView(stop,stp);stop.setOnClickListener(v->stopRadio());
+        TextView peers=text("NEARBY FREQUENCIES",11,color(R.color.panoti_text),true);LinearLayout.LayoutParams ph=new LinearLayout.LayoutParams(-1,-2);ph.topMargin=dp(27);page.addView(peers,ph);
+        peerList=new LinearLayout(this);peerList.setOrientation(1);LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(-1,-2);pl.topMargin=dp(8);page.addView(peerList,pl);
+        TextView chat=text("RADIO CHAT  /  LOCAL ONLY",11,color(R.color.panoti_text),true);LinearLayout.LayoutParams ch=new LinearLayout.LayoutParams(-1,-2);ch.topMargin=dp(26);page.addView(chat,ch);
+        feed=new LinearLayout(this);feed.setOrientation(1);feed.setPadding(dp(12),dp(10),dp(12),dp(10));feed.setBackground(shape(color(R.color.panoti_surface),15));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(180));fp.topMargin=dp(8);page.addView(feed,fp);
+        LinearLayout input=new LinearLayout(this);input.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(50));ip.topMargin=dp(9);page.addView(input,ip);
+        composer=new EditText(this);composer.setSingleLine(true);composer.setTextColor(color(R.color.panoti_text));composer.setHintTextColor(color(R.color.panoti_muted));composer.setHint("Transmit a message...");composer.setPadding(dp(12),0,dp(12),0);composer.setBackground(shape(color(R.color.panoti_surface_2),12));input.addView(composer,new LinearLayout.LayoutParams(0,-1,1));
+        TextView send=text("SEND",10,color(R.color.panoti_bg),true);send.setGravity(Gravity.CENTER);send.setBackground(shape(color(R.color.panoti_cyan),12));LinearLayout.LayoutParams sendp=new LinearLayout.LayoutParams(dp(70),-1);sendp.leftMargin=dp(8);input.addView(send,sendp);send.setOnClickListener(v->sendMessage());
+        scroll.addView(page);setContentView(scroll);addLine("SYSTEM","Radio is local to nearby devices. Keep this screen open while broadcasting.");
+    }
+    private void requestPermissionsIfNeeded(){
+        ArrayList<String> missing=new ArrayList<>();
+        if(Build.VERSION.SDK_INT>=31){for(String p:new String[]{Manifest.permission.BLUETOOTH_ADVERTISE,Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_SCAN})if(ContextCompat.checkSelfPermission(this,p)!=PackageManager.PERMISSION_GRANTED)missing.add(p);}
+        if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(this,Manifest.permission.NEARBY_WIFI_DEVICES)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.NEARBY_WIFI_DEVICES);
+        if(Build.VERSION.SDK_INT<=30&&ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        if(!missing.isEmpty())ActivityCompat.requestPermissions(this,missing.toArray(new String[0]),PERMISSION_REQUEST);
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==PERMISSION_REQUEST){boolean ok=true;for(int result:results)if(result!=PackageManager.PERMISSION_GRANTED)ok=false;if(!ok)toast("Nearby permissions are required to use Offline Radio.");else status.setText("RADIO READY  /  CHOOSE A FREQUENCY");}}
+    private void startAdvertising(){
+        if(!hasPermissions()){requestPermissionsIfNeeded();return;}
+        client.startAdvertising(localName,SERVICE_ID,connectionCallback,new com.google.android.gms.nearby.connection.AdvertisingOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build())
+                .addOnSuccessListener(v->{status.setText("ON AIR  /  YOUR CREW CAN FIND YOU");addLine("SYSTEM","You're broadcasting. Invite friends to TUNE IN.");})
+                .addOnFailureListener(e->{status.setText("RADIO ERROR");toast(e.getLocalizedMessage());});
+    }
+    private void startDiscovery(){
+        if(!hasPermissions()){requestPermissionsIfNeeded();return;}
+        client.startDiscovery(SERVICE_ID,discoveryCallback,new com.google.android.gms.nearby.connection.DiscoveryOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build())
+                .addOnSuccessListener(v->{status.setText("SCANNING  /  LISTENING FOR PLAYERS");})
+                .addOnFailureListener(e->{status.setText("SCAN ERROR");toast(e.getLocalizedMessage());});
+    }
+    private boolean hasPermissions(){
+        if(Build.VERSION.SDK_INT>=31&&(ContextCompat.checkSelfPermission(this,Manifest.permission.BLUETOOTH_ADVERTISE)!=PackageManager.PERMISSION_GRANTED||ContextCompat.checkSelfPermission(this,Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED||ContextCompat.checkSelfPermission(this,Manifest.permission.BLUETOOTH_SCAN)!=PackageManager.PERMISSION_GRANTED))return false;
+        return Build.VERSION.SDK_INT<33||ContextCompat.checkSelfPermission(this,Manifest.permission.NEARBY_WIFI_DEVICES)==PackageManager.PERMISSION_GRANTED;
+    }
+    private final EndpointDiscoveryCallback discoveryCallback=new EndpointDiscoveryCallback(){
+        @Override public void onEndpointFound(String id,DiscoveredEndpointInfo info){runOnUiThread(()->{discovered.put(id,info.getEndpointName());renderPeers();});}
+        @Override public void onEndpointLost(String id){runOnUiThread(()->{discovered.remove(id);renderPeers();});}
+    };
+    private final ConnectionLifecycleCallback connectionCallback=new ConnectionLifecycleCallback(){
+        @Override public void onConnectionInitiated(String id,ConnectionInfo info){runOnUiThread(()->new android.app.AlertDialog.Builder(OfflineRadioActivity.this).setTitle("Connect to "+info.getEndpointName()+"?").setMessage("Compare this safety code on both devices: "+info.getAuthenticationDigits()).setPositiveButton("MATCH / CONNECT",(d,w)->client.acceptConnection(id,payloadCallback)).setNegativeButton("REJECT",(d,w)->client.rejectConnection(id)).show());}
+        @Override public void onConnectionResult(String id,ConnectionResolution result){runOnUiThread(()->{if(result.getStatus().getStatusCode()==ConnectionsStatusCodes.STATUS_OK){connected.add(id);status.setText("CONNECTED  /  "+connected.size()+" DEVICE(S)");addLine("SYSTEM","Connected to "+discovered.getOrDefault(id,"PANOTI PLAYER"));renderPeers();}else toast("Connection was not completed.");});}
+        @Override public void onDisconnected(String id){runOnUiThread(()->{connected.remove(id);status.setText("DEVICE DISCONNECTED");renderPeers();});}
+    };
+    private final PayloadCallback payloadCallback=new PayloadCallback(){
+        @Override public void onPayloadReceived(String id,Payload payload){if(payload.getType()==Payload.Type.BYTES&&payload.asBytes()!=null){String message=new String(payload.asBytes(),StandardCharsets.UTF_8);runOnUiThread(()->addLine(discovered.getOrDefault(id,"CREW"),message));}}
+        @Override public void onPayloadTransferUpdate(String id,PayloadTransferUpdate update){}
+    };
+    private void renderPeers(){
+        peerList.removeAllViews();if(discovered.isEmpty()){TextView none=text("No devices in range yet. One player goes ON AIR; others TUNE IN.",12,color(R.color.panoti_muted),false);peerList.addView(none);return;}
+        for(Map.Entry<String,String> e:discovered.entrySet()){String id=e.getKey();TextView row=text((connected.contains(id)?"● CONNECTED  /  ":"＋ CONNECT  /  ")+e.getValue(),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(14),dp(13),dp(14));row.setBackground(shape(color(R.color.panoti_surface),13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);peerList.addView(row,p);row.setOnClickListener(v->{if(connected.contains(id))return;client.requestConnection(localName,id,connectionCallback).addOnFailureListener(err->toast(err.getLocalizedMessage()));});}
+    }
+    private void sendMessage(){String message=composer.getText().toString().trim();if(message.isEmpty())return;if(connected.isEmpty()){toast("Connect to at least one nearby player first.");return;}byte[] bytes=(localName+": "+message).getBytes(StandardCharsets.UTF_8);client.sendPayload(new HashSet<>(connected),Payload.fromBytes(bytes)).addOnSuccessListener(v->{addLine("YOU",message);composer.setText("");}).addOnFailureListener(e->toast(e.getLocalizedMessage()));}
+    private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
+    private void stopRadio(){client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
+    private void toast(String s){Toast.makeText(this,s==null?"Nearby radio update":s,Toast.LENGTH_LONG).show();}
+    @Override protected void onDestroy(){stopRadio();super.onDestroy();}
+}
