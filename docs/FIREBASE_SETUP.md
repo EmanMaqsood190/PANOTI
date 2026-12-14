@@ -46,7 +46,10 @@ The Android project is now wired to the Firebase SDK:
 - Creating a room writes a six-character code, room metadata, and the host membership.
 - Joining a room code adds the signed-in player to the room.
 - The lobby listens to Firestore and updates the player list live.
-- The host can start a room once at least two players have joined; players can leave, and the host can close the room.
+- The host can start a room once the selected game has enough players; players can leave, and the host can close the room.
+- Imposter rooms require at least three players and open the live Imposter game screen after the host starts the room.
+- Imposter secret roles are assigned by trusted Firebase Cloud Functions and are readable only by the player who owns each private document.
+- Imposter voting is submitted and resolved by callable Cloud Functions; clients cannot write vote records directly.
 - Tap the circular player avatar on the Home screen to sign out.
 
 Your local `app/google-services.json` is required for Gradle sync and runtime configuration. It is intentionally ignored by Git and must remain on your computer.
@@ -57,7 +60,28 @@ In Android Studio:
 3. If Android Studio reports that Email/Password is not enabled, go to Firebase Console > Authentication > Sign-in method and enable it.
 4. Run the app on a device/emulator with internet access.
 
-## 5. Publish the first Firestore security rules
+## 5. Deploy the Imposter backend (Cloud Functions)
+
+The Imposter game uses trusted server functions to assign secret roles and tally votes. This prevents a modified client from choosing its own role or reading another player's secret. Cloud Functions deployment requires the Firebase **Blaze (pay-as-you-go)** plan and a linked billing account. Usage may fit within no-cost quotas, but deployment/storage and usage beyond free allowances can incur charges. Before enabling billing, review Firebase pricing and configure budget alerts/spend controls.
+
+On your computer, install Node.js 20 and the Firebase CLI, then open the PANOTI project folder in a terminal:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use YOUR_FIREBASE_PROJECT_ID
+cd functions
+npm install
+npm run build
+cd ..
+firebase deploy --only functions
+```
+
+Replace `YOUR_FIREBASE_PROJECT_ID` with the actual Project ID shown in Firebase Project settings. Do not share service-account keys. The four callable functions are `startImposterRound`, `openImposterVoting`, `submitImposterVote`, and `resolveImposterVote`.
+
+Official guides: https://firebase.google.com/docs/functions/get-started and https://firebase.google.com/docs/projects/billing/firebase-pricing-plans.
+
+## 6. Publish the Firestore security rules
 
 The repository includes `firestore.rules`. In Firebase Console:
 1. Open **Firestore Database > Rules**.
@@ -66,20 +90,20 @@ The repository includes `firestore.rules`. In Firebase Console:
 
 These rules allow signed-in users to read lobby metadata and room membership, while only the host can create or update a room and each player can create their own membership document. Room codes are readable only to signed-in users. Private player documents are owner-only. Chat and friend-request collections remain denied by default until their features and specific rules are implemented. Do not loosen the rules to public access.
 
-## 5. Verify the connection
+## 7. Verify the connection
 
 1. Run the app on an emulator/device with Google Play services.
 2. In Authentication > Users, confirm that a test account appears after sign-up is implemented.
 3. In Firestore > Data, confirm that the profile document appears after profile creation is implemented.
 4. Test with two separate accounts before relying on rooms or friend requests.
 
-## 6. Security rules — do not use open test rules
+## 8. Security rules — do not use open test rules
 
 The rules must be designed around authenticated users, room membership, and private per-player game state. Do not publish rules such as `allow read, write: if true`. Do not rely on hiding UI elements as security.
 
-A safe first milestone is to allow each signed-in user to read/write only their own profile, then add room membership rules as the room workflow is implemented and tested. For rooms, validate the host and membership on the server-side rules; private role documents must be readable only by their owning UID. Rules should be tested in the Firebase Emulator Suite before a public release.
+A safe first milestone is to allow each signed-in user to read/write only their own profile, then add room membership rules as the room workflow is implemented and tested. For rooms, validate the host and membership in rules; private role documents must be readable only by their owning UID and writable only by trusted Cloud Functions. Rules should be tested in the Firebase Emulator Suite before a public release.
 
-## 7. What I need from you
+## 9. What I need from you
 
 When you finish the Firebase Console steps, tell me only:
 - Firebase project created: yes/no
