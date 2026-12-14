@@ -25,6 +25,7 @@ import com.google.firebase.firestore.Query;
 
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 public class RoomLobbyActivity extends AppCompatActivity {
     public static final String EXTRA_ROOM_ID = "room_id";
@@ -38,6 +39,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
     private TextView startButton;
     private TextView leaveButton;
     private TextView reportsButton;
+    private TextView historyButton;
     private boolean isHost;
     private ListenerRegistration registration;
     private boolean gameOpened;
@@ -178,6 +180,14 @@ public class RoomLobbyActivity extends AppCompatActivity {
         content.addView(reportsButton, reportsParams);
         reportsButton.setVisibility(android.view.View.GONE);
         reportsButton.setOnClickListener(v -> reviewReports());
+        historyButton = text("MODERATION HISTORY", 11, color(R.color.panoti_text), true);
+        historyButton.setGravity(Gravity.CENTER);
+        historyButton.setBackground(rounded(surface, color(R.color.panoti_surface_2), 14));
+        LinearLayout.LayoutParams historyParams = new LinearLayout.LayoutParams(-1, dp(44));
+        historyParams.topMargin = dp(8);
+        content.addView(historyButton, historyParams);
+        historyButton.setVisibility(android.view.View.GONE);
+        historyButton.setOnClickListener(v -> showModerationHistory());
 
         startButton = text("START GAME  ↗", 13, bg, true);
         startButton.setGravity(Gravity.CENTER);
@@ -238,6 +248,53 @@ public class RoomLobbyActivity extends AppCompatActivity {
         setContentView(root);
     }
 
+
+    private void logModerationEvent(String action, String targetUid, String targetName) {
+        String actorUid = FirebaseAuth.getInstance().getUid();
+        if (actorUid == null || !isHost) return;
+        Map<String, Object> event = new HashMap<>();
+        event.put("actorUid", actorUid);
+        event.put("action", action);
+        event.put("targetUid", targetUid == null ? "" : targetUid);
+        event.put("targetName", targetName == null ? "" : targetName);
+        event.put("createdAt", FieldValue.serverTimestamp());
+        FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+                .collection("moderationEvents").add(event)
+                .addOnFailureListener(error -> Toast.makeText(this,
+                        "Action completed, but audit entry could not be saved: " + error.getLocalizedMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void showModerationHistory() {
+        if (!isHost) return;
+        FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+                .collection("moderationEvents").orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(30).get().addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        new AlertDialog.Builder(this).setTitle("MODERATION HISTORY")
+                                .setMessage("No moderation actions have been recorded yet.")
+                                .setPositiveButton("CLOSE", null).show();
+                        return;
+                    }
+                    StringBuilder history = new StringBuilder();
+                    for (com.google.firebase.firestore.DocumentSnapshot event : snapshot.getDocuments()) {
+                        String action = event.getString("action");
+                        String target = event.getString("targetName");
+                        com.google.firebase.Timestamp time = event.getTimestamp("createdAt");
+                        history.append(action == null ? "ACTION" : action.replace('_', ' '))
+                                .append("  /  ").append(target == null ? "Player" : target);
+                        if (time != null) history.append("  /  ").append(
+                                new java.text.SimpleDateFormat("dd MMM, HH:mm", java.util.Locale.getDefault()).format(time.toDate()));
+                        history.append("\\n");
+                    }
+                    new AlertDialog.Builder(this).setTitle("MODERATION HISTORY / LAST 30")
+                            .setMessage(history.toString())
+                            .setPositiveButton("CLOSE", null).show();
+                }).addOnFailureListener(error -> Toast.makeText(this,
+                        "Could not load moderation history: " + error.getLocalizedMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
     private void reviewReports() {
         if (!isHost) return;
         FirebaseFirestore.getInstance().collection("rooms").document(roomId).collection("reports")
@@ -267,7 +324,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
                                 }
                                 report.getReference().update("status", "REVIEWED",
                                         "reviewedAt", FieldValue.serverTimestamp())
-                                        .addOnSuccessListener(done -> Toast.makeText(this, "Report marked reviewed.", Toast.LENGTH_SHORT).show())
+                                        .addOnSuccessListener(done -> { logModerationEvent("REPORT_REVIEWED", report.getString("reportedUid"), report.getString("reason")); Toast.makeText(this, "Report marked reviewed.", Toast.LENGTH_SHORT).show(); })
                                         .addOnFailureListener(error -> Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show());
                             }).setNegativeButton("CLOSE", null).show();
                 })
@@ -279,6 +336,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
         String hostCheckUid = FirebaseAuth.getInstance().getCurrentUser() == null ? "" : FirebaseAuth.getInstance().getCurrentUser().getUid();
         isHost = hostCheckUid.equals(String.valueOf(room.get("hostUid")));
         if (reportsButton != null) reportsButton.setVisibility(isHost ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (historyButton != null) historyButton.setVisibility(isHost ? android.view.View.VISIBLE : android.view.View.GONE);
         Object game = room.get("gameType");
         if (game != null) {
             gameTitle.setText(String.valueOf(game).toUpperCase() + " ROOM");
@@ -358,6 +416,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
                 mute.setOnClickListener(v -> FirebaseFirestore.getInstance()
                         .collection("rooms").document(roomId).collection("members")
                         .document(memberUid).update("isMuted", !muted)
+                        .addOnSuccessListener(unused -> logModerationEvent(muted ? "UNMUTE" : "MUTE", memberUid, name))
                         .addOnFailureListener(error -> Toast.makeText(this,
                                 error.getLocalizedMessage(), Toast.LENGTH_LONG).show()));
                 TextView kick = text("KICK", 9, 0xFFFF786F, true);
@@ -371,6 +430,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
                         .setPositiveButton("REMOVE", (dialog, which) ->
                                 FirebaseFirestore.getInstance().collection("rooms").document(roomId)
                                         .collection("members").document(memberUid).delete()
+                                        .addOnSuccessListener(unused -> logModerationEvent("KICK", memberUid, name))
                                         .addOnFailureListener(error -> Toast.makeText(this,
                                                 error.getLocalizedMessage(), Toast.LENGTH_LONG).show()))
                         .show());
