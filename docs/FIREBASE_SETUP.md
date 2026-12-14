@@ -1,6 +1,6 @@
 # Firebase setup for PANOTI (owner checklist)
 
-This repository currently has no Firebase project credentials and Firebase is not connected yet. You must create the Firebase project in your own Google account. Never send passwords, service-account private keys, or Google account credentials in chat.
+PANOTI uses Firebase Authentication and Cloud Firestore on the Firebase Spark (no-cost) plan. No billing account or Cloud Functions deployment is required for the current app architecture. You must create the Firebase project in your own Google account. Never send passwords, service-account private keys, or Google account credentials in chat.
 
 ## 1. Create the Firebase project
 
@@ -48,8 +48,8 @@ The Android project is now wired to the Firebase SDK:
 - The lobby listens to Firestore and updates the player list live.
 - The host can start a room once the selected game has enough players; players can leave, and the host can close the room.
 - Imposter rooms require at least three players and open the live Imposter game screen after the host starts the room.
-- Imposter secret roles are assigned by trusted Firebase Cloud Functions and are readable only by the player who owns each private document.
-- Imposter voting is submitted and resolved by callable Cloud Functions; clients cannot write vote records directly.
+- Imposter uses a host-moderator model so the game can run without Cloud Functions or a billing account. The host is a moderator, not a player; at least three other players are required. Players can read only their own private role. The moderator can assign and inspect roles and resolve votes.
+- Players submit one vote each through Firestore; the moderator can read the vote collection to tally results. This is a trusted-host design, not a tamper-proof competitive system.
 - Tap the circular player avatar on the Home screen to sign out.
 
 Your local `app/google-services.json` is required for Gradle sync and runtime configuration. It is intentionally ignored by Git and must remain on your computer.
@@ -60,28 +60,7 @@ In Android Studio:
 3. If Android Studio reports that Email/Password is not enabled, go to Firebase Console > Authentication > Sign-in method and enable it.
 4. Run the app on a device/emulator with internet access.
 
-## 5. Deploy the Imposter backend (Cloud Functions)
-
-The Imposter game uses trusted server functions to assign secret roles and tally votes. This prevents a modified client from choosing its own role or reading another player's secret. Cloud Functions deployment requires the Firebase **Blaze (pay-as-you-go)** plan and a linked billing account. Usage may fit within no-cost quotas, but deployment/storage and usage beyond free allowances can incur charges. Before enabling billing, review Firebase pricing and configure budget alerts/spend controls.
-
-On your computer, install Node.js 20 and the Firebase CLI, then open the PANOTI project folder in a terminal:
-
-```bash
-npm install -g firebase-tools
-firebase login
-firebase use YOUR_FIREBASE_PROJECT_ID
-cd functions
-npm install
-npm run build
-cd ..
-firebase deploy --only functions
-```
-
-Replace `YOUR_FIREBASE_PROJECT_ID` with the actual Project ID shown in Firebase Project settings. Do not share service-account keys. The four callable functions are `startImposterRound`, `openImposterVoting`, `submitImposterVote`, and `resolveImposterVote`.
-
-Official guides: https://firebase.google.com/docs/functions/get-started and https://firebase.google.com/docs/projects/billing/firebase-pricing-plans.
-
-## 6. Publish the Firestore security rules
+## 5. Free-plan gameplay architecture\n\nPANOTI deliberately avoids Firebase Cloud Functions so the app does not require the Blaze plan or a billing account. The Imposter host acts as a moderator and is excluded from the round; at least three other players are required. The moderator assigns private roles and tallies votes. Security Rules allow each player to read only their own role while the moderator can read role documents and votes. This is suitable for a trusted campus host, but it is not a tamper-proof competitive backend.\n\n## 6. Publish the Firestore security rules
 
 The repository includes `firestore.rules`. In Firebase Console:
 1. Open **Firestore Database > Rules**.
@@ -101,7 +80,7 @@ These rules allow signed-in users to read lobby metadata and room membership, wh
 
 The rules must be designed around authenticated users, room membership, and private per-player game state. Do not publish rules such as `allow read, write: if true`. Do not rely on hiding UI elements as security.
 
-A safe first milestone is to allow each signed-in user to read/write only their own profile, then add room membership rules as the room workflow is implemented and tested. For rooms, validate the host and membership in rules; private role documents must be readable only by their owning UID and writable only by trusted Cloud Functions. Rules should be tested in the Firebase Emulator Suite before a public release.
+A safe first milestone is to allow each signed-in user to read/write only their own profile, then add room membership rules as the room workflow is implemented and tested. For rooms, validate the host and membership in rules; private role documents must be readable only by their owning UID and writable only by the room's trusted moderator. Rules should be tested in the Firebase Emulator Suite before a public release.
 
 ## 9. What I need from you
 
