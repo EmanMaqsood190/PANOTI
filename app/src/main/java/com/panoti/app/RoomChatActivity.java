@@ -1,0 +1,73 @@
+package com.panoti.app;
+
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Query;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class RoomChatActivity extends AppCompatActivity {
+    public static final String EXTRA_ROOM_ID="chat_room_id";
+    private final FirebaseFirestore db=FirebaseFirestore.getInstance();
+    private ListenerRegistration messagesListener;
+    private String roomId,uid,displayName="Player";
+    private LinearLayout messages;
+    private EditText composer;
+    private ScrollView scroll;
+    private int rendered=0;
+    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+    private int color(int id){return ContextCompat.getColor(this,id);}
+    private GradientDrawable shape(int fill,int radius){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));return d;}
+    private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(Typeface.create("sans-serif-condensed",bold?Typeface.BOLD:Typeface.NORMAL));return t;}
+
+    @Override protected void onCreate(Bundle state){super.onCreate(state);roomId=getIntent().getStringExtra(EXTRA_ROOM_ID);if(roomId==null||FirebaseAuth.getInstance().getCurrentUser()==null){finish();return;}uid=FirebaseAuth.getInstance().getCurrentUser().getUid();db.collection("users").document(uid).get().addOnSuccessListener(p->{String n=p.getString("displayName");if(n!=null)displayName=n;});render();listen();}
+    private void render(){
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(color(R.color.panoti_bg));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(20),dp(18),dp(20),dp(15));
+        TextView back=text("←",24,color(R.color.panoti_lime),true);header.addView(back);back.setOnClickListener(v->finish());
+        LinearLayout title=new LinearLayout(this);title.setOrientation(1);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(14);header.addView(title,tp);
+        title.addView(text("THE CREW CHAT",15,color(R.color.panoti_text),true));title.addView(text("ROOM ONLY  /  LIVE",9,color(R.color.panoti_lime),true));root.addView(header);
+        scroll=new ScrollView(this);scroll.setFillViewport(false);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(dp(16),dp(12),dp(16),dp(20));scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout inputBar=new LinearLayout(this);inputBar.setGravity(Gravity.CENTER_VERTICAL);inputBar.setPadding(dp(12),dp(10),dp(12),dp(12));inputBar.setBackgroundColor(color(R.color.panoti_surface));
+        composer=new EditText(this);composer.setSingleLine(true);composer.setTextSize(14);composer.setTextColor(color(R.color.panoti_text));composer.setHintTextColor(color(R.color.panoti_muted));composer.setHint("Drop a message...");composer.setPadding(dp(14),0,dp(14),0);composer.setBackground(shape(color(R.color.panoti_surface_2),14));inputBar.addView(composer,new LinearLayout.LayoutParams(0,dp(48),1));
+        TextView send=text("SEND  ↗",11,color(R.color.panoti_bg),true);send.setGravity(Gravity.CENTER);send.setBackground(shape(color(R.color.panoti_lime),12));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(82),dp(48));sp.leftMargin=dp(8);inputBar.addView(send,sp);send.setOnClickListener(v->sendMessage());root.addView(inputBar);setContentView(root);
+    }
+    private void listen(){
+        messagesListener=db.collection("rooms").document(roomId).collection("messages").orderBy("createdAt",Query.Direction.ASCENDING).limitToLast(100)
+                .addSnapshotListener((snapshots,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}if(snapshots==null)return;
+                    if(snapshots.getDocumentChanges().isEmpty()&&rendered==snapshots.size())return;
+                    messages.removeAllViews();rendered=snapshots.size();
+                    for(DocumentSnapshot d:snapshots.getDocuments()){String sender=d.getString("senderUid");String name=d.getString("displayName");String body=d.getString("text");boolean mine=uid.equals(sender);
+                        LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(1);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(color(mine?R.color.panoti_surface_2:R.color.panoti_surface),14));
+                        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(7);bp.leftMargin=mine?dp(42):0;bp.rightMargin=mine?0:dp(42);messages.addView(bubble,bp);
+                        bubble.addView(text(mine?"YOU":(name==null?"PLAYER":name.toUpperCase()),9,mine?color(R.color.panoti_lime):color(R.color.panoti_cyan),true));
+                        TextView content=text(body==null?"":body,14,color(R.color.panoti_text),false);content.setPadding(0,dp(4),0,0);bubble.addView(content);
+                    }
+                    scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
+                });
+    }
+    private void sendMessage(){
+        String body=composer.getText().toString().trim();if(body.isEmpty())return;if(body.length()>500){composer.setError("Keep messages under 500 characters");return;}
+        composer.setEnabled(false);Map<String,Object> message=new HashMap<>();message.put("senderUid",uid);message.put("displayName",displayName);message.put("text",body);message.put("createdAt",FieldValue.serverTimestamp());
+        db.collection("rooms").document(roomId).collection("messages").add(message).addOnSuccessListener(ref->{composer.setText("");composer.setEnabled(true);}).addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
+    }
+    private void toast(String s){Toast.makeText(this,s==null?"PANOTI chat":s,Toast.LENGTH_LONG).show();}
+    @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();super.onDestroy();}
+}
