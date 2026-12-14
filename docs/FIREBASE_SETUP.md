@@ -75,7 +75,7 @@ PANOTI deliberately avoids Firebase Cloud Functions so the app does not require 
 
 Barf Pani uses the host-moderator model for QR-based freeze and manual unfreeze actions. Hide & Seek stores only the campus zone centre in the room; each hider's exact GPS position is checked locally. QR tags identify a player and room, not their location. Mafia uses private role documents and host-moderated night resolution.
 
-Offline Radio uses Google Nearby Connections for direct device-to-device text. It is separate from Firebase and does not use Firestore or Cloud Functions for radio messages. The Nearby SDK and Google Code Scanner use Google Play services and device permissions, not a Firebase billing plan.
+Offline Radio uses Google Nearby Connections for direct device-to-device text, short voice notes and foreground live voice. Live voice streams small PCM audio frames to paired peers while the radio screen remains open; it is not a background calling service and still requires real-device testing for echo, latency and compatibility. Radio content is separate from Firebase and does not use Firestore or Cloud Functions. The Nearby SDK and Google Code Scanner use Google Play services and device permissions, not a Firebase billing plan.
 
 ## 6. Publish the Firestore security rules
 
