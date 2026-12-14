@@ -56,6 +56,12 @@ service cloud.firestore {
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught', 'caughtAt'])
+            && request.resource.data.isCaught == true)
+          || (signedIn()
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.seekerUid == request.auth.uid
+            && request.auth.uid != get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught', 'caughtAt'])
             && request.resource.data.isCaught == true);
         allow delete: if signedIn()
           && (request.auth.uid == memberUid
