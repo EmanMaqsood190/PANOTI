@@ -38,6 +38,7 @@ public class AuthActivity extends AppCompatActivity {
     private TextView title;
     private TextView subtitle;
     private TextView modeSwitch;
+    private TextView resetPasswordButton;
     private Button submitButton;
     private ProgressBar progress;
     private boolean isRegisterMode = true;
@@ -116,6 +117,17 @@ public class AuthActivity extends AppCompatActivity {
         addField(content, emailInput, 12);
         addField(content, passwordInput, 12);
 
+        resetPasswordButton = new TextView(this);
+        resetPasswordButton.setText("FORGOT PASSWORD?");
+        resetPasswordButton.setTextColor(lime);
+        resetPasswordButton.setTextSize(10);
+        resetPasswordButton.setTypeface(Typeface.DEFAULT_BOLD);
+        resetPasswordButton.setGravity(Gravity.END);
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(-1, -2);
+        resetParams.topMargin = dp(8);
+        content.addView(resetPasswordButton, resetParams);
+        resetPasswordButton.setOnClickListener(v -> sendPasswordReset());
+
         submitButton = new Button(this);
         submitButton.setTextColor(bg);
         submitButton.setTextSize(14);
@@ -193,10 +205,33 @@ public class AuthActivity extends AppCompatActivity {
                 ? "One account. Your campus crew. Endless chaos."
                 : "Sign in and get back to your crew.");
         nameInput.setVisibility(isRegisterMode ? View.VISIBLE : View.GONE);
+        resetPasswordButton.setVisibility(isRegisterMode ? View.GONE : View.VISIBLE);
         submitButton.setText(isRegisterMode ? "CREATE ACCOUNT  ↗" : "SIGN IN  ↗");
         modeSwitch.setText(isRegisterMode
                 ? "Already have an account?  SIGN IN"
                 : "New to PANOTI?  CREATE ACCOUNT");
+    }
+
+    private void sendPasswordReset() {
+        String email = emailInput.getText().toString().trim();
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            emailInput.setError("Enter your account email first");
+            return;
+        }
+        setLoading(true);
+        resetPasswordButton.setEnabled(false);
+        auth.sendPasswordResetEmail(email).addOnCompleteListener(this, task -> {
+            setLoading(false);
+            resetPasswordButton.setEnabled(true);
+            if (task.isSuccessful()) {
+                Toast.makeText(this, "If an account exists for that email, a reset link has been sent.",
+                        Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, task.getException() == null
+                        ? "Could not send a reset link. Try again."
+                        : task.getException().getLocalizedMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void submit() {
