@@ -37,7 +37,7 @@ PANOTI uses Firebase Authentication and Cloud Firestore on the Firebase Spark (n
 
 The Android project is now wired to the Firebase SDK:
 - Google Services Gradle plugin is configured.
-- Firebase Authentication and Cloud Firestore dependencies are included.
+- Firebase Authentication and Cloud Firestore dependencies are included. The app intentionally does not include Firebase Cloud Functions, so the current design stays on the no-billing Spark plan.
 - The app requests internet access.
 - The launcher opens a PANOTI sign-up/sign-in screen.
 - Registration creates an authenticated Firebase account and writes `users/{uid}` to Firestore.
@@ -67,7 +67,7 @@ The repository includes `firestore.rules`. In Firebase Console:
 2. Replace the editor contents with the complete contents of the repository's `firestore.rules` file.
 3. Click **Publish**.
 
-These rules allow signed-in users to read lobby metadata and room membership, while only the host can create or update a room and each player can create their own membership document. Room codes are readable only to signed-in users. Private player documents are owner-only. Chat and friend-request collections remain denied by default until their features and specific rules are implemented. Do not loosen the rules to public access.
+These rules allow signed-in users to read lobby metadata and room membership, while only the host can create or update a room and each player can create their own membership document. Room codes are readable only to signed-in users. Imposter private roles are readable by the role owner and host moderator; only the host can assign roles. Votes can be created once by their owner and are readable by the host moderator. Chat and friend-request collections remain denied by default until their features and specific rules are implemented. Do not loosen the rules to public access.
 
 ## 7. Verify the connection
 
