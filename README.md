@@ -7,13 +7,18 @@ PANOTI is a campus multiplayer party-game companion. This repository began as a 
 - Dark Neon Arcade design foundation and Home / Game Hub
 - Firebase Authentication email/password sign-up and sign-in screen (Spark no-billing plan)
 - Firestore player profile creation at `users/{uid}`
-- Signed-in Home screen, working Play/Friends/Scores/Profile navigation, profile details and sign-out action
+- Signed-in Home screen, Play/Friends/Scores/Profile navigation, public player cards and sign-out
+- Username-based friend requests, acceptance and XP leaderboard
+- Room-only live chat with host pre-game mute and kick controls
 - Owner-only player profiles and authenticated Firestore room/lobby rules
 - Transactional room creation with six-character join codes
 - Room-code joining and live Firestore player lobby
 - Host-controlled room start and member leave/host close flow
-- Imposter game screen with moderator-assigned private roles, discussion, voting and results (Firebase Spark-compatible; host is a non-playing moderator)
-- Barf Pani live match screen with host-controlled freeze/unfreeze states and player status updates
+- Imposter roles, discussion, voting and results (host moderator is not a player)
+- Barf Pani QR tags, host scanning, freeze/unfreeze and live player status
+- Hide & Seek GPS zone checks, local-only hider location and seeker QR tagging
+- Mafia private roles, night choices, doctor protection, detective checks and town voting
+- Nearby Connections Offline Radio for peer-to-peer text without internet
 - Game cards for Imposter, Hide & Seek, Barf Pani and Mafia
 
 ## Open in Android Studio
