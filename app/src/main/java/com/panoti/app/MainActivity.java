@@ -33,7 +33,17 @@ public class MainActivity extends AppCompatActivity {
         getWindow().setStatusBarColor(color(R.color.panoti_bg));
         getWindow().setNavigationBarColor(color(R.color.panoti_bg));
         showHome();
+        requestNotificationPermission();
+        PanotiMessagingService.registerCurrentToken(this);
         if (state == null) showOnboardingIfNeeded();
+    }
+
+    private void requestNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 84);
+        }
     }
 
     private void showOnboardingIfNeeded() {
