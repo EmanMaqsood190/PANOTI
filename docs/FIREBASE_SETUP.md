@@ -25,12 +25,12 @@ PANOTI uses Firebase Authentication and Cloud Firestore on the Firebase Spark (n
 2. Choose a region close to the expected users. This choice is difficult to change later; pick deliberately.
 3. Start in **production mode**, not test mode.
 4. The initial app data model will use:
-   - `users/{uid}`: public profile fields (displayName, username, photoUrl, createdAt).
-   - `friendRequests/{requestId}`: fromUid, toUid, status, createdAt.
-   - `rooms/{roomId}`: hostUid, joinCode, gameType, status, memberUids, createdAt.
-   - `rooms/{roomId}/members/{uid}`: uid, displayName, team, joinedAt.
-   - `rooms/{roomId}/messages/{messageId}`: senderUid, text, createdAt.
-   - `rooms/{roomId}/private/{uid}`: per-player secret game state. Never expose this to other players.
+   - `users/{uid}`: the player's private profile (displayName, username, email, photoUrl, createdAt).
+   - `rooms/{roomId}`: hostUid, gameType, status, maxPlayers, createdAt and gameState.
+   - `roomCodes/{code}`: roomId, createdBy and createdAt.
+   - `rooms/{roomId}/members/{uid}`: uid, displayName, role, joinedAt and game status such as isFrozen.
+   - `rooms/{roomId}/private/{uid}`: per-player secret game state. Players can read only their own role; the trusted host moderator can assign and inspect roles.
+   - `rooms/{roomId}/votes/{uid}`: one vote per player. The voter and host moderator can read it.
 5. Do not store passwords in Firestore. Firebase Authentication handles credentials.
 
 ## 4. Android Firebase integration (now in the repository)
@@ -47,10 +47,11 @@ The Android project is now wired to the Firebase SDK:
 - Joining a room code adds the signed-in player to the room.
 - The lobby listens to Firestore and updates the player list live.
 - The host can start a room once the selected game has enough players; players can leave, and the host can close the room.
-- Imposter rooms require at least three players and open the live Imposter game screen after the host starts the room.
+- Imposter rooms require one host moderator plus at least three participating players (four people total).
 - Imposter uses a host-moderator model so the game can run without Cloud Functions or a billing account. The host is a moderator, not a player; at least three other players are required. Players can read only their own private role. The moderator can assign and inspect roles and resolve votes.
+- Barf Pani has a live player list and host-controlled freeze/unfreeze controls. It requires one host moderator plus at least two participating players. QR tagging is not implemented yet.
 - Players submit one vote each through Firestore; the moderator can read the vote collection to tally results. This is a trusted-host design, not a tamper-proof competitive system.
-- Tap the circular player avatar on the Home screen to sign out.
+- Tap the circular player avatar on Home to open Profile, then use Sign Out.
 
 Your local `app/google-services.json` is required for Gradle sync and runtime configuration. It is intentionally ignored by Git and must remain on your computer.
 
@@ -67,7 +68,7 @@ The repository includes `firestore.rules`. In Firebase Console:
 2. Replace the editor contents with the complete contents of the repository's `firestore.rules` file.
 3. Click **Publish**.
 
-These rules allow signed-in users to read lobby metadata and room membership, while only the host can create or update a room and each player can create their own membership document. Room codes are readable only to signed-in users. Imposter private roles are readable by the role owner and host moderator; only the host can assign roles. Votes can be created once by their owner and are readable by the host moderator. Chat and friend-request collections remain denied by default until their features and specific rules are implemented. Do not loosen the rules to public access.
+These rules allow signed-in users to read a room by its ID and read its member list, while only the host can start or close a room. A player can join by creating their own membership document while the room is waiting. Room-code documents can be fetched by signed-in users but cannot be listed. Imposter private roles are readable by the role owner and host moderator; only the host can assign roles. Votes can be created once by their owner and are readable by the host moderator. Barf Pani freeze state can be changed only by the host during an active match. Chat and friend-request collections remain denied by default until their features and specific rules are implemented. Do not loosen the rules to public access.
 
 ## 7. Verify the connection
 
@@ -80,7 +81,7 @@ These rules allow signed-in users to read lobby metadata and room membership, wh
 
 The rules must be designed around authenticated users, room membership, and private per-player game state. Do not publish rules such as `allow read, write: if true`. Do not rely on hiding UI elements as security.
 
-A safe first milestone is to allow each signed-in user to read/write only their own profile, then add room membership rules as the room workflow is implemented and tested. For rooms, validate the host and membership in rules; private role documents must be readable only by their owning UID and writable only by the room's trusted moderator. Rules should be tested in the Firebase Emulator Suite before a public release.
+The current rules enforce owner-only profile access, room host controls, player-owned membership, owner-and-moderator access to private game roles, one-time player vote creation and host-only freeze controls. The host-moderator design requires trust in the host and is not tamper-proof. Rules should be tested in the Firebase Emulator Suite before a public release.
 
 ## 9. What I need from you
 
@@ -91,7 +92,7 @@ When you finish the Firebase Console steps, tell me only:
 - Email/Password Authentication enabled: yes/no
 - Firestore created: yes/no
 
-You do not need to paste the JSON file contents or any private keys into chat. Once you confirm, we can test registration and profile creation, then implement the room and friend workflows.
+You do not need to paste the JSON file contents or any private keys into chat. Once you confirm, we can test registration, profile creation, room creation, joining and live game updates. Friend features and the remaining game modes are separate development milestones.
 
 ## Official references
 
