@@ -54,7 +54,7 @@ public class SocialActivity extends AppCompatActivity {
         tab = getIntent().getStringExtra(EXTRA_TAB);
         if (tab == null) tab = "FRIENDS";
         render();
-        if ("FRIENDS".equals(tab)) listenRequests(); else listenLeaderboard();
+        if ("FRIENDS".equals(tab)) listenRequests();
     }
 
     private void render() {
