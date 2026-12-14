@@ -21,8 +21,8 @@ Last updated: 14 December 2026
 
 ### Game flows
 - **Imposter:** host-moderated round; host is not a player. Three additional players are required. Host assigns private roles, opens discussion/voting and resolves votes. Players read only their own role; host can moderate.
-- **Barf Pani:** live roster, individual QR tags, host QR scanning to freeze a tagged player, host freeze/unfreeze controls, a three-minute shared round timer, individual survivor scoring (10 points for survivors, 0 for frozen players), and automatic unfreeze at round end.
-- **Hide & Seek:** host calibrates opposite edges of the campus play area with two GPS points; the app calculates the centre and radius, with configurable radius presets. A ten-minute round timer, local out-of-zone warnings and seeker QR tagging are implemented. Hiders' precise GPS coordinates are not uploaded.
+- **Barf Pani:** live roster, individual QR tags, host QR scanning to freeze a tagged player, host freeze/unfreeze controls, a three-minute countdown anchored to a resolved Firestore server timestamp, individual survivor scoring (10 points for survivors, 0 for frozen players), and automatic unfreeze at round end.
+- **Hide & Seek:** host calibrates opposite edges of the campus play area with two GPS points; the app calculates the centre and radius, with configurable radius presets. A ten-minute countdown anchored to a resolved Firestore server timestamp, local out-of-zone warnings and seeker QR tagging are implemented. Hiders' precise GPS coordinates are not uploaded.
 - **Mafia:** host assigns private Mafia / Doctor / Detective / Villager roles, runs night choices, doctor protection, detective checks, day discussion, town voting and player elimination. Host-side win-condition checks end the match when Mafia is eliminated or reaches parity with the living town; rematches reset roles and elimination flags. Night actions and votes are checked against the living roster, stale targets are ignored, and tied Mafia night choices do not eliminate anyone.
 - **Offline Radio:** nearby-device advertising/discovery, confirmation-code pairing, peer-to-peer text messages and short AAC voice-note recording/playback over Google Nearby Connections. Radio messages and voice notes are transferred device-to-device, not through Firestore.
 
@@ -37,7 +37,7 @@ The host-moderator model is a deliberate Spark-plan compromise. The host is trus
 - More extensive moderation audit history and adversarial testing of rate limits. Message reports, host review, in-game mute/removal controls and a Firestore-enforced two-second per-member chat cooldown are implemented.
 - Adversarial multi-client race testing and server-authoritative Mafia resolution; host-side validation now ignores eliminated players and stale targets.
 - Barf Pani team assignment and team-based scoring; current scoring is individual survival points stored in the room game state.
-- Hide & Seek server-authoritative timer handling and real-device GPS accuracy testing; current zone checks and out-of-zone warnings run locally.
+- Host-independent server-side round completion is still unavailable without a trusted backend; the displayed Hide & Seek and Barf Pani countdowns now use Firestore's server timestamp as their shared start-time reference, while the host device still performs round-end writes. Real-device GPS accuracy testing remains.
 - Live Offline Radio voice mode, background behavior and device compatibility testing. Current milestone supports nearby text and short voice notes.
 - Ludo, push notifications, onboarding polish, owner-generated keystore and signed release bundle, and store-ready privacy/legal pages. Environment-based signing configuration and local keystore instructions are now in the repository; no signing credentials are included.
 - Automated Firestore Rules tests and multi-device testing.
