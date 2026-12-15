@@ -1,55 +1,59 @@
 # PANOTI — Android project
 
-PANOTI is a campus multiplayer party-game companion. This repository began as a concept/design brief; the Android Studio project is now being added in incremental milestones.
+PANOTI is a campus multiplayer party-game companion built as a native Android app in Java and Android views.
 
-## Current milestone
-- Native Android app (Java + native Android views)
-- Dark Neon Arcade design foundation and Home / Game Hub
-- Firebase Authentication email/password sign-up and sign-in screen (Spark no-billing plan)
-- Firestore player profile creation at `users/{uid}`
-- Signed-in Home screen, Play/Friends/Scores/Profile navigation, public player cards and sign-out
-- Username-based friend requests, acceptance and XP leaderboard
-- Room-only live chat with host pre-game and in-game mute/removal controls, message reporting, host report review and host-only moderation audit history
-- Owner-only player profiles and authenticated Firestore room/lobby rules
-- Transactional room creation with six-character join codes
-- Room-code joining and live Firestore player lobby
-- Host-controlled room start and member leave/host close flow
-- Imposter roles, discussion, voting and results (host moderator is not a player)
-- Barf Pani QR tags, host scanning, freeze/unfreeze, balanced A/B teams, three-minute rounds, individual and team survivor scoring, and atomic automatic unfreeze
-- Hide & Seek two-point GPS calibration, configurable zone radius, ten-minute timer, local out-of-zone warnings and seeker QR tagging
-- Mafia private roles, night choices, doctor protection, detective checks, town voting, win conditions and rematches
-- Ludo with a shared four-token race board, captures, safe spaces, home lanes, exact-roll finishes, rematches and once-per-round scoring
-- Nearby Connections Offline Radio for peer-to-peer text, short voice notes and foreground live voice without internet
-- Game cards for Imposter, Hide & Seek, Barf Pani, Mafia and Ludo
+## Current app
 
-## Install and test on a phone
+- **Package:** `com.panoti.app`
+- **Version:** 0.7.0 (versionCode 7)
+- **Design:** Dark Neon Arcade — midnight charcoal, electric lime, purple and cyan accents.
+- **Android:** minimum API 24, compile/target SDK 35, Java 17.
+- **Backend:** Firebase Authentication + Cloud Firestore on the Spark plan; no Cloud Functions or billing-dependent backend.
+- **Radio:** Google Nearby Connections for local device-to-device messaging and foreground live voice.
 
-See [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) for the simple APK download/install steps, the Firebase configuration needed for real multiplayer, and a phone-by-phone test checklist. The APK is the file to install; the AAB is only for a later Google Play release.
+## Implemented features
 
-## Open in Android Studio
-1. Open the `PANOTI` folder.
-2. Allow Gradle sync to complete (Android Studio may download Gradle and Android SDK components).
-3. Select an emulator or Android device and press Run.
+- Email/password registration, sign-in, password reset and player profiles.
+- Room creation, six-character invite codes, joining, live lobby and room chat.
+- Friends, friend requests and campus XP leaderboard.
+- Imposter, Barf Pani, Hide & Seek, Mafia and Ludo game flows.
+- Host moderation, message reporting and moderation history.
+- Offline Radio text, short voice notes and foreground live voice.
+- First-run guide and in-app beta privacy/safety information.
 
-Requirements: Android Studio with JDK 17, Android SDK 35, minimum Android 7.0 (API 24), and internet access for the first Gradle sync.
+Ludo is implemented as a shared, host-moderated game for two to four players plus a host moderator. It includes token movement, captures, safe spaces, home lanes, exact-roll finishes, scoring and rematches. It still needs real multi-device gameplay validation.
 
-## Development status
+## Open and run in Android Studio
 
-See [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md) for what is implemented, what is still planned, the free Firebase architecture, and build/test limitations.
+1. Download the repository ZIP from GitHub or clone this repository.
+2. Extract it and open the **PANOTI** project folder in Android Studio.
+3. Put your own Firebase configuration at **`app/google-services.json`**. Do not put it in the project root and do not commit it to Git.
+4. In Firebase Console, enable Email/Password Authentication, create Cloud Firestore, and publish the complete rules from `firestore.rules`.
+5. Sync Gradle, then run the app on a device or emulator with Google Play services.
 
-## Firebase setup
+Requirements: Android Studio with JDK 17 and Android SDK 35. The first Gradle sync needs internet access.
 
-GitHub Actions builds a debug APK and an unsigned release AAB; download both from the latest successful Android build in [GitHub Actions](https://github.com/EmanMaqsood190/PANOTI/actions). The AAB must be signed with the owner's private keystore before store submission. Follow [`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md) to create and connect your own Firebase project. The repository intentionally does not contain `google-services.json` or any account credentials. See [`docs/RELEASE_SIGNING.md`](docs/RELEASE_SIGNING.md) for secure local keystore setup; signing secrets are never stored in Git.
+## Firebase configuration and testing
 
-## Important implementation status
-Firebase Authentication and the first Firestore profile workflow are implemented in source. The app deliberately does not use Firebase Cloud Functions or other paid backend services. Runtime Firebase access requires your own local `app/google-services.json`, Email/Password sign-in enabled in Firebase Console, published rules from `firestore.rules`, and a successful Android Studio Gradle sync. Room creation, room-code joining, and live lobby membership are implemented in source. Room-chat message reports and host review, plus in-game host mute/removal controls, are implemented; chat cooldown is enforced by Firestore rules at two seconds per member. Mafia win conditions and rematches are implemented. Barf Pani has balanced A/B teams, timed rounds, individual and team survivor scores, and atomic automatic unfreeze. Hide & Seek has two-point campus calibration, configurable radius, a round timer and local out-of-zone warnings. Offline Radio now supports text and short voice-note transfers. Live voice mode, background behavior, push notifications, Ludo, onboarding polish, release signing and store-ready privacy/legal pages remain planned. Six automated Firestore Rules emulator tests pass; expanded rules coverage and multi-device testing remain in progress. Imposter and the first Barf Pani freeze/unfreeze flow are implemented in source. The host is a trusted moderator, not a player, to keep this game on Firebase Spark without paid Cloud Functions. GitHub Actions has successfully assembled debug APKs for recent development milestones. CI uses a temporary placeholder Firebase configuration and verifies compilation only; runtime Firebase integration and real-device multiplayer testing are still pending.
+Read:
+- [Firebase setup](docs/FIREBASE_SETUP.md)
+- [Phone testing guide](docs/TESTING_GUIDE.md)
+- [Development status and known limitations](docs/DEVELOPMENT_STATUS.md)
+- [Release signing](docs/RELEASE_SIGNING.md)
 
-## Privacy and terms
+Your `google-services.json` is intentionally excluded from Git. The GitHub Actions build uses a placeholder Firebase file for compilation, so its APK is not connected to your Firebase project. To test real sign-in and multiplayer, build locally after placing your own JSON file in `app/`.
 
-The app includes an in-app beta privacy and safety screen. Draft documents are in [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) and [`docs/TERMS_OF_USE.md`](docs/TERMS_OF_USE.md). These are not launch-ready legal advice: the operator must add verified contact details, confirm retention/deletion practices and obtain legal review before public distribution.
+For phone installation, use the **debug APK**. An **AAB** is a Google Play upload package, not a file to install directly. GitHub Actions uploads a debug APK and an unsigned release AAB; the AAB needs your private release keystore before Play Store submission.
 
-## Design direction
-Midnight charcoal surfaces, electric-lime primary actions, purple/cyan game accents, expressive condensed headings, generous spacing, and accessible body text.
+## Known limitations before public release
 
-## Original concept
-The original feature specification and mockups are preserved in `docs/` and in the project history.
+- Real multi-device testing is still required for all games, especially Ludo, GPS behavior and Offline Radio audio.
+- Ludo and several games use a trusted host-moderator model. This is suitable for casual campus play, not a tamper-proof competitive server.
+- Automatic room-event push notifications need a trusted sender/backend. The current client can register and receive FCM messages, but it does not securely send room-event notifications.
+- Live Offline Radio voice requires the radio screen to remain open; background radio is not implemented.
+- In-app account deletion and complete associated data cleanup are not implemented.
+- Privacy/terms drafts need verified operator contact details and legal review.
+- Target SDK 36 migration and compatibility testing are still required before Play Store submission.
+- A signed release AAB requires the owner's private keystore. Never commit keystore files or passwords.
+
+See `docs/DEVELOPMENT_STATUS.md` for the detailed implementation and test status. Do not treat a successful CI compile as proof of Firebase runtime or physical-device behavior.
