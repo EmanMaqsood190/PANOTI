@@ -10,6 +10,12 @@
         <item name="android:navigationBarColor">@color/panoti_bg</item>
         <item name="android:windowBackground">@color/panoti_bg</item>
     </style>
+    <style name="Theme.Panoti.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#090B12</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_panoti_launcher</item>
+        <item name="windowSplashScreenAnimationDuration">450</item>
+        <item name="postSplashScreenTheme">@style/Theme.Panoti</item>
+    </style>
     <style name="Theme.Panoti.CampusQuad" parent="Theme.Panoti">
         <item name="colorPrimary">#4169E1</item><item name="colorSecondary">#E4A83B</item>
         <item name="android:windowBackground">#F5EEDC</item><item name="android:statusBarColor">#F5EEDC</item>
