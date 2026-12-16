@@ -146,18 +146,18 @@ public class MainActivity extends AppCompatActivity {
         }
         content.addView(top);
 
-        TextView eyebrow = text("YOUR CAMPUS GAME CLUB", 10, muted, true);
+        TextView eyebrow = text("CAMPUS QUAD  /  YOUR PEOPLE, YOUR PLAYGROUND", 10, muted, true);
         LinearLayout.LayoutParams eyebrowParams = new LinearLayout.LayoutParams(-1, -2);
         eyebrowParams.topMargin = dp(34);
         content.addView(eyebrow, eyebrowParams);
 
-        TextView headline = text("MAKE A LITTLE\nTROUBLE.", 39, white, true);
+        TextView headline = text("WELCOME TO\nCAMPUS QUAD.", 37, white, true);
         headline.setLineSpacing(dp(1), 1f);
         LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(-1, -2);
         headlineParams.topMargin = dp(7);
         content.addView(headline, headlineParams);
 
-        TextView subtitle = text("Your people. Your campus. Your next story.", 13, muted, false);
+        TextView subtitle = text("A living campus hub for games, friends and spontaneous chaos.", 13, muted, false);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
         subtitleParams.topMargin = dp(8);
         content.addView(subtitle, subtitleParams);
@@ -170,18 +170,18 @@ public class MainActivity extends AppCompatActivity {
         content.addView(hero, heroParams);
 
         LinearLayout heroTop = row();
-        TextView liveLabel = text("✦  THE NEXT ROUND STARTS HERE", 10, lime, true);
+        TextView liveLabel = text("✦  YOUR NEXT ADVENTURE STARTS HERE", 10, lime, true);
         heroTop.addView(liveLabel, new LinearLayout.LayoutParams(0, -2, 1));
         TextView beta = text("BETA  /  01", 9, muted, true);
         heroTop.addView(beta);
         hero.addView(heroTop);
 
-        TextView heroTitle = text("CALL YOUR CREW.", 23, white, true);
+        TextView heroTitle = text("OPEN A PORTAL.", 23, white, true);
         LinearLayout.LayoutParams heroTitleParams = new LinearLayout.LayoutParams(-1, -2);
         heroTitleParams.topMargin = dp(17);
         hero.addView(heroTitle, heroTitleParams);
 
-        TextView heroCopy = text("Create a private room, share six letters, and let the chaos begin.", 12, muted, false);
+        TextView heroCopy = text("Pick a world, create a room and bring your crew along. No complicated setup.", 12, muted, false);
         heroCopy.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams heroCopyParams = new LinearLayout.LayoutParams(-1, -2);
         heroCopyParams.topMargin = dp(5);
@@ -208,20 +208,20 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, -2);
         sectionParams.topMargin = dp(29);
         content.addView(sectionHeader, sectionParams);
-        sectionHeader.addView(text("CHOOSE YOUR CHAOS", 12, white, true),
+        sectionHeader.addView(text("STEP INTO A WORLD", 12, white, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
         sectionHeader.addView(text("01 — 05", 10, muted, true));
 
-        content.addView(gameCard("01", "IMPOSTER", "One word. One liar. Zero trust.",
+        content.addView(gameCard("01", "NOIR DETECTIVE  /  IMPOSTER", "Read the room. Find the one who does not belong.",
                 "♟", color(R.color.panoti_purple), "Imposter", true));
-        content.addView(gameCard("02", "HIDE & SEEK", "Run smart. Stay in the zone.",
+        content.addView(gameCard("02", "SHADOW CAMPUS  /  HIDE & SEEK", "Disappear into the campus. Stay one step ahead.",
                 "⌖", color(R.color.panoti_cyan), "Hide & Seek", true));
-        content.addView(gameCard("03", "BARF PANI", "Freeze them. Free your team.",
+        content.addView(gameCard("03", "STREET CHALLENGE  /  BARF PANI", "Freeze the other team. Bring your people back.",
                 "✳", lime, "Barf Pani", true));
-        content.addView(gameCard("04", "MAFIA", "Trust nobody after dark.",
+        content.addView(gameCard("04", "AFTER DARK  /  MAFIA", "The town sleeps. Trust is a dangerous game.",
                 "♠", 0xFFFF8B65, "Mafia", true));
 
-        content.addView(gameCard("05", "LUDO", "Roll six. Race home. Capture rivals.",
+        content.addView(gameCard("05", "NEON STREET SPRINT  /  LUDO", "Roll, race and capture your way to the finish.",
                 "⚄", color(R.color.panoti_lime), "Ludo", true));
 
         LinearLayout radio = row();
@@ -270,7 +270,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(0, -2, 1);
         infoParams.leftMargin = dp(13);
         card.addView(info, infoParams);
-        info.addView(text(number + "  /  GAME", 9, accent, true));
+        info.addView(text(number + "  /  " + WorldTheme.worldNameForGame(game).toUpperCase(Locale.ROOT), 9, accent, true));
         TextView name = text(title, 16, color(R.color.panoti_text), true);
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
         nameParams.topMargin = dp(2);
@@ -286,7 +286,12 @@ public class MainActivity extends AppCompatActivity {
         card.addView(action);
         card.setAlpha(available ? 1f : 0.72f);
         if (available) {
-            card.setOnClickListener(v -> openRoomSetup("create", game));
+            card.setOnClickListener(v -> {
+                card.animate().scaleX(0.985f).scaleY(0.985f).setDuration(80).withEndAction(() -> {
+                    card.animate().scaleX(1f).scaleY(1f).setDuration(130).start();
+                    openRoomSetup("create", game);
+                }).start();
+            });
         } else {
             card.setOnClickListener(v -> Toast.makeText(this,
                     game + " is in development.", Toast.LENGTH_SHORT).show());
