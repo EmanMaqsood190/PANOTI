@@ -65,6 +65,7 @@ public class HideSeekActivity extends AppCompatActivity {
     private android.graphics.drawable.GradientDrawable shape(int fill,int stroke){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(15));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
 
     @Override protected void onCreate(Bundle state){
+        setTheme(WorldTheme.themeForGame(getIntent().getStringExtra(WorldTheme.EXTRA_GAME_TYPE)));
         super.onCreate(state);roomId=getIntent().getStringExtra(EXTRA_ROOM_ID);
         if(roomId==null||FirebaseAuth.getInstance().getCurrentUser()==null){finish();return;}
         uid=FirebaseAuth.getInstance().getCurrentUser().getUid();locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
