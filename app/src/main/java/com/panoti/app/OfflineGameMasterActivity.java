@@ -142,13 +142,16 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
     private void answerPrompt() {
         String q=prompt.getText().toString().trim().toLowerCase(Locale.ROOT);
         if(q.isEmpty())return;
-        String reply;
-        if(q.contains("hint"))reply="Hint: read every clue twice, compare what each player knows, and watch for contradictions.";
-        else if(q.contains("roast"))reply="The Game Master says: your strategy has the confidence of a loading screen at 1%.";
-        else if(q.contains("rule")||q.contains("how"))reply="Rule desk: take turns, keep moves visible to the crew, and let the room host resolve disputes.";
-        else if(q.contains("trivia")||q.contains("question"))reply="Try the case file above. Twenty questions, one point for each correct answer.";
-        else if(q.contains("hello")||q.contains("hi"))reply="Greetings, detective. The campus is quiet, but the leaderboard never sleeps.";
-        else reply="Interesting theory. I am running in offline fallback mode: ask me for a hint, a roast, trivia, or a rule explanation.";
-        transcript.setText("YOU: "+q+"\n\nMASTER: "+reply);prompt.setText("");
+        transcript.setText("YOU: "+q+"\\n\\nMASTER: "+replyTo(q));prompt.setText("");
+    }
+
+    public static String replyTo(String input) {
+        String q = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
+        if(q.contains("hint"))return "Hint: read every clue twice, compare what each player knows, and watch for contradictions.";
+        if(q.contains("roast"))return "The Game Master says: your strategy has the confidence of a loading screen at 1%.";
+        if(q.contains("rule")||q.contains("how"))return "Rule desk: take turns, keep moves visible to the crew, and let the room host resolve disputes.";
+        if(q.contains("trivia")||q.contains("question"))return "Try the case file above. Thirty questions, one point for each correct answer.";
+        if(q.contains("hello")||q.contains("hi"))return "Greetings, detective. The campus is quiet, but the leaderboard never sleeps.";
+        return "Interesting theory. I am running in offline fallback mode: ask me for a hint, a roast, trivia, or a rule explanation.";
     }
 }
