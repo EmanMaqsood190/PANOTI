@@ -2,6 +2,7 @@ package com.panoti.app;
 
 import java.util.Locale;
 
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -57,6 +58,8 @@ public class LudoActivity extends AppCompatActivity {
     private TextView turnText;
     private Button rollButton;
     private Button rematchButton;
+    private Button powerUpButton;
+    private static final int FITNESS_REQUEST = 731;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -251,6 +254,19 @@ public class LudoActivity extends AppCompatActivity {
         diceCard.addView(rollButton, rbp);
         rollButton.setOnClickListener(v -> rollDice());
 
+        powerUpButton = new Button(this);
+        powerUpButton.setText("EARN A POWER-UP  /  5 REPS");
+        powerUpButton.setAllCaps(false);
+        powerUpButton.setTextColor(color(R.color.panoti_text));
+        powerUpButton.setBackground(shape(color(R.color.panoti_surface_2), color(R.color.panoti_cyan), 12));
+        LinearLayout.LayoutParams powerParams = new LinearLayout.LayoutParams(-1, dp(44));
+        powerParams.topMargin = dp(8);
+        diceCard.addView(powerUpButton, powerParams);
+        powerUpButton.setOnClickListener(v -> {
+            if (!host || actionInFlight || !"PLAYING".equals(phase())) return;
+            startActivityForResult(new Intent(this, FitnessChallengeActivity.class), FITNESS_REQUEST);
+        });
+
         TextView playersHeading = label("CREW / TOKENS", 11, color(R.color.panoti_muted), true);
         LinearLayout.LayoutParams php = new LinearLayout.LayoutParams(-1, -2);
         php.topMargin = dp(23);
@@ -388,6 +404,9 @@ public class LudoActivity extends AppCompatActivity {
             diceText.setText(dice == 0 ? "—" : String.valueOf(dice));
             boolean hostCanRoll = host && turnUid != null && dice == 0 && !actionInFlight;
             rollButton.setEnabled(hostCanRoll);
+            powerUpButton.setVisibility(host && "PLAYING".equals(phase()) ? android.view.View.VISIBLE : android.view.View.GONE);
+            powerUpButton.setEnabled(host && !actionInFlight && "PLAYING".equals(phase()));
+            powerUpButton.setText(host ? "EARN POWER-UP FOR ACTIVE PLAYER  /  5 REPS" : "HOST UNLOCKS POWER-UPS");
             rollButton.setText(host ? (dice == 0 ? "ROLL DICE" : "SELECT A TOKEN BELOW") : "HOST CONTROLS THE DICE");
             rematchButton.setVisibility(android.view.View.GONE);
         }
@@ -450,6 +469,11 @@ public class LudoActivity extends AppCompatActivity {
         String uid = players.get(Math.max(0, Math.min(turnIndex(), players.size() - 1)));
         ArrayList<Long> tokens = tokenPositions(uid);
         int roll = random.nextInt(6) + 1;
+        String turboOwner = String.valueOf(game.getOrDefault("turboRollOwnerUid", ""));
+        long turboUses = game.get("turboRollUses") instanceof Number ? ((Number) game.get("turboRollUses")).longValue() : 0L;
+        if (uid.equals(turboOwner) && turboUses > 0L) {
+            roll = Math.max(roll, random.nextInt(6) + 1);
+        }
         boolean legal = false;
         for (long progress : tokens) {
             if ((progress == 0 && roll == 6) || (progress > 0 && progress < 57 && progress + roll <= 57)) {
@@ -458,6 +482,11 @@ public class LudoActivity extends AppCompatActivity {
             }
         }
         Map<String, Object> next = new HashMap<>(game);
+        if (uid.equals(turboOwner) && turboUses > 0L) {
+            next.remove("turboRollOwnerUid");
+            next.put("turboRollUses", 0L);
+            next.put("lastMove", "TURBO ROLL! The active player used a fitness power-up.");
+        }
         if (!legal) {
             next.put("diceValue", 0L);
             next.put("turnIndex", (long) ((turnIndex() + 1) % players.size()));
@@ -497,8 +526,18 @@ public class LudoActivity extends AppCompatActivity {
                         long progress = opponentTokens.get(t);
                         if (progress > 0 && progress < 57
                                 && (p * 13 + (int) progress - 1) % 52 == cell) {
-                            opponentTokens.set(t, 0L);
-                            captured = true;
+                            String shieldOwner = String.valueOf(game.getOrDefault("shieldOwnerUid", ""));
+                            long shieldUses = game.get("shieldUses") instanceof Number ? ((Number) game.get("shieldUses")).longValue() : 0L;
+                            if (opponentUid.equals(shieldOwner) && shieldUses > 0L) {
+                                Map<String, Object> shieldState = new HashMap<>(game);
+                                shieldState.remove("shieldOwnerUid");
+                                shieldState.put("shieldUses", 0L);
+                                game = shieldState;
+                                captured = false;
+                            } else {
+                                opponentTokens.set(t, 0L);
+                                captured = true;
+                            }
                         }
                     }
                     allPositions.put(opponentUid, opponentTokens);
@@ -664,6 +703,32 @@ public class LudoActivity extends AppCompatActivity {
                     renderGame();
                     toast("Could not verify Ludo score receipts: " + error.getLocalizedMessage());
                 });
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != FITNESS_REQUEST || resultCode != RESULT_OK || data == null || !host) return;
+        String powerUp = data.getStringExtra(FitnessChallengeActivity.EXTRA_POWER_UP);
+        List<String> activePlayers = players();
+        if (activePlayers.isEmpty()) {
+            toast("Start a Ludo round before earning a power-up.");
+            return;
+        }
+        String activeUid = activePlayers.get(Math.max(0, Math.min(turnIndex(), activePlayers.size() - 1)));
+        Map<String, Object> next = new HashMap<>(game);
+        if ("TURBO_ROLL".equals(powerUp)) {
+            next.put("turboRollOwnerUid", activeUid);
+            next.put("turboRollUses", 1L);
+            next.put("lastMove", "Fitness power-up unlocked: the active player gets one boosted roll.");
+        } else if ("SHIELD".equals(powerUp)) {
+            next.put("shieldOwnerUid", activeUid);
+            next.put("shieldUses", 1L);
+            next.put("lastMove", "Fitness power-up unlocked: the active player is protected from one capture.");
+        } else {
+            return;
+        }
+        saveState(next);
+        toast("Power-up unlocked for " + String.valueOf(names().getOrDefault(activeUid, "the active player")) + ".");
     }
 
     private void toast(String message) {
