@@ -396,6 +396,7 @@ public class LudoActivity extends AppCompatActivity {
             turnText.setText("WINNER: " + turnName);
             diceText.setText("🏆");
             rollButton.setEnabled(false);
+            powerUpButton.setVisibility(android.view.View.GONE);
             rematchButton.setVisibility(host ? android.view.View.VISIBLE : android.view.View.GONE);
             rematchButton.setEnabled(host && !actionInFlight);
         } else {
