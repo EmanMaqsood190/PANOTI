@@ -37,7 +37,17 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         {"Which city is famous for the Badshahi Mosque?","Multan","Islamabad","Lahore","Quetta","2"},
         {"What does URL stand for?","Uniform Resource Locator","Universal Record Link","Unified Route List","User Reference Location","0"},
         {"Which sorting algorithm repeatedly swaps adjacent out-of-order items?","Merge sort","Bubble sort","Quick sort","Heap sort","1"},
-        {"Which gas do plants absorb during photosynthesis?","Oxygen","Nitrogen","Carbon dioxide","Hydrogen","2"}
+        {"Which gas do plants absorb during photosynthesis?","Oxygen","Nitrogen","Carbon dioxide","Hydrogen","2"},
+        {"Which Pakistani mountain is the second-highest in the world?","Nanga Parbat","K2","Broad Peak","Gasherbrum I","1"},
+        {"What does SQL stand for?","Structured Query Language","Simple Question List","System Queue Logic","Standard Quick Link","0"},
+        {"Which layer routes packets between networks?","Application","Transport","Network","Presentation","2"},
+        {"How many bits are in one byte?","4","8","16","32","1"},
+        {"Which instrument measures atmospheric pressure?","Thermometer","Barometer","Hygrometer","Anemometer","1"},
+        {"What is the largest mammal on Earth?","African elephant","Blue whale","Giraffe","Orca","1"},
+        {"Which country gifted the Statue of Liberty to the United States?","France","Italy","Spain","Canada","0"},
+        {"What is the value of pi rounded to two decimal places?","3.12","3.14","3.16","3.18","1"},
+        {"Which Android component declares app activities and permissions?","build.gradle","AndroidManifest.xml","strings.xml","settings.gradle","1"},
+        {"Which one is a relational database?","Redis","MongoDB","PostgreSQL","Neo4j","2"}
     };
 
     private int questionIndex = 0;
