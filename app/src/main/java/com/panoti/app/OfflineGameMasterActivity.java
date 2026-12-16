@@ -1,0 +1,144 @@
+package com.panoti.app;
+
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.util.Locale;
+
+/** Fully offline deterministic Game Master. No network, account, or model download required. */
+public class OfflineGameMasterActivity extends AppCompatActivity {
+    private static final String[][] QUESTIONS = {
+        {"Which planet is known as the Red Planet?","Venus","Mars","Jupiter","Saturn","1"},
+        {"What is the capital of Pakistan?","Lahore","Karachi","Islamabad","Peshawar","2"},
+        {"Which data structure uses FIFO order?","Stack","Queue","Tree","Graph","1"},
+        {"What does CPU stand for?","Central Processing Unit","Computer Personal Utility","Core Program Unit","Central Power Utility","0"},
+        {"Which ocean is the largest?","Atlantic","Indian","Arctic","Pacific","3"},
+        {"How many sides does a hexagon have?","Five","Six","Seven","Eight","1"},
+        {"Which language runs natively on Android in this project?","Swift","Java","Ruby","PHP","1"},
+        {"What is the chemical symbol for gold?","Ag","Gd","Au","Go","2"},
+        {"Which protocol is commonly used for secure web browsing?","FTP","HTTP","HTTPS","SMTP","2"},
+        {"Which continent contains the Sahara Desert?","Asia","Africa","Europe","Australia","1"},
+        {"What is 12 multiplied by 8?","86","92","96","108","2"},
+        {"Which one is an operating system?","MySQL","Linux","HTML","Firebase","1"},
+        {"What does RAM primarily provide?","Long-term archive","Temporary working memory","Network routing","Power regulation","1"},
+        {"Which planet has prominent rings?","Mars","Earth","Saturn","Mercury","2"},
+        {"What is the binary representation of decimal 5?","101","110","111","100","0"},
+        {"Which animal is known as the fastest land animal?","Lion","Cheetah","Horse","Leopard","1"},
+        {"Which city is famous for the Badshahi Mosque?","Multan","Islamabad","Lahore","Quetta","2"},
+        {"What does URL stand for?","Uniform Resource Locator","Universal Record Link","Unified Route List","User Reference Location","0"},
+        {"Which sorting algorithm repeatedly swaps adjacent out-of-order items?","Merge sort","Bubble sort","Quick sort","Heap sort","1"},
+        {"Which gas do plants absorb during photosynthesis?","Oxygen","Nitrogen","Carbon dioxide","Hydrogen","2"}
+    };
+
+    private int questionIndex = 0;
+    private int score = 0;
+    private boolean answered = false;
+    private TextView progress, question, feedback, scoreView, transcript;
+    private LinearLayout options;
+    private EditText prompt;
+
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
+    private int bg() { return 0xFF17120F; }
+    private int panel() { return 0xFF241D18; }
+    private int gold() { return 0xFFD9B56D; }
+    private int ink() { return 0xFFF5EBDD; }
+    private int muted() { return 0xFFB3A08C; }
+
+    @Override protected void onCreate(Bundle state) {
+        setTheme(R.style.Theme_Panoti_NoirDetective);
+        super.onCreate(state);
+        render();
+        showQuestion();
+    }
+
+    private GradientDrawable shape(int fill, int stroke, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill); d.setCornerRadius(dp(radius));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private TextView label(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        t.setTypeface(Typeface.create("serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        return t;
+    }
+
+    private void render() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true); scroll.setBackgroundColor(bg());
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(22), dp(24), dp(22), dp(28));
+        TextView back = label("←  CAMPUS QUAD", 11, gold(), true);
+        page.addView(back); back.setOnClickListener(v -> finish());
+        TextView kicker = label("NOIR DETECTIVE  /  OFFLINE ENGINE", 10, gold(), true);
+        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-1,-2); kp.topMargin=dp(30); page.addView(kicker,kp);
+        TextView title = label("THE GAME MASTER.", 31, ink(), true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1,-2); tp.topMargin=dp(8); page.addView(title,tp);
+        TextView intro = label("A local quiz and clue companion. Works without internet or an AI model download.", 13, muted(), false);
+        intro.setLineSpacing(dp(3),1f); LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=dp(7);page.addView(intro,ip);
+
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(17),dp(17),dp(17),dp(17)); card.setBackground(shape(panel(),gold(),18));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(24);page.addView(card,cp);
+        progress=label("CASE 01 / 20",10,gold(),true);card.addView(progress);
+        question=label("",21,ink(),true);LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-1,-2);qp.topMargin=dp(14);card.addView(question,qp);
+        options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.topMargin=dp(14);card.addView(options,op);
+        feedback=label("Choose your answer, detective.",12,muted(),false);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(12);card.addView(feedback,fp);
+        scoreView=label("SCORE  /  0",10,gold(),true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(12);card.addView(scoreView,sp);
+        Button next=new Button(this);next.setText("NEXT CASE  →");next.setAllCaps(false);next.setTextColor(bg());next.setBackground(shape(gold(),0,12));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(48));np.topMargin=dp(14);card.addView(next,np);next.setOnClickListener(v->nextQuestion());
+
+        TextView chatTitle=label("ASK THE GAME MASTER",12,ink(),true);LinearLayout.LayoutParams ctp=new LinearLayout.LayoutParams(-1,-2);ctp.topMargin=dp(27);page.addView(chatTitle,ctp);
+        transcript=label("MASTER: I am on duty. Ask for a hint, a clue, a roast, or a quick rule explanation.",12,muted(),false);
+        transcript.setPadding(dp(13),dp(13),dp(13),dp(13));transcript.setBackground(shape(panel(),0,14));LinearLayout.LayoutParams trp=new LinearLayout.LayoutParams(-1,-2);trp.topMargin=dp(9);page.addView(transcript,trp);
+        LinearLayout chat=new LinearLayout(this);chat.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams chp=new LinearLayout.LayoutParams(-1,dp(52));chp.topMargin=dp(9);page.addView(chat,chp);
+        prompt=new EditText(this);prompt.setSingleLine(true);prompt.setTextColor(ink());prompt.setHintTextColor(muted());prompt.setHint("Ask the offline Game Master…");prompt.setTextSize(13);prompt.setBackground(shape(panel(),0,12));chat.addView(prompt,new LinearLayout.LayoutParams(0,-1,1));
+        Button send=new Button(this);send.setText("ASK");send.setAllCaps(false);send.setTextColor(bg());send.setBackground(shape(gold(),0,12));LinearLayout.LayoutParams sendp=new LinearLayout.LayoutParams(dp(76),-1);sendp.leftMargin=dp(8);chat.addView(send,sendp);send.setOnClickListener(v->answerPrompt());
+        scroll.addView(page);setContentView(scroll);
+    }
+
+    private void showQuestion() {
+        if (questionIndex >= QUESTIONS.length) { question.setText("CASE FILE CLOSED."); progress.setText("ALL CASES COMPLETE"); feedback.setText("Final score: "+score+" / "+QUESTIONS.length+"."); options.removeAllViews(); return; }
+        String[] q=QUESTIONS[questionIndex];progress.setText(String.format(Locale.ROOT,"CASE %02d / %02d",questionIndex+1,QUESTIONS.length));question.setText(q[0]);options.removeAllViews();answered=false;
+        String[] letters={"A","B","C","D"};
+        for(int i=0;i<4;i++){final int choice=i;TextView option=label(letters[i]+"   "+q[i+1],13,ink(),false);option.setPadding(dp(12),dp(13),dp(12),dp(13));option.setBackground(shape(0xFF31251D,0,11));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(7);options.addView(option,p);option.setOnClickListener(v->choose(choice));}
+        feedback.setText("Choose your answer, detective.");scoreView.setText("SCORE  /  "+score);
+    }
+
+    private void choose(int choice) {
+        if(answered||questionIndex>=QUESTIONS.length)return;answered=true;int correct=Integer.parseInt(QUESTIONS[questionIndex][5]);
+        if(choice==correct){score++;feedback.setText("CORRECT. The evidence checks out.");}else feedback.setText("NOT QUITE. Correct answer: "+QUESTIONS[questionIndex][correct+1]+".");
+        scoreView.setText("SCORE  /  "+score);
+    }
+
+    private void nextQuestion() {
+        if(questionIndex>=QUESTIONS.length)return;
+        if(!answered){Toast.makeText(this,"Answer this case before moving on.",Toast.LENGTH_SHORT).show();return;}
+        questionIndex++;showQuestion();
+    }
+
+    private void answerPrompt() {
+        String q=prompt.getText().toString().trim().toLowerCase(Locale.ROOT);
+        if(q.isEmpty())return;
+        String reply;
+        if(q.contains("hint"))reply="Hint: read every clue twice, compare what each player knows, and watch for contradictions.";
+        else if(q.contains("roast"))reply="The Game Master says: your strategy has the confidence of a loading screen at 1%.";
+        else if(q.contains("rule")||q.contains("how"))reply="Rule desk: take turns, keep moves visible to the crew, and let the room host resolve disputes.";
+        else if(q.contains("trivia")||q.contains("question"))reply="Try the case file above. Twenty questions, one point for each correct answer.";
+        else if(q.contains("hello")||q.contains("hi"))reply="Greetings, detective. The campus is quiet, but the leaderboard never sleeps.";
+        else reply="Interesting theory. I am running in offline fallback mode: ask me for a hint, a roast, trivia, or a rule explanation.";
+        transcript.setText("YOU: "+q+"\n\nMASTER: "+reply);prompt.setText("");
+    }
+}
