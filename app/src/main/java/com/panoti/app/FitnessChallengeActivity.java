@@ -53,7 +53,7 @@ public class FitnessChallengeActivity extends AppCompatActivity {
     private String exercise = "SQUAT";
     private int reps = 0;
     private boolean reachedBottom = false;
-    private boolean processing = false;
+    private volatile boolean processing = false;
     private long lastRepAt = 0L;
 
     private int dp(float value) {
