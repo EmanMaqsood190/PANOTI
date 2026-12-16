@@ -75,7 +75,7 @@ public class ImposterActivity extends AppCompatActivity {
     }
 
     private int color(int id) {
-        return ContextCompat.getColor(this, id);
+        return WorldTheme.colorForGame(this, id, getIntent().getStringExtra(WorldTheme.EXTRA_GAME_TYPE));
     }
 
     private TextView text(String value, int size, int tint, boolean bold) {
