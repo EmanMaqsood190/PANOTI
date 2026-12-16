@@ -15,10 +15,10 @@ Evolve the existing Java/XML PANOTI application into a portal-based campus game 
 World names are presentation only and must not alter game rules, scoring, room data, or moderation.
 
 ## Delivery batches
-1. **Hub and visual identity:** Campus Quad home, portals for all existing games, named world themes and portal transitions.
-2. **Offline nearby layer:** audit existing Nearby Connections code first; separate local-only sessions from Firebase-backed rooms; validate on two physical Android devices.
-3. **Fitness power-ups:** opt-in CameraX + ML Kit Pose Detection; start with squat counting; keep frames and pose landmarks on-device; validate host-authoritative power-up rules.
-4. **Offline Game Master:** deterministic local trivia/dialogue first. Keep local LLM optional and device-gated.
+1. **Hub and visual identity:** Campus Quad home, portals for all five existing games, named world palettes, splash screen and native portal transitions. Status: implemented; visual QA remains.
+2. **Offline nearby layer:** audit existing Nearby Connections code first; existing Offline Radio supports local text, voice notes and foreground live voice. A fully Firebase-independent local room/game mode and two-device validation remain outstanding.
+3. **Fitness power-ups:** CameraX + ML Kit squat and push-up rep counting is connected to Ludo. Squats grant one Turbo Roll; push-ups grant one capture Shield. Frames and landmarks stay on-device. Host currently completes the challenge for the active player; two-device validation and UX refinement remain.
+4. **Offline Game Master:** implemented a 20-question offline quiz, scoring, and deterministic hint/roast/rule responses. This is a reliable offline fallback, not a generative LLM. LiteRT-LM remains optional future work.
 5. **Quality and release:** permissions, reconnects, lifecycle, accessibility, low-end devices, multiplayer consistency, Firebase rules and CI.
 
 ## Reference repositories and cautions
