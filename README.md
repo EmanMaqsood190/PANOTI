@@ -18,7 +18,7 @@ PANOTI is a campus multiplayer party-game companion built as a native Android ap
 - Friends, friend requests and campus XP leaderboard.
 - Imposter, Barf Pani, Hide & Seek, Mafia and Ludo game flows, presented through the Campus Quad portal hub and themed worlds.
 - CameraX + ML Kit squat/push-up rep detection with Ludo Turbo Roll and Shield power-ups (host-moderated; physical-device validation pending).
-- Offline Game Master with 20 local trivia questions, scoring, hints, rule explanations and playful fallback replies; no network or model download required.
+- Offline Game Master with 30 local trivia questions, scoring, hints, rule explanations and playful fallback replies; no network or model download required.
 - Host moderation, message reporting and moderation history.
 - Offline Radio text, short voice notes and foreground live voice.
 - First-run guide and in-app beta privacy/safety information.
