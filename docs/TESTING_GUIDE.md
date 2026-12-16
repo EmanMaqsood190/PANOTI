@@ -1,6 +1,6 @@
-# PANOTI — first phone-testing guide
+# PANOTI — CampusVerse phone-testing guide
 
-This guide is for installing the Android app and testing the current multiplayer milestone. Do not start device testing until the owner is given the go-ahead.
+This guide covers the current Campus Quad hub, existing multiplayer games, camera fitness power-ups, Offline Game Master and Nearby Offline Radio. Start with test accounts and controlled conditions.
 
 ## APK or AAB?
 
@@ -46,6 +46,8 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - **Hide & Seek:** grant location permission, calibrate the play area on the host, start a round, confirm the zone and timer appear, test a seeker QR tag on another device, then let the ten-minute timer expire with the host phone offline and confirm a room member can close the round.
 - **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
 - **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, move through the coloured home lane, finish with an exact roll, win with all four tokens home and start a rematch. Confirm each player receives one score award per round and can receive another after a rematch. All devices should show the same turn, dice and token positions.
+- **Fitness power-ups:** in a Ludo room, the host opens Earn Power-Up for the active player. Grant camera permission, test five squats for Turbo Roll, then test five push-ups for Shield. Confirm the power-up is visible in the shared game state and is consumed once. Try poor lighting, partial body framing, denied camera permission and leaving the challenge before completion. Rep counting is a beta feature; verify form and false positives on physical devices before relying on it.
+- **Offline Game Master:** open the Game Master from Campus Quad with Wi-Fi and mobile data disabled. Answer all 30 trivia questions, check score and correct-answer feedback, then test hint, roast, trivia and rule prompts. Confirm it remains usable without sign-in or network access.
 - **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note, then start live voice on both phones. Check two-way audio, echo, disconnect/reconnect and stop the microphone. Live audio must stop and release audio resources when the radio screen is left.
 - **Moderation history:** as host, mute, unmute and remove a player, review a report, and check that the host-only history lists the actions. Confirm the winner receives 25 campus points and each other player receives 5, with no duplicate award after reopening the same round, and a fresh award after a rematch. Keep all players in the game until the host confirms the score receipts have synced.
 - **Chat/moderation:** send messages, confirm the two-second cooldown, report a message, review it as host, mute a player and confirm they cannot send. Check that host moderation history records lobby/chat mute/unmute, kick, report review, Barf Pani freeze/unfreeze and Hide & Seek seeker tags.
@@ -57,7 +59,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - Imposter, Mafia and Ludo use a trusted host moderator because the project avoids paid Firebase Cloud Functions. Hide & Seek and Barf Pani can be finalized by any active room member after their shared timer expires, but no background server scheduler runs if every device is offline.
 - Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
 - Offline Radio voice notes and foreground live voice are implemented. Live voice requires the radio screen to remain open; background radio is not implemented. Audio quality and device compatibility still need physical testing.
-- Ludo is implemented in a host-moderated first milestone and still requires real-device gameplay testing. Automatic room-event push notifications are not included: FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
+- Ludo is implemented in a host-moderated first milestone with fitness Turbo Roll and Shield power-ups; it still requires real-device gameplay testing. Camera pose counting is opt-in and must be validated on physical devices. Automatic room-event push notifications are not included: FCM client registration and receipt are implemented, but a trusted sender is still needed for automatic room events.
 - In-app account deletion/data cleanup is not implemented yet and is a public-release blocker. Privacy/terms drafts need verified operator contact details and legal review.
 - A Play Store release requires a private release keystore and signed AAB. Follow [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
