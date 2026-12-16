@@ -237,6 +237,19 @@ public class MainActivity extends AppCompatActivity {
         radio.addView(text("↗", 22, color(R.color.panoti_cyan), true));
         radio.setOnClickListener(v -> startActivity(new Intent(this, OfflineRadioActivity.class)));
 
+        LinearLayout gameMaster = row();
+        gameMaster.setBackground(shape(color(R.color.panoti_surface), color(R.color.panoti_purple), 15));
+        pad(gameMaster, 15, 14, 15, 14);
+        LinearLayout.LayoutParams masterParams = new LinearLayout.LayoutParams(-1, -2);
+        masterParams.topMargin = dp(11);
+        content.addView(gameMaster, masterParams);
+        LinearLayout masterInfo = column();
+        gameMaster.addView(masterInfo, new LinearLayout.LayoutParams(0, -2, 1));
+        masterInfo.addView(text("OFFLINE GAME MASTER", 13, white, true));
+        masterInfo.addView(text("Trivia, clues and crew banter. No signal required.", 10, muted, false));
+        gameMaster.addView(text("♜  ↗", 18, color(R.color.panoti_purple), true));
+        gameMaster.setOnClickListener(v -> startActivity(new Intent(this, OfflineGameMasterActivity.class)));
+
         TextView footer = text("PANOTI TITLE  /  EARNED, NEVER GIVEN", 9, muted, true);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
