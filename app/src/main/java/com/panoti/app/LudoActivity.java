@@ -85,6 +85,7 @@ public class LudoActivity extends AppCompatActivity {
     }
 
     @Override protected void onCreate(Bundle state) {
+        setTheme(WorldTheme.themeForGame(getIntent().getStringExtra(WorldTheme.EXTRA_GAME_TYPE)));
         super.onCreate(state);
         roomId = getIntent().getStringExtra(EXTRA_ROOM_ID);
         currentUid = FirebaseAuth.getInstance().getUid();
