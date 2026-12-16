@@ -277,10 +277,10 @@ public class FitnessChallengeActivity extends AppCompatActivity {
     }
 
     private double angle(PoseLandmark first, PoseLandmark middle, PoseLandmark last) {
-        double radians = Math.atan2(last.getPosition().getY() - middle.getPosition().getY(),
-                last.getPosition().getX() - middle.getPosition().getX())
-                - Math.atan2(first.getPosition().getY() - middle.getPosition().getY(),
-                first.getPosition().getX() - middle.getPosition().getX());
+        double radians = Math.atan2(last.getPosition().y - middle.getPosition().y,
+                last.getPosition().x - middle.getPosition().x)
+                - Math.atan2(first.getPosition().y - middle.getPosition().getY(),
+                first.getPosition().x - middle.getPosition().getX());
         double degrees = Math.abs(Math.toDegrees(radians));
         return degrees > 180.0 ? 360.0 - degrees : degrees;
     }
