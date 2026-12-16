@@ -9,7 +9,7 @@ This guide covers the current Campus Quad hub, existing multiplayer games, camer
 
 ## 1. Download the test APK
 
-1. Open the [successful PANOTI 0.7.0 / versionCode 7 build #283](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49320528256), or a newer green Android build in [GitHub Actions](https://github.com/EmanMaqsood190/PANOTI/actions).
+1. Open the [successful CampusVerse candidate build #302](https://github.com/EmanMaqsood190/PANOTI/actions/runs/49828139688), or a newer green Android build in [GitHub Actions](https://github.com/EmanMaqsood190/PANOTI/actions).
 2. Open the green **Android build** run.
 3. Scroll to **Artifacts** and download `panoti-debug-apk`.
 4. Extract the downloaded ZIP. Inside it is `app-debug.apk`.
