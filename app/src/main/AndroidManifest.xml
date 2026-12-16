@@ -34,6 +34,7 @@
             </intent-filter>
         </activity>
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+        <activity android:name=".OfflineGameMasterActivity" android:exported="false" />
         <activity android:name=".FitnessChallengeActivity" android:exported="false" />
         <activity android:name=".LegalActivity" android:exported="false" />
         <activity android:name=".OfflineRadioActivity" android:exported="false" />
