@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/campusverse-campus-quad]
     paths:
       - 'app/**'
       - '*.gradle'
@@ -56,13 +56,20 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
-      # A non-secret placeholder lets the Google Services Gradle plugin
-      # validate the Android package during CI. Real Firebase credentials
-      # stay on developer machines and are never committed.
-      - name: Create temporary Firebase config for compilation
+      # Store the complete google-services.json as the repository Actions
+      # secret GOOGLE_SERVICES_JSON_BASE64. Never commit the real file.
+      # The placeholder is only for compile checks when the secret is absent.
+      - name: Configure Firebase for this build
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           mkdir -p app
-          cat > app/google-services.json <<'JSON'
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+            python3 -c "import json; d=json.load(open('app/google-services.json')); assert any(c.get('client_info',{}).get('android_client_info',{}).get('package_name') == 'com.panoti.app' for c in d.get('client', [])), 'Firebase config package must be com.panoti.app'"
+            echo "Using supplied Firebase configuration."
+          else
+            cat > app/google-services.json <<'JSON'
           {
             "project_info": {
               "project_number": "123456789012",
@@ -84,6 +91,8 @@ jobs:
             "configuration_version": "1"
           }
           JSON
+            echo "::warning::Firebase secret is missing; this build is compile-only and Firebase features will not work."
+          fi
 
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
