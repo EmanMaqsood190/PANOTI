@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -52,6 +53,9 @@ public class GridBattleActivity extends AppCompatActivity {
     }
 
     private void render() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(0xFF09080F);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(22), dp(25), dp(22), dp(25));
@@ -84,7 +88,7 @@ public class GridBattleActivity extends AppCompatActivity {
         LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(50));np.topMargin=dp(22);page.addView(reset,np);reset.setOnClickListener(v->newRound());
         Button mode=new Button(this);mode.setText("CHANGE GAME MODE");mode.setAllCaps(false);mode.setTextColor(ink());mode.setBackground(shape(panel(),pink(),13));
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(48));mp.topMargin=dp(9);page.addView(mode,mp);mode.setOnClickListener(v->chooseMode());
-        setContentView(page);updateScore();
+        scroll.addView(page);setContentView(scroll);updateScore();
     }
 
     private void chooseMode() {
