@@ -35,7 +35,6 @@ import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@androidx.camera.core.ExperimentalGetImage
 public class FitnessChallengeActivity extends AppCompatActivity {
     public static final String EXTRA_POWER_UP = "panoti_power_up";
     private static final int CAMERA_REQUEST = 701;
@@ -62,6 +61,7 @@ public class FitnessChallengeActivity extends AppCompatActivity {
     }
 
     @Override
+    @androidx.camera.core.ExperimentalGetImage
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(0xFF090B12);
@@ -193,6 +193,7 @@ public class FitnessChallengeActivity extends AppCompatActivity {
         pushupButton.setTextColor("PUSHUP".equals(exercise) ? Color.BLACK : Color.WHITE);
     }
 
+    @androidx.camera.core.ExperimentalGetImage
     private void startCamera() {
         ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
         future.addListener(() -> {
