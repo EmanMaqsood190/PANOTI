@@ -354,15 +354,34 @@ public class OfflineRadioActivity extends AppCompatActivity {
         if(aiIndex>=0){
             String prompt=message.substring(aiIndex+3).trim();
             if(prompt.isEmpty())prompt="hello";
-            String response="GAME MASTER: "+OfflineGameMasterActivity.replyTo(prompt);
-            addLine("OFFLINE GAME MASTER",response.substring("GAME MASTER: ".length()));
-            byte[] reply=(localName+" / "+response).getBytes(StandardCharsets.UTF_8);
-            for(String endpoint:recipients){
-                client.sendPayload(endpoint,Payload.fromBytes(reply))
-                        .addOnFailureListener(e->runOnUiThread(()->toast("Game Master reply could not reach every nearby player.")));
+            if (OfflineAiModelManager.isModelInstalled(this)) {
+                addLine("OFFLINE AI HOST", "Thinking on this phone…");
+                OfflineAiModelManager.generate(this, prompt, new OfflineAiModelManager.ReplyCallback() {
+                    @Override public void onStatus(String message) { runOnUiThread(() -> status.setText("OFFLINE AI  /  "+message)); }
+                    @Override public void onReply(String answer) { broadcastGameMasterReply(recipients, answer); }
+                    @Override public void onError(String error) {
+                        runOnUiThread(() -> {
+                            addLine("AI FALLBACK", error);
+                            broadcastGameMasterReply(recipients, OfflineGameMasterActivity.replyTo(prompt));
+                        });
+                    }
+                });
+            } else {
+                broadcastGameMasterReply(recipients, OfflineGameMasterActivity.replyTo(prompt));
             }
         }
         composer.setText("");
+    }
+    private void broadcastGameMasterReply(Set<String> recipients, String answer) {
+        runOnUiThread(() -> {
+            addLine("OFFLINE GAME MASTER", answer);
+            String payloadText = localName + " / GAME MASTER: " + answer;
+            byte[] reply = payloadText.getBytes(StandardCharsets.UTF_8);
+            for (String endpoint : new HashSet<>(recipients)) {
+                client.sendPayload(endpoint, Payload.fromBytes(reply))
+                        .addOnFailureListener(e -> runOnUiThread(() -> toast("Game Master reply could not reach every nearby player.")));
+            }
+        });
     }
     private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
     private void stopRadio(){if(liveVoiceActive)stopLiveVoice();else releaseLiveAudio();client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
