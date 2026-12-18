@@ -192,6 +192,7 @@ public class FitnessChallengeActivity extends AppCompatActivity {
         pushupButton.setTextColor("PUSHUP".equals(exercise) ? Color.BLACK : Color.WHITE);
     }
 
+    @androidx.camera.core.ExperimentalGetImage
     private void startCamera() {
         ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
         future.addListener(() -> {
