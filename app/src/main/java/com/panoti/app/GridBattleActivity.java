@@ -20,7 +20,8 @@ public class GridBattleActivity extends AppCompatActivity {
     private boolean vsCpu = false;
     private boolean gameOver = false;
     private char turn = 'X';
-    private int xWins = 0, oWins = 0, draws = 0;\n    private int roundVersion = 0;
+    private int xWins = 0, oWins = 0, draws = 0;
+    private int roundVersion = 0;
     private TextView status, score;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
     private int lime() { return 0xFFB6FF3B; }
@@ -137,6 +138,7 @@ public class GridBattleActivity extends AppCompatActivity {
         return best;
     }
     private void newRound(){
+        roundVersion++;
         for(int i=0;i<9;i++){board[i]=EMPTY;if(cells[i]!=null){cells[i].setText("");cells[i].setEnabled(true);}}
         turn='X';gameOver=false;status.setText("X'S TURN");updateScore();
     }
