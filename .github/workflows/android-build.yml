@@ -64,42 +64,19 @@ jobs:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           mkdir -p app
-          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
-            python3 -c "import json; d=json.load(open('app/google-services.json')); assert any(c.get('client_info',{}).get('android_client_info',{}).get('package_name') == 'com.panoti.app' for c in d.get('client', [])), 'Firebase config package must be com.panoti.app'"
-            echo "Using supplied Firebase configuration."
-          else
-            cat > app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "123456789012",
-              "project_id": "panoti-ci-placeholder",
-              "storage_bucket": "panoti-ci-placeholder.appspot.com"
-            },
-            "client": [{
-              "client_info": {
-                "mobilesdk_app_id": "1:123456789012:android:0123456789abcdef",
-                "android_client_info": {
-                  "package_name": "com.panoti.app"
-                }
-              },
-              "api_key": [{
-                "current_key": "ci-placeholder-not-a-real-key"
-              }],
-              "services": {}
-            }],
-            "configuration_version": "1"
-          }
-          JSON
-            echo "::warning::Firebase secret is missing; this build is compile-only and Firebase features will not work."
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON_BASE64 is missing. Refusing to publish a Firebase-disconnected test APK."
+            exit 1
           fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+          python3 -c "import json; d=json.load(open('app/google-services.json')); assert any(c.get('client_info',{}).get('android_client_info',{}).get('package_name') == 'com.panoti.app' for c in d.get('client', [])), 'Firebase config package must be com.panoti.app'"
+          echo "Using supplied Firebase configuration for com.panoti.app."
 
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
 
       - name: Run Android lint
         run: gradle --no-daemon lintDebug
-        continue-on-error: true
 
       # No release keystore is available in CI. This validates the release
       # variant and produces an explicitly unsigned AAB for local signing.
