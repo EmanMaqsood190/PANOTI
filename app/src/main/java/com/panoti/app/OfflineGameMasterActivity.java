@@ -7,11 +7,13 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 
 import java.util.Locale;
 
@@ -56,6 +58,9 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
     private TextView progress, question, feedback, scoreView, transcript;
     private LinearLayout options;
     private EditText prompt;
+    private TextView aiStatus;
+    private Button aiInstallButton;
+    private ProgressBar aiProgress;
 
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
     private int bg() { return 0xFF17120F; }
@@ -100,6 +105,40 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         TextView intro = label("A local quiz and clue companion. Works without internet or an AI model download.", 13, muted(), false);
         intro.setLineSpacing(dp(3),1f); LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=dp(7);page.addView(intro,ip);
 
+        LinearLayout aiCard = new LinearLayout(this);
+        aiCard.setOrientation(LinearLayout.VERTICAL);
+        aiCard.setPadding(dp(16), dp(15), dp(16), dp(15));
+        aiCard.setBackground(shape(0xFF1C2420, 0xFF83D9A4, 16));
+        LinearLayout.LayoutParams aiCardParams = new LinearLayout.LayoutParams(-1, -2);
+        aiCardParams.topMargin = dp(18);
+        page.addView(aiCard, aiCardParams);
+        TextView aiTitle = label("ON-DEVICE GENERATIVE AI", 12, 0xFF9BE6B6, true);
+        aiCard.addView(aiTitle);
+        TextView aiDescription = label("Optional one-time download. After installation, the language model runs on this phone without internet or an API key.", 12, ink(), false);
+        aiDescription.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams aiDescParams = new LinearLayout.LayoutParams(-1, -2);
+        aiDescParams.topMargin = dp(6);
+        aiCard.addView(aiDescription, aiDescParams);
+        aiStatus = label("", 11, muted(), false);
+        LinearLayout.LayoutParams aiStatusParams = new LinearLayout.LayoutParams(-1, -2);
+        aiStatusParams.topMargin = dp(9);
+        aiCard.addView(aiStatus, aiStatusParams);
+        aiProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        aiProgress.setMax(100);
+        aiProgress.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams aiProgressParams = new LinearLayout.LayoutParams(-1, dp(7));
+        aiProgressParams.topMargin = dp(8);
+        aiCard.addView(aiProgress, aiProgressParams);
+        aiInstallButton = new Button(this);
+        aiInstallButton.setAllCaps(false);
+        aiInstallButton.setTextColor(bg());
+        aiInstallButton.setBackground(shape(0xFF9BE6B6, 0, 12));
+        LinearLayout.LayoutParams aiButtonParams = new LinearLayout.LayoutParams(-1, dp(46));
+        aiButtonParams.topMargin = dp(10);
+        aiCard.addView(aiInstallButton, aiButtonParams);
+        aiInstallButton.setOnClickListener(v -> confirmAiDownload());
+        refreshAiModelCard();
+
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(17),dp(17),dp(17),dp(17)); card.setBackground(shape(panel(),gold(),18));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(24);page.addView(card,cp);
@@ -142,7 +181,75 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
     private void answerPrompt() {
         String q=prompt.getText().toString().trim();
         if(q.isEmpty())return;
-        transcript.setText("YOU: "+q+"\n\nMASTER: "+replyTo(q));prompt.setText("");
+        prompt.setText("");
+        if (OfflineAiModelManager.isModelInstalled(this)) {
+            transcript.setText("YOU: "+q+"\n\nON-DEVICE AI: Loading the model and thinking…");
+            OfflineAiModelManager.generate(this, q, new OfflineAiModelManager.ReplyCallback() {
+                @Override public void onStatus(String message) {
+                    transcript.setText("YOU: "+q+"\n\nON-DEVICE AI: "+message);
+                }
+                @Override public void onReply(String reply) {
+                    transcript.setText("YOU: "+q+"\n\nGAME MASTER · ON-DEVICE AI:\n"+reply);
+                }
+                @Override public void onError(String message) {
+                    transcript.setText("YOU: "+q+"\n\nON-DEVICE AI UNAVAILABLE: "+message+
+                            "\n\nOFFLINE BACKUP HOST: "+replyTo(q));
+                }
+            });
+        } else {
+            transcript.setText("YOU: "+q+"\n\nOFFLINE GAME MASTER: "+replyTo(q)+
+                    "\n\nTip: install the optional on-device AI above for generative replies.");
+        }
+    }
+
+    private void refreshAiModelCard() {
+        if (aiStatus == null || aiInstallButton == null) return;
+        if (OfflineAiModelManager.isModelInstalled(this)) {
+            aiStatus.setText("Qwen3-0.6B is installed in this phone's private storage. First reply loads the model.");
+            aiInstallButton.setText("AI MODEL INSTALLED  ·  READY TO USE");
+            aiInstallButton.setEnabled(false);
+        } else {
+            aiStatus.setText("Not installed · Download "+OfflineAiModelManager.modelSizeLabel()+" once while online.");
+            aiInstallButton.setText("DOWNLOAD OFFLINE AI MODEL  ·  ~586 MB");
+            aiInstallButton.setEnabled(true);
+        }
+    }
+
+    private void confirmAiDownload() {
+        new AlertDialog.Builder(this)
+                .setTitle("Install the offline AI?")
+                .setMessage("PANOTI will download the Qwen3-0.6B language model (about 586 MB) once. Internet is needed only for this download. After installation, Game Master replies are generated on this phone without internet. The model works best on phones with at least 4 GB RAM and enough free memory. The existing offline Game Master remains available either way.")
+                .setNegativeButton("NOT NOW", (d, w) -> d.dismiss())
+                .setPositiveButton("DOWNLOAD MODEL", (d, w) -> startAiModelDownload())
+                .show();
+    }
+
+    private void startAiModelDownload() {
+        aiInstallButton.setEnabled(false);
+        aiProgress.setVisibility(android.view.View.VISIBLE);
+        aiProgress.setProgress(0);
+        aiStatus.setText("Connecting to the model host… Keep PANOTI open during the download.");
+        OfflineAiModelManager.downloadModel(this, new OfflineAiModelManager.DownloadCallback() {
+            @Override public void onProgress(int percent, long downloadedBytes, long totalBytes) {
+                aiProgress.setProgress(percent);
+                aiStatus.setText("Downloading on-device AI · "+percent+"% ("+
+                        android.text.format.Formatter.formatShortFileSize(OfflineGameMasterActivity.this, downloadedBytes)+
+                        (totalBytes > 0 ? " / "+android.text.format.Formatter.formatShortFileSize(OfflineGameMasterActivity.this, totalBytes) : "")+")");
+            }
+            @Override public void onComplete(boolean success, String message) {
+                aiProgress.setVisibility(android.view.View.GONE);
+                aiStatus.setText(message);
+                if (success) {
+                    aiInstallButton.setText("AI MODEL INSTALLED  ·  READY TO USE");
+                    aiInstallButton.setEnabled(false);
+                    Toast.makeText(OfflineGameMasterActivity.this, "Offline AI installed successfully.", Toast.LENGTH_LONG).show();
+                } else {
+                    aiInstallButton.setText("RETRY AI MODEL DOWNLOAD");
+                    aiInstallButton.setEnabled(true);
+                    Toast.makeText(OfflineGameMasterActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 
     public static String replyTo(String input) {
