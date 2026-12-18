@@ -1,6 +1,6 @@
 # PANOTI — CampusVerse phone-testing guide
 
-This guide covers the current Campus Quad hub, existing multiplayer games, camera fitness power-ups, Offline Game Master and Nearby Offline Radio. Start with test accounts and controlled conditions.
+This guide covers the current Campus Quad hub, existing multiplayer games, offline Grid Battle, camera fitness power-ups, Offline Game Master and Nearby Offline Radio. Start with test accounts and controlled conditions.
 
 ## APK or AAB?
 
@@ -47,6 +47,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 - **Mafia:** confirm private roles, night actions, doctor protection, detective result, town vote, elimination and rematch.
 - **Ludo:** create a room with two to four players plus the host. The host should roll, move tokens, leave base on six, capture an opponent on a non-safe space, use safe spaces, move through the coloured home lane, finish with an exact roll, win with all four tokens home and start a rematch. Confirm each player receives one score award per round and can receive another after a rematch. All devices should show the same turn, dice and token positions.
 - **Fitness power-ups:** in a Ludo room, the host opens Earn Power-Up for the active player. Grant camera permission, test five squats for Turbo Roll, then test five push-ups for Shield. Confirm the power-up is visible in the shared game state and is consumed once. Try poor lighting, partial body framing, denied camera permission and leaving the challenge before completion. Rep counting is a beta feature; verify form and false positives on physical devices before relying on it.
+- **Grid Battle:** open 8-Bit Glitch Arena from Campus Quad with Wi-Fi and mobile data disabled. Test two-player pass-and-play, all eight winning lines, draw detection, new-round reset and solo CPU mode. Confirm the CPU blocks immediate wins and takes a winning move when available.
 - **Offline Game Master:** open the Game Master from Campus Quad with Wi-Fi and mobile data disabled. Answer all 30 trivia questions, check score and correct-answer feedback, then test hint, roast, trivia and rule prompts. Confirm it remains usable without sign-in or network access.
 - **Offline Radio:** on two nearby phones, grant nearby-device and microphone permissions, pair with the confirmation code, send text and a short voice note, then start live voice on both phones. Check two-way audio, echo, disconnect/reconnect and stop the microphone. Live audio must stop and release audio resources when the radio screen is left.
 - **Moderation history:** as host, mute, unmute and remove a player, review a report, and check that the host-only history lists the actions. Confirm the winner receives 25 campus points and each other player receives 5, with no duplicate award after reopening the same round, and a fresh award after a rematch. Keep all players in the game until the host confirms the score receipts have synced.
@@ -55,6 +56,7 @@ Use at least two Android phones and separate Firebase accounts. For each game, u
 
 ## 4. Current limitations
 
+- Grid Battle and the Offline Game Master are standalone local features. Offline Radio messaging requires two nearby Android devices and Google Play services. The existing five room-based multiplayer games still require Firebase and internet.
 - The GitHub APK is a compile/test artifact until it is built with your real Firebase configuration.
 - Imposter, Mafia and Ludo use a trusted host moderator because the project avoids paid Firebase Cloud Functions. Hide & Seek and Barf Pani can be finalized by any active room member after their shared timer expires, but no background server scheduler runs if every device is offline.
 - Hide & Seek location checks run on each device; GPS accuracy and real-world campus conditions need physical testing.
