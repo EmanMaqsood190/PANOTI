@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -15,7 +17,7 @@
     <uses-permission android:minSdkVersion="32" android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
 
     <application
-        android:theme="@style/Theme.Panoti"
+        android:theme="@style/Theme.Panoti.Starting"
         android:label="@string/app_name"
         android:icon="@drawable/ic_panoti_launcher"
         android:roundIcon="@drawable/ic_panoti_launcher"
@@ -32,6 +34,9 @@
             </intent-filter>
         </activity>
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+        <activity android:name=".OfflineGameMasterActivity" android:exported="false" />
+        <activity android:name=".GridBattleActivity" android:exported="false" />
+        <activity android:name=".FitnessChallengeActivity" android:exported="false" />
         <activity android:name=".LegalActivity" android:exported="false" />
         <activity android:name=".OfflineRadioActivity" android:exported="false" />
         <activity android:name=".RoomChatActivity" android:exported="false" />

@@ -342,12 +342,47 @@ public class OfflineRadioActivity extends AppCompatActivity {
         String message=composer.getText().toString().trim();
         if(message.isEmpty())return;
         if(connected.isEmpty()){toast("Connect to at least one nearby player first.");return;}
+        Set<String> recipients=new HashSet<>(connected);
         byte[] bytes=(localName+": "+message).getBytes(StandardCharsets.UTF_8);
-        for(String endpoint:new HashSet<>(connected)){
+        for(String endpoint:recipients){
             client.sendPayload(endpoint,Payload.fromBytes(bytes))
                     .addOnFailureListener(e->runOnUiThread(()->toast(e.getLocalizedMessage())));
         }
-        addLine("YOU",message);composer.setText("");
+        addLine("YOU",message);
+        String lower=message.toLowerCase(java.util.Locale.ROOT);
+        int aiIndex=lower.indexOf("@ai");
+        if(aiIndex>=0){
+            String prompt=message.substring(aiIndex+3).trim();
+            if(prompt.isEmpty())prompt="hello";
+            final String aiPrompt = prompt;
+            if (OfflineAiModelManager.isModelInstalled(this)) {
+                addLine("OFFLINE AI HOST", "Thinking on this phone…");
+                OfflineAiModelManager.generate(this, aiPrompt, new OfflineAiModelManager.ReplyCallback() {
+                    @Override public void onStatus(String message) { runOnUiThread(() -> status.setText("OFFLINE AI  /  "+message)); }
+                    @Override public void onReply(String answer) { broadcastGameMasterReply(recipients, answer); }
+                    @Override public void onError(String error) {
+                        runOnUiThread(() -> {
+                            addLine("AI FALLBACK", error);
+                            broadcastGameMasterReply(recipients, OfflineGameMasterActivity.replyTo(aiPrompt));
+                        });
+                    }
+                });
+            } else {
+                broadcastGameMasterReply(recipients, OfflineGameMasterActivity.replyTo(prompt));
+            }
+        }
+        composer.setText("");
+    }
+    private void broadcastGameMasterReply(Set<String> recipients, String answer) {
+        runOnUiThread(() -> {
+            addLine("OFFLINE GAME MASTER", answer);
+            String payloadText = localName + " / GAME MASTER: " + answer;
+            byte[] reply = payloadText.getBytes(StandardCharsets.UTF_8);
+            for (String endpoint : new HashSet<>(recipients)) {
+                client.sendPayload(endpoint, Payload.fromBytes(reply))
+                        .addOnFailureListener(e -> runOnUiThread(() -> toast("Game Master reply could not reach every nearby player.")));
+            }
+        });
     }
     private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
     private void stopRadio(){if(liveVoiceActive)stopLiveVoice();else releaseLiveAudio();client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
@@ -358,5 +393,5 @@ public class OfflineRadioActivity extends AppCompatActivity {
         super.onStop();
     }
 
-    @Override protected void onDestroy(){if(liveVoiceActive||livePlayer!=null||liveRecorder!=null)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
+    @Override protected void onDestroy(){if(liveVoiceActive||livePlayer!=null||liveRecorder!=null)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();OfflineAiModelManager.release();super.onDestroy();}
 }

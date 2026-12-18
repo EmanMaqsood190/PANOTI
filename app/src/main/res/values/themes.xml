@@ -1,5 +1,39 @@
 <resources>
     <style name="Theme.Panoti" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/panoti_lime</item><item name="colorPrimaryVariant">@color/panoti_lime</item><item name="colorOnPrimary">#10130B</item><item name="colorSecondary">@color/panoti_purple</item><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">false</item><item name="android:statusBarColor">@color/panoti_bg</item><item name="android:navigationBarColor">@color/panoti_bg</item><item name="android:windowBackground">@color/panoti_bg</item>
+        <item name="colorPrimary">@color/panoti_lime</item>
+        <item name="colorPrimaryVariant">@color/panoti_lime</item>
+        <item name="colorOnPrimary">#10130B</item>
+        <item name="colorSecondary">@color/panoti_purple</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/panoti_bg</item>
+        <item name="android:navigationBarColor">@color/panoti_bg</item>
+        <item name="android:windowBackground">@color/panoti_bg</item>
+    </style>
+    <style name="Theme.Panoti.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#090B12</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_panoti_launcher</item>
+        <item name="windowSplashScreenAnimationDuration">450</item>
+        <item name="postSplashScreenTheme">@style/Theme.Panoti</item>
+    </style>
+    <style name="Theme.Panoti.CampusQuad" parent="Theme.Panoti">
+        <item name="colorPrimary">#4169E1</item><item name="colorSecondary">#E4A83B</item>
+        <item name="android:windowBackground">#F5EEDC</item><item name="android:statusBarColor">#F5EEDC</item>
+        <item name="android:navigationBarColor">#F5EEDC</item><item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Theme.Panoti.NoirDetective" parent="Theme.Panoti">
+        <item name="colorPrimary">#D9B56D</item><item name="colorSecondary">#A66B43</item>
+        <item name="android:windowBackground">#17120F</item><item name="android:statusBarColor">#17120F</item>
+        <item name="android:navigationBarColor">#17120F</item>
+    </style>
+    <style name="Theme.Panoti.ArcadeGlitch" parent="Theme.Panoti">
+        <item name="colorPrimary">#B6FF3B</item><item name="colorSecondary">#FF4FD8</item>
+        <item name="android:windowBackground">#09080F</item><item name="android:statusBarColor">#09080F</item>
+        <item name="android:navigationBarColor">#09080F</item>
+    </style>
+    <style name="Theme.Panoti.NeonSprint" parent="Theme.Panoti">
+        <item name="colorPrimary">#FFB347</item><item name="colorSecondary">#54DDF2</item>
+        <item name="android:windowBackground">#0C1018</item><item name="android:statusBarColor">#0C1018</item>
+        <item name="android:navigationBarColor">#0C1018</item>
     </style>
 </resources>

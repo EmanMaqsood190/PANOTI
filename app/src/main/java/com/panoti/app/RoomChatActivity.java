@@ -24,7 +24,9 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.WriteBatch;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class RoomChatActivity extends AppCompatActivity {
@@ -39,6 +41,7 @@ public class RoomChatActivity extends AppCompatActivity {
     private EditText composer;
     private ScrollView scroll;
     private int rendered=0;
+    private final List<String> localAiReplies = new ArrayList<>();
     private long lastMessageSentAt=0L;
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private int color(int id){return ContextCompat.getColor(this,id);}
@@ -82,6 +85,7 @@ public class RoomChatActivity extends AppCompatActivity {
                             }
                         }
                     }
+                    for (String reply : localAiReplies) addLocalAiBubble(reply);
                     scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
                 });
     }
@@ -96,9 +100,47 @@ public class RoomChatActivity extends AppCompatActivity {
         WriteBatch batch=db.batch();
         batch.update(member,"lastMessageAt",FieldValue.serverTimestamp(),"lastMessageId",messageRef.getId());
         batch.set(messageRef,message);
-        batch.commit().addOnSuccessListener(unused->{lastMessageSentAt=System.currentTimeMillis();composer.setText("");composer.setEnabled(true);})
+        batch.commit().addOnSuccessListener(unused->{lastMessageSentAt=System.currentTimeMillis();composer.setText("");composer.setEnabled(true);if(body.toLowerCase(Locale.ROOT).contains("@ai"))appendLocalAiReply(body.replaceAll("(?i)@ai","").trim());})
                 .addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
     }
+    private void appendLocalAiReply(String promptText) {
+        if (OfflineAiModelManager.isModelInstalled(this)) {
+            toast("The on-device Game Master is thinking…");
+            OfflineAiModelManager.generate(this, promptText, new OfflineAiModelManager.ReplyCallback() {
+                @Override public void onStatus(String message) { }
+                @Override public void onReply(String reply) { showLocalAiReply(reply); }
+                @Override public void onError(String error) {
+                    showLocalAiReply("AI fallback: " + error + "\\n\\n" + OfflineGameMasterActivity.replyTo(promptText));
+                }
+            });
+        } else {
+            showLocalAiReply(OfflineGameMasterActivity.replyTo(promptText));
+        }
+    }
+
+    private void showLocalAiReply(String reply) {
+        localAiReplies.add(reply);
+        addLocalAiBubble(reply);
+        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    private void addLocalAiBubble(String reply) {
+        LinearLayout bubble = new LinearLayout(this);
+        bubble.setOrientation(LinearLayout.VERTICAL);
+        bubble.setPadding(dp(13), dp(10), dp(13), dp(10));
+        bubble.setBackground(shape(0xFF241D18, 14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(7);
+        params.leftMargin = dp(18);
+        params.rightMargin = dp(18);
+        messages.addView(bubble, params);
+        bubble.addView(text("OFFLINE GAME MASTER  /  THIS DEVICE", 9,
+                color(R.color.panoti_purple), true));
+        TextView content = text(reply, 14, color(R.color.panoti_text), false);
+        content.setPadding(0, dp(4), 0, 0);
+        bubble.addView(content);
+    }
+
     private void moderateMember(String targetUid){
         if(!uid.equals(hostUid)||targetUid.equals(uid))return;
         db.collection("rooms").document(roomId).collection("members").document(targetUid).get()
@@ -162,5 +204,5 @@ public class RoomChatActivity extends AppCompatActivity {
                 }).setNegativeButton("CANCEL",null).show();
     }
     private void toast(String s){Toast.makeText(this,s==null?"PANOTI chat":s,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();if(memberListener!=null)memberListener.remove();if(roomListener!=null)roomListener.remove();super.onDestroy();}
+    @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();if(memberListener!=null)memberListener.remove();if(roomListener!=null)roomListener.remove();OfflineAiModelManager.release();super.onDestroy();}
 }
