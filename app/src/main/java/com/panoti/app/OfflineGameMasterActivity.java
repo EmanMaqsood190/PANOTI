@@ -103,7 +103,7 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(17),dp(17),dp(17),dp(17)); card.setBackground(shape(panel(),gold(),18));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(24);page.addView(card,cp);
-        progress=label("CASE 01 / 20",10,gold(),true);card.addView(progress);
+        progress=label("CASE 01 / 30",10,gold(),true);card.addView(progress);
         question=label("",21,ink(),true);LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-1,-2);qp.topMargin=dp(14);card.addView(question,qp);
         options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.topMargin=dp(14);card.addView(options,op);
         feedback=label("Choose your answer, detective.",12,muted(),false);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(12);card.addView(feedback,fp);
@@ -147,11 +147,20 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
 
     public static String replyTo(String input) {
         String q = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
-        if(q.contains("hint"))return "Hint: read every clue twice, compare what each player knows, and watch for contradictions.";
-        if(q.contains("roast"))return "The Game Master says: your strategy has the confidence of a loading screen at 1%.";
-        if(q.contains("rule")||q.contains("how"))return "Rule desk: take turns, keep moves visible to the crew, and let the room host resolve disputes.";
-        if(q.contains("trivia")||q.contains("question"))return "Try the case file above. Thirty questions, one point for each correct answer.";
-        if(q.contains("hello")||q.contains("hi"))return "Greetings, detective. The campus is quiet, but the leaderboard never sleeps.";
-        return "Interesting theory. I am running in offline fallback mode: ask me for a hint, a roast, trivia, or a rule explanation.";
+        if(q.isEmpty())return "I'm listening. Ask for a clue, game rule, fitness challenge or a little friendly roast.";
+        if(q.contains("imposter"))return "NOIR FILE: compare each player's answers. The Imposter may know the topic but not the exact secret word. Discuss first, then vote together.";
+        if(q.contains("mafia"))return "AFTER DARK: the Mafia acts at night. The Doctor protects one player, the Detective checks a suspect, and the town discusses and votes during the day.";
+        if(q.contains("hide")||q.contains("seek"))return "SHADOW CAMPUS: hiders stay inside the agreed play zone. The seeker scans a player's tag to mark them found. Keep the boundaries safe and agreed.";
+        if(q.contains("barf")||q.contains("pani"))return "STREET CHALLENGE: scan a player's QR tag to freeze them. Follow the round timer and the host's unfreeze decisions.";
+        if(q.contains("ludo"))return "NEON SPRINT: roll a six to leave base, follow the track, use safe spaces, and bring each token home with an exact roll. A Turbo Roll gives two dice chances; Shield blocks one capture.";
+        if(q.contains("grid")||q.contains("tic")||q.contains("toe"))return "GLITCH ARENA: take turns placing X and O. Complete a row, column or diagonal of three to win. In solo mode, the CPU plays O.";
+        if(q.contains("squat")||q.contains("push")||q.contains("fitness")||q.contains("power"))return "CHALLENGE ARENA: the camera counter checks your movement on-device. In Ludo, five squats unlock a Turbo Roll and five push-ups unlock a one-capture Shield. Use a safe space and stop if uncomfortable.";
+        if(q.contains("hint")||q.contains("clue"))return "Hint: read every clue twice, compare what each player knows, and watch for contradictions. Ask me about a specific world for its rules.";
+        if(q.contains("roast"))return "The Game Master says: your strategy has the confidence of a loading screen at 1%. Even the campus Wi-Fi has moved ahead.";
+        if(q.contains("rule")||q.contains("how"))return "Rule desk: take turns, keep moves visible to the crew, respect the agreed play area, and let the room host resolve disputes. Ask me for a specific game's rules.";
+        if(q.contains("trivia")||q.contains("question"))return "Detective, the case file above has 30 questions. One point for each correct answer. Finish all cases to see your score.";
+        if(q.contains("hello")||q.equals("hi")||q.startsWith("hey"))return "Greetings, player. The campus is quiet, but the leaderboard never sleeps. Which world are we entering?";
+        if(q.contains("who are you")||q.contains("your name"))return "I'm PANOTI's offline Game Master: a local rules, trivia and banter companion. I work without an internet connection or model download.";
+        return "I heard you. My offline host uses a local response library rather than a live cloud model. Ask about Imposter, Mafia, Hide & Seek, Barf Pani, Ludo, Grid Battle, fitness power-ups, trivia, hints or rules.";
     }
 }
