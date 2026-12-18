@@ -224,6 +224,19 @@ public class MainActivity extends AppCompatActivity {
         content.addView(gameCard("05", "NEON STREET SPRINT  /  LUDO", "Roll, race and capture your way to the finish.",
                 "⚄", color(R.color.panoti_lime), "Ludo", true));
 
+        LinearLayout gridBattle = row();
+        gridBattle.setBackground(shape(color(R.color.panoti_surface), color(R.color.panoti_purple), 15));
+        pad(gridBattle, 15, 14, 15, 14);
+        LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(-1, -2);
+        gridParams.topMargin = dp(18);
+        content.addView(gridBattle, gridParams);
+        LinearLayout gridInfo = column();
+        gridBattle.addView(gridInfo, new LinearLayout.LayoutParams(0, -2, 1));
+        gridInfo.addView(text("8-BIT GLITCH ARENA", 13, color(R.color.panoti_purple), true));
+        gridInfo.addView(text("GRID BATTLE  /  Play offline against a friend or CPU.", 10, muted, false));
+        gridBattle.addView(text("↗", 22, color(R.color.panoti_purple), true));
+        gridBattle.setOnClickListener(v -> startActivity(new Intent(this, GridBattleActivity.class)));
+
         LinearLayout radio = row();
         radio.setBackground(shape(color(R.color.panoti_surface_2), color(R.color.panoti_cyan), 15));
         pad(radio, 15, 14, 15, 14);
