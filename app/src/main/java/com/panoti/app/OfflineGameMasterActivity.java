@@ -140,9 +140,9 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
     }
 
     private void answerPrompt() {
-        String q=prompt.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String q=prompt.getText().toString().trim();
         if(q.isEmpty())return;
-        transcript.setText("YOU: "+q+"\\n\\nMASTER: "+replyTo(q));prompt.setText("");
+        transcript.setText("YOU: "+q+"\n\nMASTER: "+replyTo(q));prompt.setText("");
     }
 
     public static String replyTo(String input) {
