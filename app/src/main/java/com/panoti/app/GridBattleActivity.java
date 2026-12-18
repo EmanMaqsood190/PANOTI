@@ -20,7 +20,7 @@ public class GridBattleActivity extends AppCompatActivity {
     private boolean vsCpu = false;
     private boolean gameOver = false;
     private char turn = 'X';
-    private int xWins = 0, oWins = 0, draws = 0;
+    private int xWins = 0, oWins = 0, draws = 0;\n    private int roundVersion = 0;
     private TextView status, score;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
     private int lime() { return 0xFFB6FF3B; }
@@ -98,8 +98,9 @@ public class GridBattleActivity extends AppCompatActivity {
         place(index,turn);
         if(!gameOver&&vsCpu&&turn=='O'){
             status.setText("CPU IS THINKING…");
+            final int scheduledRound=roundVersion;
             cells[0].postDelayed(()->{
-                if(!gameOver&&turn=='O'){int move=bestMove();if(move>=0)place(move,'O');}
+                if(roundVersion==scheduledRound&&!gameOver&&turn=='O'){int move=bestMove();if(move>=0)place(move,'O');}
             },280);
         }
     }
