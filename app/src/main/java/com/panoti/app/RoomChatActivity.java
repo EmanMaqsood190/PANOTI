@@ -204,5 +204,5 @@ public class RoomChatActivity extends AppCompatActivity {
                 }).setNegativeButton("CANCEL",null).show();
     }
     private void toast(String s){Toast.makeText(this,s==null?"PANOTI chat":s,Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();if(memberListener!=null)memberListener.remove();if(roomListener!=null)roomListener.remove();super.onDestroy();}
+    @Override protected void onDestroy(){if(messagesListener!=null)messagesListener.remove();if(memberListener!=null)memberListener.remove();if(roomListener!=null)roomListener.remove();OfflineAiModelManager.release();super.onDestroy();}
 }
