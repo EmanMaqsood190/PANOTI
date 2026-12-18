@@ -183,6 +183,21 @@ You are an on-device language model. If you do not know something, say so honest
         }
     }
 
+    /** Release native memory after leaving AI-enabled screens. Queued after any active reply. */
+    @JvmStatic
+    fun release() {
+        modelExecutor.execute {
+            conversation?.let {
+                it.close()
+                conversation = null
+            }
+            engine?.let {
+                it.close()
+                engine = null
+            }
+        }
+    }
+
     private fun callbackStatus(callback: ReplyCallback, message: String) {
         mainHandler.post { callback.onStatus(message) }
     }
