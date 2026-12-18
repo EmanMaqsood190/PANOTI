@@ -354,15 +354,16 @@ public class OfflineRadioActivity extends AppCompatActivity {
         if(aiIndex>=0){
             String prompt=message.substring(aiIndex+3).trim();
             if(prompt.isEmpty())prompt="hello";
+            final String aiPrompt = prompt;
             if (OfflineAiModelManager.isModelInstalled(this)) {
                 addLine("OFFLINE AI HOST", "Thinking on this phone…");
-                OfflineAiModelManager.generate(this, prompt, new OfflineAiModelManager.ReplyCallback() {
+                OfflineAiModelManager.generate(this, aiPrompt, new OfflineAiModelManager.ReplyCallback() {
                     @Override public void onStatus(String message) { runOnUiThread(() -> status.setText("OFFLINE AI  /  "+message)); }
                     @Override public void onReply(String answer) { broadcastGameMasterReply(recipients, answer); }
                     @Override public void onError(String error) {
                         runOnUiThread(() -> {
                             addLine("AI FALLBACK", error);
-                            broadcastGameMasterReply(recipients, OfflineGameMasterActivity.replyTo(prompt));
+                            broadcastGameMasterReply(recipients, OfflineGameMasterActivity.replyTo(aiPrompt));
                         });
                     }
                 });
