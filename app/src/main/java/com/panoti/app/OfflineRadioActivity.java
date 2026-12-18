@@ -342,12 +342,27 @@ public class OfflineRadioActivity extends AppCompatActivity {
         String message=composer.getText().toString().trim();
         if(message.isEmpty())return;
         if(connected.isEmpty()){toast("Connect to at least one nearby player first.");return;}
+        Set<String> recipients=new HashSet<>(connected);
         byte[] bytes=(localName+": "+message).getBytes(StandardCharsets.UTF_8);
-        for(String endpoint:new HashSet<>(connected)){
+        for(String endpoint:recipients){
             client.sendPayload(endpoint,Payload.fromBytes(bytes))
                     .addOnFailureListener(e->runOnUiThread(()->toast(e.getLocalizedMessage())));
         }
-        addLine("YOU",message);composer.setText("");
+        addLine("YOU",message);
+        String lower=message.toLowerCase(java.util.Locale.ROOT);
+        int aiIndex=lower.indexOf("@ai");
+        if(aiIndex>=0){
+            String prompt=message.substring(aiIndex+3).trim();
+            if(prompt.isEmpty())prompt="hello";
+            String response="GAME MASTER: "+OfflineGameMasterActivity.replyTo(prompt);
+            addLine("OFFLINE GAME MASTER",response.substring("GAME MASTER: ".length()));
+            byte[] reply=(localName+" / "+response).getBytes(StandardCharsets.UTF_8);
+            for(String endpoint:recipients){
+                client.sendPayload(endpoint,Payload.fromBytes(reply))
+                        .addOnFailureListener(e->runOnUiThread(()->toast("Game Master reply could not reach every nearby player.")));
+            }
+        }
+        composer.setText("");
     }
     private void addLine(String who,String message){if(feed==null)return;TextView line=text(who+"  /  "+message,11,color(R.color.panoti_text),false);line.setPadding(0,dp(4),0,dp(4));feed.addView(line);if(feed.getChildCount()>35)feed.removeViewAt(0);}
     private void stopRadio(){if(liveVoiceActive)stopLiveVoice();else releaseLiveAudio();client.stopAdvertising();client.stopDiscovery();client.stopAllEndpoints();connected.clear();discovered.clear();renderPeers();status.setText("RADIO OFF  /  STANDBY");}
