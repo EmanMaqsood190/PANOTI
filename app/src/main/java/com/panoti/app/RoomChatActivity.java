@@ -104,7 +104,21 @@ public class RoomChatActivity extends AppCompatActivity {
                 .addOnFailureListener(error->{composer.setEnabled(true);toast(error.getLocalizedMessage());});
     }
     private void appendLocalAiReply(String promptText) {
-        String reply = OfflineGameMasterActivity.replyTo(promptText);
+        if (OfflineAiModelManager.isModelInstalled(this)) {
+            toast("The on-device Game Master is thinking…");
+            OfflineAiModelManager.generate(this, promptText, new OfflineAiModelManager.ReplyCallback() {
+                @Override public void onStatus(String message) { }
+                @Override public void onReply(String reply) { showLocalAiReply(reply); }
+                @Override public void onError(String error) {
+                    showLocalAiReply("AI fallback: " + error + "\\n\\n" + OfflineGameMasterActivity.replyTo(promptText));
+                }
+            });
+        } else {
+            showLocalAiReply(OfflineGameMasterActivity.replyTo(promptText));
+        }
+    }
+
+    private void showLocalAiReply(String reply) {
         localAiReplies.add(reply);
         addLocalAiBubble(reply);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
