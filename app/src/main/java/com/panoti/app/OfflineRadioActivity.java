@@ -392,5 +392,5 @@ public class OfflineRadioActivity extends AppCompatActivity {
         super.onStop();
     }
 
-    @Override protected void onDestroy(){if(liveVoiceActive||livePlayer!=null||liveRecorder!=null)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();super.onDestroy();}
+    @Override protected void onDestroy(){if(liveVoiceActive||livePlayer!=null||liveRecorder!=null)stopLiveVoice();if(recording){try{recorder.stop();}catch(RuntimeException ignored){}releaseRecorder();recording=false;}stopRadio();OfflineAiModelManager.release();super.onDestroy();}
 }
