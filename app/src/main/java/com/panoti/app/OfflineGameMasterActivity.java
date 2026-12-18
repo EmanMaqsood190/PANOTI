@@ -252,6 +252,11 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         });
     }
 
+    @Override protected void onDestroy() {
+        OfflineAiModelManager.release();
+        super.onDestroy();
+    }
+
     public static String replyTo(String input) {
         String q = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
         if(q.isEmpty())return "I'm listening. Ask for a clue, game rule, fitness challenge or a little friendly roast.";
