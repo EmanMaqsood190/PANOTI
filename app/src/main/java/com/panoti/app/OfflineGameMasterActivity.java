@@ -102,7 +102,7 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-1,-2); kp.topMargin=dp(30); page.addView(kicker,kp);
         TextView title = label("THE GAME MASTER.", 31, ink(), true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1,-2); tp.topMargin=dp(8); page.addView(title,tp);
-        TextView intro = label("A local quiz and clue companion. Works without internet or an AI model download.", 13, muted(), false);
+        TextView intro = label("A local quiz and clue companion. The built-in host works without internet; install the optional AI model for generative replies.", 13, muted(), false);
         intro.setLineSpacing(dp(3),1f); LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=dp(7);page.addView(intro,ip);
 
         LinearLayout aiCard = new LinearLayout(this);
@@ -267,7 +267,7 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         if(q.contains("rule")||q.contains("how"))return "Rule desk: take turns, keep moves visible to the crew, respect the agreed play area, and let the room host resolve disputes. Ask me for a specific game's rules.";
         if(q.contains("trivia")||q.contains("question"))return "Detective, the case file above has 30 questions. One point for each correct answer. Finish all cases to see your score.";
         if(q.contains("hello")||q.equals("hi")||q.startsWith("hey"))return "Greetings, player. The campus is quiet, but the leaderboard never sleeps. Which world are we entering?";
-        if(q.contains("who are you")||q.contains("your name"))return "I'm PANOTI's offline Game Master: a local rules, trivia and banter companion. I work without an internet connection or model download.";
-        return "I heard you. My offline host uses a local response library rather than a live cloud model. Ask about Imposter, Mafia, Hide & Seek, Barf Pani, Ludo, Grid Battle, fitness power-ups, trivia, hints or rules.";
+        if(q.contains("who are you")||q.contains("your name"))return "I'm PANOTI's offline Game Master. My built-in rules and trivia work without internet; install the optional on-device language model for open-ended generative conversation.";
+        return "I heard you. Ask about Imposter, Mafia, Hide & Seek, Barf Pani, Ludo, Grid Battle, fitness power-ups, trivia, hints or rules. Install the optional on-device model for more open-ended answers.";
     }
 }
