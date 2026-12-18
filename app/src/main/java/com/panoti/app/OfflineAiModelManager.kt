@@ -103,7 +103,7 @@ You are an on-device language model. If you do not know something, say so honest
                     connectTimeout = 20_000
                     readTimeout = 60_000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "PANOTI-Android/0.9.0")
+                    setRequestProperty("User-Agent", "PANOTI-Android/1.0.0")
                 }
                 connection.connect()
                 val code = connection.responseCode
@@ -208,13 +208,19 @@ You are an on-device language model. If you do not know something, say so honest
         )
         val candidate = Engine(config)
         candidate.initialize()
-        engine = candidate
-        conversation = candidate.createConversation(
-            ConversationConfig(
-                systemInstruction = Contents.of(SYSTEM_PROMPT),
-                samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = 0.7)
+        try {
+            val newConversation = candidate.createConversation(
+                ConversationConfig(
+                    systemInstruction = Contents.of(SYSTEM_PROMPT),
+                    samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = 0.7)
+                )
             )
-        )
+            engine = candidate
+            conversation = newConversation
+        } catch (error: Exception) {
+            candidate.close()
+            throw error
+        }
     }
 
     private fun modelFile(context: Context): File = File(context.filesDir, MODEL_FILE)
