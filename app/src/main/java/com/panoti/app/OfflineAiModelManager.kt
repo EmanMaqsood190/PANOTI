@@ -124,8 +124,9 @@ You are an on-device language model. If you do not know something, say so honest
                                 val percent = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
                                 if (percent != lastPercent) {
                                     lastPercent = percent
+                                    val progressBytes = downloaded
                                     mainHandler.post {
-                                        callback.onProgress(percent, downloaded, total)
+                                        callback.onProgress(percent, progressBytes, total)
                                     }
                                 }
                             }
@@ -137,7 +138,7 @@ You are an on-device language model. If you do not know something, say so honest
                 if (downloaded < MIN_MODEL_BYTES) {
                     throw IllegalStateException("The downloaded model is incomplete ($downloaded bytes). Please try again.")
                 }
-                val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+                val actualHash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
                 if (!actualHash.equals(MODEL_SHA256, ignoreCase = true)) {
                     throw IllegalStateException("Model integrity check failed. The incomplete file was discarded.")
                 }
@@ -193,7 +194,7 @@ You are an on-device language model. If you do not know something, say so honest
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
         val totalGb = memory.totalMem / (1024.0 * 1024.0 * 1024.0)
         val freeGb = memory.availMem / (1024.0 * 1024.0 * 1024.0)
-        if (totalGb < 4.0 || freeGb < 1.35) {
+        if (totalGb < 4.0 || freeGb < 1.6) {
             throw IllegalStateException(
                 "This phone currently has about %.1f GB RAM and %.1f GB available. The on-device AI needs a phone with at least 4 GB RAM and enough free memory. Close other apps and try again, or use the built-in offline Game Master."
                     .format(totalGb, freeGb)
