@@ -187,13 +187,14 @@ You are an on-device language model. If you do not know something, say so honest
     @JvmStatic
     fun release() {
         modelExecutor.execute {
-            conversation?.let {
-                it.close()
-                conversation = null
-            }
-            engine?.let {
-                it.close()
+            val oldConversation = conversation
+            conversation = null
+            try {
+                oldConversation?.close()
+            } finally {
+                val oldEngine = engine
                 engine = null
+                oldEngine?.close()
             }
         }
     }
