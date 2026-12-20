@@ -17,7 +17,7 @@
     <uses-permission android:minSdkVersion="32" android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
 
     <application
-        android:theme="@style/Theme.Panoti.Starting"
+        android:theme="@style/Theme.Panoti"
         android:label="@string/app_name"
         android:icon="@drawable/ic_panoti_launcher"
         android:roundIcon="@drawable/ic_panoti_launcher"
@@ -27,6 +27,7 @@
         android:supportsRtl="true">
         <activity
             android:name=".AuthActivity"
+            android:theme="@style/Theme.Panoti.Starting"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
