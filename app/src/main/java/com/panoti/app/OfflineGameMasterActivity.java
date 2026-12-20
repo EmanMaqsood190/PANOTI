@@ -96,7 +96,7 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(22), dp(24), dp(22), dp(28));
-        TextView back = label("←  CAMPUS QUAD", 11, gold(), true);
+        TextView back = label("CAMPUS QUAD", 11, gold(), true);Icons.start(back, R.drawable.ic_arrow_back, gold(), 16);
         page.addView(back); back.setOnClickListener(v -> finish());
         TextView kicker = label("NOIR DETECTIVE  /  OFFLINE ENGINE", 10, gold(), true);
         LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-1,-2); kp.topMargin=dp(30); page.addView(kicker,kp);
@@ -147,7 +147,7 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.topMargin=dp(14);card.addView(options,op);
         feedback=label("Choose your answer, detective.",12,muted(),false);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(12);card.addView(feedback,fp);
         scoreView=label("SCORE  /  0",10,gold(),true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(12);card.addView(scoreView,sp);
-        Button next=new Button(this);next.setText("NEXT CASE  →");next.setAllCaps(false);next.setTextColor(bg());next.setBackground(shape(gold(),0,12));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(48));np.topMargin=dp(14);card.addView(next,np);next.setOnClickListener(v->nextQuestion());
+        Button next=new Button(this);next.setText("NEXT CASE");next.setAllCaps(false);next.setTextColor(bg());next.setBackground(shape(gold(),0,12));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(48));np.topMargin=dp(14);card.addView(next,np);next.setOnClickListener(v->nextQuestion());
 
         TextView chatTitle=label("ASK THE GAME MASTER",12,ink(),true);LinearLayout.LayoutParams ctp=new LinearLayout.LayoutParams(-1,-2);ctp.topMargin=dp(27);page.addView(chatTitle,ctp);
         transcript=label("MASTER: I am on duty. Ask for a hint, a clue, a roast, or a quick rule explanation.",12,muted(),false);

@@ -87,7 +87,7 @@ public class FitnessChallengeActivity extends AppCompatActivity {
         root.setBackgroundColor(0xFF090B12);
         root.setPadding(dp(18), dp(16), dp(18), dp(18));
 
-        TextView back = label("‹  CAMPUS QUAD", 11, 0xFFC8FF45, true);
+        TextView back = label("CAMPUS QUAD", 11, 0xFFC8FF45, true);Icons.start(back, R.drawable.ic_arrow_back, 0xFFC8FF45, 16);
         root.addView(back);
         back.setOnClickListener(v -> finish());
 
@@ -142,7 +142,7 @@ public class FitnessChallengeActivity extends AppCompatActivity {
         countPanel.addView(countView);
         statusView = label("WAITING FOR POSE", 9, 0xFF929BAD, true);
         countPanel.addView(statusView);
-        finishButton = label("CLAIM POWER-UP  ↗", 11, Color.BLACK, true);
+        finishButton = label("CLAIM POWER-UP", 11, Color.BLACK, true);
         finishButton.setGravity(Gravity.CENTER);
         finishButton.setBackground(round(0xFFC8FF45, 14));
         finishButton.setAlpha(0.4f);
@@ -291,7 +291,7 @@ public class FitnessChallengeActivity extends AppCompatActivity {
         countView.setText(reps + " / " + TARGET_REPS);
         if (reps >= TARGET_REPS) {
             finishButton.setAlpha(1f);
-            finishButton.setText("CLAIM POWER-UP  ↗");
+            finishButton.setText("CLAIM POWER-UP");
             statusView.setText("CHALLENGE COMPLETE");
         } else {
             finishButton.setAlpha(0.4f);

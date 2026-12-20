@@ -132,7 +132,7 @@ public class LudoActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(24), dp(20), dp(30));
 
-        TextView back = label("←  BACK TO ROOM", 11, color(R.color.panoti_lime), true);
+        TextView back = label("BACK TO ROOM", 11, color(R.color.panoti_lime), true);Icons.start(back, R.drawable.ic_arrow_back, color(R.color.panoti_lime), 16);
         root.addView(back);
         back.setOnClickListener(v -> finish());
 
@@ -394,7 +394,7 @@ public class LudoActivity extends AppCompatActivity {
         if ("FINISHED".equals(phase())) {
             statusText.setText("GAME FINISHED / " + lastMove);
             turnText.setText("WINNER: " + turnName);
-            diceText.setText("🏆");
+            diceText.setText("");diceText.setCompoundDrawablesRelative(null,Icons.tinted(this,R.drawable.ic_trophy,color(R.color.panoti_lime),44),null,null);
             rollButton.setEnabled(false);
             powerUpButton.setVisibility(android.view.View.GONE);
             rematchButton.setVisibility(host ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -402,6 +402,7 @@ public class LudoActivity extends AppCompatActivity {
         } else {
             statusText.setText(lastMove);
             turnText.setText("TURN: " + turnName.toUpperCase(Locale.ROOT));
+            diceText.setCompoundDrawablesRelative(null, null, null, null);
             diceText.setText(dice == 0 ? "—" : String.valueOf(dice));
             boolean hostCanRoll = host && turnUid != null && dice == 0 && !actionInFlight;
             rollButton.setEnabled(hostCanRoll);
@@ -429,7 +430,7 @@ public class LudoActivity extends AppCompatActivity {
             LinearLayout top = new LinearLayout(this);
             top.setGravity(Gravity.CENTER_VERTICAL);
             card.addView(top);
-            TextView player = label((i == index ? "▶  " : "") + name.toUpperCase(Locale.ROOT), 12, tint, true);
+            TextView player = label((i == index ? "NOW  /  " : "") + name.toUpperCase(Locale.ROOT), 12, tint, true);
             top.addView(player, new LinearLayout.LayoutParams(0, -2, 1));
             int homeCount = 0;
             for (Long position : tokens) if (position == 57L) homeCount++;

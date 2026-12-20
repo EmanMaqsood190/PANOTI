@@ -208,7 +208,7 @@ public class AuthActivity extends AppCompatActivity {
                 : "Sign in and get back to your crew.");
         nameInput.setVisibility(isRegisterMode ? View.VISIBLE : View.GONE);
         resetPasswordButton.setVisibility(isRegisterMode ? View.GONE : View.VISIBLE);
-        submitButton.setText(isRegisterMode ? "CREATE ACCOUNT  ↗" : "SIGN IN  ↗");
+        submitButton.setText(isRegisterMode ? "CREATE ACCOUNT" : "SIGN IN");
         modeSwitch.setText(isRegisterMode
                 ? "Already have an account?  SIGN IN"
                 : "New to PANOTI?  CREATE ACCOUNT");

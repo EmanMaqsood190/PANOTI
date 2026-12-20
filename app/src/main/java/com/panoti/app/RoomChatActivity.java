@@ -56,13 +56,13 @@ public class RoomChatActivity extends AppCompatActivity {
     private void render(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(color(R.color.panoti_bg));
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(20),dp(18),dp(20),dp(15));
-        TextView back=text("←",24,color(R.color.panoti_lime),true);header.addView(back);back.setOnClickListener(v->finish());
+        TextView back=text("",24,color(R.color.panoti_lime),true);Icons.start(back,R.drawable.ic_arrow_back,color(R.color.panoti_lime),24);back.setCompoundDrawablePadding(0);header.addView(back);back.setOnClickListener(v->finish());
         LinearLayout title=new LinearLayout(this);title.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(14);header.addView(title,tp);
         title.addView(text("THE CREW CHAT",15,color(R.color.panoti_text),true));title.addView(text("ROOM ONLY  /  LIVE",9,color(R.color.panoti_lime),true));root.addView(header);
         scroll=new ScrollView(this);scroll.setFillViewport(false);messages=new LinearLayout(this);messages.setOrientation(LinearLayout.VERTICAL);messages.setPadding(dp(16),dp(12),dp(16),dp(20));scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout inputBar=new LinearLayout(this);inputBar.setGravity(Gravity.CENTER_VERTICAL);inputBar.setPadding(dp(12),dp(10),dp(12),dp(12));inputBar.setBackgroundColor(color(R.color.panoti_surface));
         composer=new EditText(this);composer.setSingleLine(true);composer.setTextSize(14);composer.setTextColor(color(R.color.panoti_text));composer.setHintTextColor(color(R.color.panoti_muted));composer.setHint("Drop a message...");composer.setPadding(dp(14),0,dp(14),0);composer.setBackground(shape(color(R.color.panoti_surface_2),14));inputBar.addView(composer,new LinearLayout.LayoutParams(0,dp(48),1));
-        sendButton=text("SEND  ↗",11,color(R.color.panoti_bg),true);sendButton.setGravity(Gravity.CENTER);sendButton.setBackground(shape(color(R.color.panoti_lime),12));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(82),dp(48));sp.leftMargin=dp(8);inputBar.addView(sendButton,sp);sendButton.setOnClickListener(v->sendMessage());root.addView(inputBar);setContentView(root);
+        sendButton=text("SEND",11,color(R.color.panoti_bg),true);sendButton.setGravity(Gravity.CENTER);sendButton.setBackground(shape(color(R.color.panoti_lime),12));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(82),dp(48));sp.leftMargin=dp(8);inputBar.addView(sendButton,sp);sendButton.setOnClickListener(v->sendMessage());root.addView(inputBar);setContentView(root);
     }
     private void listen(){
         messagesListener=db.collection("rooms").document(roomId).collection("messages").orderBy("createdAt",Query.Direction.ASCENDING).limitToLast(100)

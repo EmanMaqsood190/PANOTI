@@ -99,7 +99,7 @@ public class BarfPaniActivity extends AppCompatActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(22), dp(26), dp(22), dp(32));
 
-        TextView back = text("←  ROOM LOBBY", 12, color(R.color.panoti_lime), true);
+        TextView back = text("ROOM LOBBY", 12, color(R.color.panoti_lime), true);Icons.start(back, R.drawable.ic_arrow_back, color(R.color.panoti_lime), 16);
         content.addView(back);
         back.setOnClickListener(v -> finish());
 

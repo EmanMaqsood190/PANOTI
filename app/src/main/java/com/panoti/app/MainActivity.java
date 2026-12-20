@@ -170,7 +170,8 @@ public class MainActivity extends AppCompatActivity {
         content.addView(hero, heroParams);
 
         LinearLayout heroTop = row();
-        TextView liveLabel = text("✦  YOUR NEXT ADVENTURE STARTS HERE", 10, lime, true);
+        TextView liveLabel = text("YOUR NEXT ADVENTURE STARTS HERE", 10, lime, true);
+        Icons.start(liveLabel, R.drawable.ic_star, lime, 12);
         heroTop.addView(liveLabel, new LinearLayout.LayoutParams(0, -2, 1));
         TextView beta = text("BETA  /  01", 9, muted, true);
         heroTop.addView(beta);
@@ -190,11 +191,12 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout actions = row();
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-1, dp(50));
         actionsParams.topMargin = dp(16);
-        TextView create = text("＋  CREATE ROOM", 12, bg, true);
+        TextView create = text("CREATE ROOM", 12, bg, true);
+        Icons.start(create, R.drawable.ic_add, bg, 16);
         create.setGravity(Gravity.CENTER);
         create.setBackground(shape(lime, 0, 13));
         actions.addView(create, new LinearLayout.LayoutParams(0, -1, 1.1f));
-        TextView join = text("JOIN  ↗", 12, white, true);
+        TextView join = text("JOIN", 12, white, true);
         join.setGravity(Gravity.CENTER);
         join.setBackground(shape(color(R.color.panoti_surface_2), color(R.color.panoti_surface_2), 13));
         LinearLayout.LayoutParams joinParams = new LinearLayout.LayoutParams(0, -1, 0.75f);
@@ -213,16 +215,16 @@ public class MainActivity extends AppCompatActivity {
         sectionHeader.addView(text("01 — 05", 10, muted, true));
 
         content.addView(gameCard("01", "NOIR DETECTIVE  /  IMPOSTER", "Read the room. Find the one who does not belong.",
-                "♟", color(R.color.panoti_purple), "Imposter", true));
+                R.drawable.ic_search, color(R.color.panoti_purple), "Imposter", true));
         content.addView(gameCard("02", "SHADOW CAMPUS  /  HIDE & SEEK", "Disappear into the campus. Stay one step ahead.",
-                "⌖", color(R.color.panoti_cyan), "Hide & Seek", true));
+                R.drawable.ic_target, color(R.color.panoti_cyan), "Hide & Seek", true));
         content.addView(gameCard("03", "STREET CHALLENGE  /  BARF PANI", "Freeze the other team. Bring your people back.",
-                "✳", lime, "Barf Pani", true));
+                R.drawable.ic_snowflake, lime, "Barf Pani", true));
         content.addView(gameCard("04", "AFTER DARK  /  MAFIA", "The town sleeps. Trust is a dangerous game.",
-                "♠", 0xFFFF8B65, "Mafia", true));
+                R.drawable.ic_moon, 0xFFFF8B65, "Mafia", true));
 
         content.addView(gameCard("05", "NEON STREET SPRINT  /  LUDO", "Roll, race and capture your way to the finish.",
-                "⚄", color(R.color.panoti_lime), "Ludo", true));
+                R.drawable.ic_dice, color(R.color.panoti_lime), "Ludo", true));
 
         LinearLayout gridBattle = row();
         gridBattle.setBackground(shape(color(R.color.panoti_surface), color(R.color.panoti_purple), 15));
@@ -234,7 +236,7 @@ public class MainActivity extends AppCompatActivity {
         gridBattle.addView(gridInfo, new LinearLayout.LayoutParams(0, -2, 1));
         gridInfo.addView(text("8-BIT GLITCH ARENA", 13, color(R.color.panoti_purple), true));
         gridInfo.addView(text("GRID BATTLE  /  Play offline against a friend or CPU.", 10, muted, false));
-        gridBattle.addView(text("↗", 22, color(R.color.panoti_purple), true));
+        gridBattle.addView(Icons.view(this, R.drawable.ic_arrow_forward, color(R.color.panoti_purple), 22));
         gridBattle.setOnClickListener(v -> startActivity(new Intent(this, GridBattleActivity.class)));
 
         LinearLayout radio = row();
@@ -247,7 +249,7 @@ public class MainActivity extends AppCompatActivity {
         radio.addView(radioInfo, new LinearLayout.LayoutParams(0, -2, 1));
         radioInfo.addView(text("OFFLINE RADIO", 13, color(R.color.panoti_text), true));
         radioInfo.addView(text("No signal? Your crew is still in range.", 10, muted, false));
-        radio.addView(text("↗", 22, color(R.color.panoti_cyan), true));
+        radio.addView(Icons.view(this, R.drawable.ic_arrow_forward, color(R.color.panoti_cyan), 22));
         radio.setOnClickListener(v -> startActivity(new Intent(this, OfflineRadioActivity.class)));
 
         LinearLayout gameMaster = row();
@@ -260,7 +262,7 @@ public class MainActivity extends AppCompatActivity {
         gameMaster.addView(masterInfo, new LinearLayout.LayoutParams(0, -2, 1));
         masterInfo.addView(text("OFFLINE GAME MASTER", 13, white, true));
         masterInfo.addView(text("Trivia, clues and crew banter. No signal required.", 10, muted, false));
-        gameMaster.addView(text("♜  ↗", 18, color(R.color.panoti_purple), true));
+        gameMaster.addView(Icons.view(this, R.drawable.ic_arrow_forward, color(R.color.panoti_purple), 22));
         gameMaster.setOnClickListener(v -> startActivity(new Intent(this, OfflineGameMasterActivity.class)));
 
         TextView footer = text("PANOTI TITLE  /  EARNED, NEVER GIVEN", 9, muted, true);
@@ -275,7 +277,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(root);
     }
 
-    private View gameCard(String number, String title, String description, String glyph,
+    private View gameCard(String number, String title, String description, int glyph,
                           int accent, String game, boolean available) {
         LinearLayout card = row();
         card.setBackground(shape(color(R.color.panoti_surface), 0, 17));
@@ -287,9 +289,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout icon = column();
         icon.setGravity(Gravity.CENTER);
         icon.setBackground(shape(color(R.color.panoti_surface_2), accent, 13));
-        TextView symbol = text(glyph, 24, accent, true);
-        symbol.setGravity(Gravity.CENTER);
-        icon.addView(symbol);
+        icon.addView(Icons.view(this, glyph, accent, 26));
         card.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(55)));
 
         LinearLayout info = column();
@@ -306,9 +306,14 @@ public class MainActivity extends AppCompatActivity {
         detailParams.topMargin = dp(3);
         info.addView(detail, detailParams);
 
-        TextView action = text(available ? "↗" : "SOON", available ? 20 : 8,
-                available ? accent : color(R.color.panoti_muted), true);
-        action.setGravity(Gravity.CENTER);
+        View action;
+        if (available) {
+            action = Icons.view(this, R.drawable.ic_arrow_forward, accent, 22);
+        } else {
+            TextView soon = text("SOON", 8, color(R.color.panoti_muted), true);
+            soon.setGravity(Gravity.CENTER);
+            action = soon;
+        }
         card.addView(action);
         card.setAlpha(available ? 1f : 0.72f);
         if (available) {
@@ -330,16 +335,14 @@ public class MainActivity extends AppCompatActivity {
         nav.setBackgroundColor(color(R.color.panoti_surface));
         pad(nav, 7, 8, 7, 8);
         String[] labels = {"PLAY", "FRIENDS", "SCORES", "PROFILE"};
-        String[] icons = {"⌂", "♧", "▤", "◉"};
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_group, R.drawable.ic_leaderboard, R.drawable.ic_person};
         for (int i = 0; i < labels.length; i++) {
             final String destination = labels[i];
             boolean selected = destination.equals(active);
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
-            TextView icon = text(icons[i], 18, selected ? color(R.color.panoti_lime)
-                    : color(R.color.panoti_muted), true);
-            icon.setGravity(Gravity.CENTER);
-            item.addView(icon);
+            item.addView(Icons.view(this, icons[i], selected ? color(R.color.panoti_lime)
+                    : color(R.color.panoti_muted), 22));
             TextView label = text(labels[i], 8, selected ? color(R.color.panoti_lime)
                     : color(R.color.panoti_muted), true);
             label.setGravity(Gravity.CENTER);
@@ -398,9 +401,7 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(-1, -2);
             emptyParams.topMargin = dp(28);
             content.addView(empty, emptyParams);
-            TextView symbol = text("✦", 29, color(R.color.panoti_lime), true);
-            symbol.setGravity(Gravity.CENTER);
-            empty.addView(symbol);
+            empty.addView(Icons.view(this, R.drawable.ic_star, color(R.color.panoti_lime), 30));
             TextView status = text("COMING IN THE NEXT UPDATE", 11,
                     color(R.color.panoti_lime), true);
             status.setGravity(Gravity.CENTER);
@@ -509,7 +510,7 @@ public class MainActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show());
         });
 
-        TextView privacy = text("PRIVACY, SAFETY & BETA TERMS  ↗", 11,
+        TextView privacy = text("PRIVACY, SAFETY & BETA TERMS", 11,
                 color(R.color.panoti_lime), true);
         privacy.setGravity(Gravity.CENTER);
         privacy.setBackground(shape(color(R.color.panoti_surface_2), 0, 13));

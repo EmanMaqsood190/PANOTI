@@ -191,7 +191,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
         historyButton.setVisibility(android.view.View.GONE);
         historyButton.setOnClickListener(v -> showModerationHistory());
 
-        startButton = text("START GAME  ↗", 13, bg, true);
+        startButton = text("START GAME", 13, bg, true);
         startButton.setGravity(Gravity.CENTER);
         startButton.setBackground(rounded(lime, 0, 14));
         LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(-1, dp(52));
@@ -206,7 +206,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
                 }
                 @Override public void onError(Exception error) {
                     startButton.setEnabled(true);
-                    startButton.setText("START GAME  ↗");
+                    startButton.setText("START GAME");
                     Toast.makeText(RoomLobbyActivity.this,
                             error.getLocalizedMessage() == null ? "Could not start room." : error.getLocalizedMessage(),
                             Toast.LENGTH_LONG).show();
@@ -236,7 +236,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
             });
         });
 
-        TextView back = text("←  BACK TO HOME", 12, lime, true);
+        TextView back = text("BACK TO HOME", 12, lime, true);Icons.start(back, R.drawable.ic_arrow_back, lime, 16);
         back.setGravity(Gravity.CENTER);
         back.setBackground(rounded(surface, 0, 14));
         back.setPadding(dp(12), dp(16), dp(12), dp(16));
@@ -385,7 +385,7 @@ public class RoomLobbyActivity extends AppCompatActivity {
         startButton.setVisibility(isHost ? android.view.View.VISIBLE : android.view.View.GONE);
         startButton.setEnabled(isHost && "WAITING".equals(statusValue));
         if ("IN_PROGRESS".equals(statusValue)) startButton.setText("GAME IN PROGRESS");
-        else startButton.setText("START GAME  ↗");
+        else startButton.setText("START GAME");
         memberList.removeAllViews();
         if (members.isEmpty()) {
             memberList.addView(text("Waiting for the first player...", 13, color(R.color.panoti_muted), false));

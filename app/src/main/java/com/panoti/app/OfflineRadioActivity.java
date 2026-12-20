@@ -88,7 +88,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
     private void render(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(color(R.color.panoti_bg));
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(22),dp(25),dp(22),dp(28));
-        TextView back=text("←  BACK TO PANOTI",11,color(R.color.panoti_lime),true);page.addView(back);back.setOnClickListener(v->finish());
+        TextView back=text("BACK TO PANOTI", 11, color(R.color.panoti_lime), true);Icons.start(back, R.drawable.ic_arrow_back, color(R.color.panoti_lime), 16);page.addView(back);back.setOnClickListener(v->finish());
         TextView brand=text("PANOTI.",27,color(R.color.panoti_lime),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(20);page.addView(brand,bp);
         TextView kicker=text("NO SIGNAL  /  NO PROBLEM",10,color(R.color.panoti_cyan),true);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(28);page.addView(kicker,kp);
         TextView title=text("OFFLINE RADIO.",34,color(R.color.panoti_text),true);page.addView(title);
@@ -336,7 +336,7 @@ public class OfflineRadioActivity extends AppCompatActivity {
     };
     private void renderPeers(){
         peerList.removeAllViews();if(discovered.isEmpty()){TextView none=text("No devices in range yet. One player goes ON AIR; others TUNE IN.",12,color(R.color.panoti_muted),false);peerList.addView(none);return;}
-        for(Map.Entry<String,String> e:discovered.entrySet()){String id=e.getKey();TextView row=text((connected.contains(id)?"● CONNECTED  /  ":"＋ CONNECT  /  ")+e.getValue(),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(14),dp(13),dp(14));row.setBackground(shape(color(R.color.panoti_surface),13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);peerList.addView(row,p);row.setOnClickListener(v->{if(connected.contains(id))return;client.requestConnection(localName,id,connectionCallback).addOnFailureListener(err->toast(err.getLocalizedMessage()));});}
+        for(Map.Entry<String,String> e:discovered.entrySet()){String id=e.getKey();TextView row=text((connected.contains(id)?"CONNECTED  /  ":"CONNECT  /  ")+e.getValue(),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(14),dp(13),dp(14));row.setBackground(shape(color(R.color.panoti_surface),13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);peerList.addView(row,p);row.setOnClickListener(v->{if(connected.contains(id))return;client.requestConnection(localName,id,connectionCallback).addOnFailureListener(err->toast(err.getLocalizedMessage()));});}
     }
     private void sendMessage(){
         String message=composer.getText().toString().trim();

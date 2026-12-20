@@ -60,7 +60,7 @@ public class GridBattleActivity extends AppCompatActivity {
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(22), dp(25), dp(22), dp(25));
         page.setBackgroundColor(0xFF09080F);
-        TextView back = label("←  CAMPUS QUAD", 11, lime(), true);
+        TextView back = label("CAMPUS QUAD", 11, lime(), true);Icons.start(back, R.drawable.ic_arrow_back, lime(), 16);
         page.addView(back); back.setOnClickListener(v -> finish());
         TextView world = label("8-BIT GLITCH ARENA  /  OFFLINE WORLD", 10, pink(), true);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1,-2); wp.topMargin=dp(34); page.addView(world,wp);
