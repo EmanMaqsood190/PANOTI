@@ -67,7 +67,7 @@ public class RoomSetupActivity extends AppCompatActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(24), dp(30), dp(24), dp(28));
 
-        TextView back = label("←  BACK TO PANOTI", 12, lime, true);
+        TextView back = label("BACK TO PANOTI", 12, lime, true);Icons.start(back, R.drawable.ic_arrow_back, lime, 16);
         content.addView(back);
         back.setOnClickListener(v -> finish());
 
@@ -162,7 +162,7 @@ public class RoomSetupActivity extends AppCompatActivity {
         }
 
         actionButton = new Button(this);
-        actionButton.setText(createMode ? "CREATE ROOM  ↗" : "JOIN ROOM  ↗");
+        actionButton.setText(createMode ? "CREATE ROOM" : "JOIN ROOM");
         actionButton.setAllCaps(false);
         actionButton.setTextColor(bg);
         actionButton.setTypeface(Typeface.DEFAULT_BOLD);
@@ -190,7 +190,7 @@ public class RoomSetupActivity extends AppCompatActivity {
             }
             @Override public void onError(Exception error) {
                 actionButton.setEnabled(true);
-                actionButton.setText(createMode ? "CREATE ROOM  ↗" : "JOIN ROOM  ↗");
+                actionButton.setText(createMode ? "CREATE ROOM" : "JOIN ROOM");
                 String message = error.getLocalizedMessage();
                 Toast.makeText(RoomSetupActivity.this,
                         message == null ? "Room request failed. Please try again." : message,

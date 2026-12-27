@@ -17,6 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.splashscreen.SplashScreen;
 import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
@@ -49,6 +50,7 @@ public class AuthActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(ContextCompat.getColor(this, R.color.panoti_bg));
         getWindow().setNavigationBarColor(ContextCompat.getColor(this, R.color.panoti_bg));
@@ -206,7 +208,7 @@ public class AuthActivity extends AppCompatActivity {
                 : "Sign in and get back to your crew.");
         nameInput.setVisibility(isRegisterMode ? View.VISIBLE : View.GONE);
         resetPasswordButton.setVisibility(isRegisterMode ? View.GONE : View.VISIBLE);
-        submitButton.setText(isRegisterMode ? "CREATE ACCOUNT  ↗" : "SIGN IN  ↗");
+        submitButton.setText(isRegisterMode ? "CREATE ACCOUNT" : "SIGN IN");
         modeSwitch.setText(isRegisterMode
                 ? "Already have an account?  SIGN IN"
                 : "New to PANOTI?  CREATE ACCOUNT");

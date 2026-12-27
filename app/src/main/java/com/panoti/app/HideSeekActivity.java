@@ -60,11 +60,12 @@ public class HideSeekActivity extends AppCompatActivity {
     private List<String> playerNames=new ArrayList<>();
 
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
-    private int color(int id){return ContextCompat.getColor(this,id);}
+    private int color(int id){return WorldTheme.colorForGame(this,id,getIntent().getStringExtra(WorldTheme.EXTRA_GAME_TYPE));}
     private TextView text(String s,int size,int tint,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(tint);t.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));return t;}
     private android.graphics.drawable.GradientDrawable shape(int fill,int stroke){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(15));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
 
     @Override protected void onCreate(Bundle state){
+        setTheme(WorldTheme.themeForGame(getIntent().getStringExtra(WorldTheme.EXTRA_GAME_TYPE)));
         super.onCreate(state);roomId=getIntent().getStringExtra(EXTRA_ROOM_ID);
         if(roomId==null||FirebaseAuth.getInstance().getCurrentUser()==null){finish();return;}
         uid=FirebaseAuth.getInstance().getCurrentUser().getUid();locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
@@ -73,7 +74,7 @@ public class HideSeekActivity extends AppCompatActivity {
     private void render(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(color(R.color.panoti_bg));
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(22),dp(25),dp(22),dp(30));
-        TextView back=text("←  ROOM LOBBY",11,color(R.color.panoti_lime),true);page.addView(back);back.setOnClickListener(v->finish());
+        TextView back=text("ROOM LOBBY", 11, color(R.color.panoti_lime), true);Icons.start(back, R.drawable.ic_arrow_back, color(R.color.panoti_lime), 16);page.addView(back);back.setOnClickListener(v->finish());
         TextView brand=text("PANOTI.",27,color(R.color.panoti_lime),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(22);page.addView(brand,bp);
         TextView kicker=text("CAMPUS FIELD GAME  /  GPS ZONES",10,color(R.color.panoti_muted),true);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(28);page.addView(kicker,kp);
         TextView title=text("HIDE & SEEK",36,color(R.color.panoti_text),true);page.addView(title);
@@ -117,7 +118,7 @@ public class HideSeekActivity extends AppCompatActivity {
         }));
         listeners.add(room.collection("members").addSnapshotListener((snapshots,error)->{if(error!=null){toast(error.getLocalizedMessage());return;}playerIds.clear();playerNames.clear();players.removeAllViews();
             if(snapshots!=null)for(DocumentSnapshot d:snapshots.getDocuments()){if(d.getId().equals(hostUid))continue;playerIds.add(d.getId());String n=d.getString("displayName");playerNames.add(n==null?"Player":n);
-                TextView row=text((d.getId().equals(seekerUid)?"⌖ SEEKER  /  ":"• HIDER  /  ")+playerNames.get(playerNames.size()-1)+(Boolean.TRUE.equals(d.getBoolean("isCaught"))?"  /  CAUGHT":""),12,color(R.color.panoti_text),true);
+                TextView row=text((d.getId().equals(seekerUid)?"SEEKER  /  ":"HIDER  /  ")+playerNames.get(playerNames.size()-1)+(Boolean.TRUE.equals(d.getBoolean("isCaught"))?"  /  CAUGHT":""),12,color(R.color.panoti_text),true);
                 row.setPadding(dp(13),dp(13),dp(13),dp(13));row.setBackground(shape(color(R.color.panoti_surface),0));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);players.addView(row,p);
             }
         }));
@@ -145,7 +146,7 @@ public class HideSeekActivity extends AppCompatActivity {
         if(lastLocation==null){zoneStatus.setText("ZONE READY  /  Waiting for your GPS fix...");return;}
         float[] distance=new float[1];Location.distanceBetween(lastLocation.getLatitude(),lastLocation.getLongitude(),centerLat,centerLon,distance);
         boolean inside=distance[0]<=radius;
-        zoneStatus.setText((inside?"INSIDE THE ZONE  ✓":"OUTSIDE THE ZONE  !")+"  /  "+Math.round(distance[0])+"m from centre");
+        zoneStatus.setText((inside?"INSIDE THE ZONE":"OUTSIDE THE ZONE")+"  /  "+Math.round(distance[0])+"m from centre");
         if(!inside&&"IN_PROGRESS".equals(phase)&&!uid.equals(seekerUid)&&!uid.equals(hostUid)&&!lastWasOutside){
             lastWasOutside=true;toast("ZONE WARNING  /  You're outside the play area. Head back inside.");
         }else if(inside){lastWasOutside=false;}

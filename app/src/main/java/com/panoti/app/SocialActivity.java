@@ -70,7 +70,7 @@ public class SocialActivity extends AppCompatActivity {
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(color(R.color.panoti_bg));
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(22), dp(25), dp(22), dp(32));
-        TextView back = text("←  BACK TO PANOTI", 11, color(R.color.panoti_lime), true);
+        TextView back = text("BACK TO PANOTI", 11, color(R.color.panoti_lime), true);Icons.start(back, R.drawable.ic_arrow_back, color(R.color.panoti_lime), 16);
         page.addView(back); back.setOnClickListener(v -> finish());
         TextView brand = text("PANOTI.", 28, color(R.color.panoti_lime), true);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1,-2); bp.topMargin=dp(20); page.addView(brand,bp);
