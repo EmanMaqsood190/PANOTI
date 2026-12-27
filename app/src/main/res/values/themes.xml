@@ -3,6 +3,8 @@
         <item name="colorPrimary">@color/panoti_lime</item>
         <item name="colorPrimaryVariant">@color/panoti_lime</item>
         <item name="colorOnPrimary">#10130B</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Panoti.Alert</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.Panoti.Alert</item>
         <item name="colorSecondary">@color/panoti_purple</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -35,5 +37,13 @@
         <item name="colorPrimary">#FFB347</item><item name="colorSecondary">#54DDF2</item>
         <item name="android:windowBackground">#0C1018</item><item name="android:statusBarColor">#0C1018</item>
         <item name="android:navigationBarColor">#0C1018</item>
+    </style>
+    <style name="ThemeOverlay.Panoti.Alert" parent="Theme.MaterialComponents.Dialog.Alert">
+        <item name="colorPrimary">#FF8A80</item>
+        <item name="colorAccent">#FF8A80</item>
+        <item name="colorSurface">#1A0B0D</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#F2D6D6</item>
+        <item name="android:windowBackground">@drawable/panoti_dialog_bg</item>
     </style>
 </resources>

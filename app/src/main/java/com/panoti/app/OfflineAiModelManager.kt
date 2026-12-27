@@ -1,6 +1,8 @@
 package com.panoti.app
 
 import android.app.ActivityManager
+import android.app.DownloadManager
+import android.net.Uri
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -11,11 +13,7 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.SamplerConfig
-import java.io.BufferedInputStream
 import java.io.File
-import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -30,6 +28,7 @@ object OfflineAiModelManager {
         "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm"
     private const val MODEL_SHA256 =
         "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108"
+    private const val KEY_ID = "download_id"
     private const val MIN_MODEL_BYTES = 500_000_000L
 
     private const val SYSTEM_PROMPT = """
@@ -57,11 +56,13 @@ You are an on-device language model. If you do not know something, say so honest
     }
     private val downloading = AtomicBoolean(false)
 
+    @Volatile private var listener: DownloadCallback? = null
     @Volatile private var engine: Engine? = null
     @Volatile private var conversation: Conversation? = null
 
     interface DownloadCallback {
         fun onProgress(percent: Int, downloadedBytes: Long, totalBytes: Long)
+        fun onStatus(message: String)
         fun onComplete(success: Boolean, message: String)
     }
 
@@ -81,87 +82,114 @@ You are an on-device language model. If you do not know something, say so honest
     fun modelSizeLabel(): String = "about 586 MB"
 
     @JvmStatic
+    fun isDownloading(context: Context): Boolean = prefs(context).getLong(KEY_ID, -1L) != -1L
+
+    /**
+     * Uses Android's DownloadManager so the 614 MB transfer survives screen-off, app switching
+     * and network drops, and resumes instead of restarting. Call again to re-attach a listener.
+     */
+    @JvmStatic
     fun downloadModel(context: Context, callback: DownloadCallback) {
         val appContext = context.applicationContext
+        listener = callback
         if (isModelInstalled(appContext)) {
-            mainHandler.post { callback.onComplete(true, "The AI model is already installed.") }
+            finish(true, "The AI model is already installed.")
             return
         }
-        if (!downloading.compareAndSet(false, true)) {
-            mainHandler.post { callback.onComplete(false, "A model download is already running.") }
-            return
-        }
+        if (!downloading.compareAndSet(false, true)) return
 
         downloadExecutor.execute {
-            val destination = modelFile(appContext)
-            val temporary = File(appContext.filesDir, "$MODEL_FILE.part")
-            var connection: HttpURLConnection? = null
             try {
-                temporary.delete()
-                connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 20_000
-                    readTimeout = 60_000
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "PANOTI-Android/1.0.0")
-                }
-                connection.connect()
-                val code = connection.responseCode
-                if (code !in 200..299) throw IllegalStateException("Model server returned HTTP $code.")
-                val total = connection.contentLengthLong
-                val digest = MessageDigest.getInstance("SHA-256")
-                var downloaded = 0L
-                BufferedInputStream(connection.inputStream).use { input ->
-                    FileOutputStream(temporary).use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        var count: Int
-                        var lastPercent = -1
-                        while (input.read(buffer).also { count = it } != -1) {
-                            output.write(buffer, 0, count)
-                            digest.update(buffer, 0, count)
-                            downloaded += count
-                            if (total > 0L) {
-                                val percent = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                                if (percent != lastPercent) {
-                                    lastPercent = percent
-                                    val progressBytes = downloaded
-                                    mainHandler.post {
-                                        callback.onProgress(percent, progressBytes, total)
-                                    }
-                                }
-                            }
-                        }
-                        output.fd.sync()
+                val dir = appContext.getExternalFilesDir(null)
+                    ?: throw IllegalStateException("Phone storage is not available.")
+                val part = File(dir, "$MODEL_FILE.part")
+                val manager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                var id = prefs(appContext).getLong(KEY_ID, -1L)
+                if (id == -1L) {
+                    part.delete()
+                    if (dir.usableSpace < 800_000_000L) {
+                        throw IllegalStateException("Not enough storage. Free at least 800 MB and try again.")
                     }
+                    val request = DownloadManager.Request(Uri.parse(MODEL_URL))
+                        .setTitle("PANOTI offline AI model")
+                        .setDestinationInExternalFilesDir(appContext, null, part.name)
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setAllowedOverMetered(true)
+                    id = manager.enqueue(request)
+                    prefs(appContext).edit().putLong(KEY_ID, id).apply()
                 }
-
-                if (downloaded < MIN_MODEL_BYTES) {
-                    throw IllegalStateException("The downloaded model is incomplete ($downloaded bytes). Please try again.")
+                waitFor(manager, id)
+                status("Checking the downloaded file…")
+                verify(part)
+                if (!part.renameTo(modelFile(appContext))) {
+                    throw IllegalStateException("Could not save the model file.")
                 }
-                val actualHash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
-                if (!actualHash.equals(MODEL_SHA256, ignoreCase = true)) {
-                    throw IllegalStateException("Model integrity check failed. The incomplete file was discarded.")
-                }
-                if (destination.exists()) destination.delete()
-                if (!temporary.renameTo(destination)) {
-                    temporary.copyTo(destination, overwrite = true)
-                    temporary.delete()
-                }
-                mainHandler.post {
-                    callback.onProgress(100, downloaded, if (total > 0) total else downloaded)
-                    callback.onComplete(true, "AI model installed. You can now chat with the offline AI.")
-                }
+                prefs(appContext).edit().remove(KEY_ID).apply()
+                finish(true, "AI model installed. You can now chat with the offline AI.")
             } catch (error: Exception) {
-                temporary.delete()
-                mainHandler.post {
-                    callback.onComplete(false, error.localizedMessage ?: "Model download failed.")
+                val id = prefs(appContext).getLong(KEY_ID, -1L)
+                if (id != -1L) {
+                    (appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(id)
+                    prefs(appContext).edit().remove(KEY_ID).apply()
                 }
+                finish(false, error.localizedMessage ?: "Model download failed.")
             } finally {
-                connection?.disconnect()
                 downloading.set(false)
             }
         }
     }
+
+    private fun waitFor(manager: DownloadManager, id: Long) {
+        while (true) {
+            manager.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
+                if (!cursor.moveToFirst()) throw IllegalStateException("The download was cancelled.")
+                fun long(column: String) = cursor.getLong(cursor.getColumnIndexOrThrow(column))
+                val state = long(DownloadManager.COLUMN_STATUS).toInt()
+                val reason = long(DownloadManager.COLUMN_REASON).toInt()
+                val done = long(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                val total = long(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                when (state) {
+                    DownloadManager.STATUS_SUCCESSFUL -> return
+                    DownloadManager.STATUS_FAILED -> throw IllegalStateException(
+                        "Download failed (code $reason). Try another Wi-Fi or mobile data.")
+                    DownloadManager.STATUS_PAUSED ->
+                        status("Download paused (code $reason). Waiting for a stable internet connection…")
+                    else -> if (total > 0L) {
+                        val percent = ((done * 100L) / total).toInt().coerceIn(0, 100)
+                        mainHandler.post { listener?.onProgress(percent, done, total) }
+                    }
+                }
+            }
+            Thread.sleep(1000L)
+        }
+    }
+
+    private fun verify(file: File) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count == -1) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        if (!actual.equals(MODEL_SHA256, ignoreCase = true)) {
+            throw IllegalStateException("Model integrity check failed. Please download again.")
+        }
+    }
+
+    private fun status(message: String) {
+        mainHandler.post { listener?.onStatus(message) }
+    }
+
+    private fun finish(success: Boolean, message: String) {
+        mainHandler.post { listener?.onComplete(success, message) }
+    }
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences("panoti_ai", Context.MODE_PRIVATE)
 
     @JvmStatic
     fun generate(context: Context, prompt: String, callback: ReplyCallback) {
@@ -239,5 +267,6 @@ You are an on-device language model. If you do not know something, say so honest
         }
     }
 
-    private fun modelFile(context: Context): File = File(context.filesDir, MODEL_FILE)
+    private fun modelFile(context: Context): File =
+        File(context.getExternalFilesDir(null) ?: context.filesDir, MODEL_FILE)
 }

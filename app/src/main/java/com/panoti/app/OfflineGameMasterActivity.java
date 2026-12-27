@@ -138,6 +138,7 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         aiCard.addView(aiInstallButton, aiButtonParams);
         aiInstallButton.setOnClickListener(v -> confirmAiDownload());
         refreshAiModelCard();
+        if (OfflineAiModelManager.isDownloading(this)) startAiModelDownload();
 
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(17),dp(17),dp(17),dp(17)); card.setBackground(shape(panel(),gold(),18));
@@ -228,8 +229,9 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         aiInstallButton.setEnabled(false);
         aiProgress.setVisibility(android.view.View.VISIBLE);
         aiProgress.setProgress(0);
-        aiStatus.setText("Connecting to the model host… Keep PANOTI open during the download.");
+        aiStatus.setText("Connecting to the model host… You can leave this screen; the download continues.");
         OfflineAiModelManager.downloadModel(this, new OfflineAiModelManager.DownloadCallback() {
+            @Override public void onStatus(String message) { aiStatus.setText(message); }
             @Override public void onProgress(int percent, long downloadedBytes, long totalBytes) {
                 aiProgress.setProgress(percent);
                 aiStatus.setText("Downloading on-device AI · "+percent+"% ("+
