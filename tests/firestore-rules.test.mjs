@@ -12,7 +12,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  writeBatch
+  writeBatch, deleteField
 } from "firebase/firestore";
 
 const projectId = "demo-panoti-rules";
@@ -589,4 +589,15 @@ test("players can edit only their own public display name", async () => {
   await assertFails(updateDoc(doc(playerDb, "publicProfiles/muted"), {
     displayName: "Impersonated Player"
   }));
+});
+
+test("a freshly joined member (no isMuted field) can send chat", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), "rooms/room1/members/player"), { isMuted: deleteField() });
+  });
+  const db = env.authenticatedContext("player").firestore();
+  const batch = writeBatch(db);
+  batch.update(doc(db, "rooms/room1/members/player"), { lastMessageAt: serverTimestamp(), lastMessageId: "fresh-1" });
+  batch.set(doc(db, "rooms/room1/messages/fresh-1"), { senderUid: "player", displayName: "Player", text: "Hi", createdAt: serverTimestamp() });
+  await assertSucceeds(batch.commit());
 });

@@ -138,7 +138,7 @@ service cloud.firestore {
           || (signedIn()
             && request.auth.uid == memberUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status in ['WAITING', 'IN_PROGRESS']
-            && resource.data.isMuted != true
+            && resource.data.get('isMuted', false) != true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt', 'lastMessageId'])
             && request.resource.data.lastMessageAt == request.time
             && request.resource.data.lastMessageId is string
@@ -172,7 +172,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
         allow create: if signedIn()
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
-          && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isMuted != true
+          && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.get('isMuted', false) != true
           && getAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.lastMessageAt == request.time
           && messageId == getAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.lastMessageId
           && request.resource.data.createdAt == request.time
