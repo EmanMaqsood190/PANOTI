@@ -1,61 +1,82 @@
-# PANOTI — Android project
+# PANOTI
 
-PANOTI is a campus multiplayer party-game companion built as a native Android app in Java and Android views.
+**A campus party-game app for Android.** Create a room, share a six-character code and play with your crew. Nearby chat and an on-device AI host work without internet.
 
-## Current app
+`Version 1.0.2` · `Android 7.0+` · `Java + Kotlin` · `Firebase` · **Beta**
 
-- **Package:** `com.panoti.app`
-- **Version:** 0.7.0 (versionCode 7)
-- **Design:** Dark Neon Arcade — midnight charcoal, electric lime, purple and cyan accents.
-- **Android:** minimum API 24, compile/target SDK 35, Java 17.
-- **Backend:** Firebase Authentication + Cloud Firestore on the Spark plan; no Cloud Functions or billing-dependent backend.
-- **Radio:** Google Nearby Connections for local device-to-device messaging and foreground live voice.
+## Features
 
-## Implemented features
+| Area | What you get |
+|---|---|
+| Online games | Imposter, Mafia, Hide & Seek, Barf Pani and Ludo, using invite-code rooms |
+| Offline games | Grid Battle (two players or vs CPU) and a 30-question quiz |
+| Social | Accounts, friends, leaderboard, room chat, host moderation and reports |
+| Offline Radio | Text, voice notes and live voice between nearby phones |
+| Game Master | Chat host with an optional AI model that runs on the phone |
+| Fitness power-ups | Camera rep counting for Ludo Turbo Roll and Shield |
 
-- Email/password registration, sign-in, password reset and player profiles.
-- Room creation, six-character invite codes, joining, live lobby and room chat.
-- Friends, friend requests and campus XP leaderboard.
-- Imposter, Barf Pani, Hide & Seek, Mafia and Ludo game flows, presented through the Campus Quad portal hub and themed worlds.
-- CameraX + ML Kit squat/push-up rep detection with Ludo Turbo Roll and Shield power-ups (host-moderated; physical-device validation pending).
-- Offline Game Master with 30 local trivia questions, scoring, hints, rule explanations and playful fallback replies; room chat also supports device-local `@AI` replies. No network or model download is required for these responses.
-- Host moderation, message reporting and moderation history.
-- Offline Radio text, short voice notes and foreground live voice.
-- First-run guide and in-app beta privacy/safety information.
+## Players needed
 
-Ludo is implemented as a shared, host-moderated game for two to four players plus a host moderator. It includes token movement, captures, safe spaces, home lanes, exact-roll finishes, scoring, rematches and fitness power-ups. The host currently completes the fitness challenge for the active player. It still needs real multi-device gameplay validation.
+The host moderates and does not play in Imposter, Mafia, Barf Pani or Ludo.
 
-## Open and run in Android Studio
+| Game | Phones (including host) |
+|---|---|
+| Hide & Seek | 2 or more |
+| Barf Pani | 3 or more |
+| Ludo | 3 to 5 |
+| Imposter | 4 or more |
+| Mafia | 6 or more |
 
-1. Download the repository ZIP from GitHub or clone this repository.
-2. Extract it and open the **PANOTI** project folder in Android Studio.
-3. Put your own Firebase configuration at **`app/google-services.json`**. Do not put it in the project root and do not commit it to Git.
-4. In Firebase Console, enable Email/Password Authentication, create Cloud Firestore, and publish the complete rules from `firestore.rules`.
-5. Sync Gradle, then run the app on a device or emulator with Google Play services.
+## Install the test app
 
-Requirements: Android Studio with JDK 17 and Android SDK 35. The first Gradle sync needs internet access.
+1. Open [Actions → Android build](../../actions/workflows/android-build.yml) and pick the latest successful **push** run of the branch you want.
+2. Download `panoti-debug-apk`, unzip it and install the APK. You need to be signed in to GitHub.
+3. If Android refuses the update, uninstall the old app first. This also deletes the downloaded AI model.
 
-## Firebase configuration and testing
+## How to use
 
-Read:
-- [Firebase setup](docs/FIREBASE_SETUP.md)
-- [Phone testing guide](docs/TESTING_GUIDE.md)
-- [Development status and known limitations](docs/DEVELOPMENT_STATUS.md)
-- [Release signing](docs/RELEASE_SIGNING.md)
+**Online rooms:** one player signs in and creates a room. Others sign in with their own accounts and join with the code.
 
-Your `google-services.json` is intentionally excluded from Git. The GitHub Actions build uses a placeholder Firebase file for compilation, so its APK is not connected to your Firebase project. To test real sign-in and multiplayer, build locally after placing your own JSON file in `app/`.
+**Offline Radio:** turn on Bluetooth, Wi-Fi and Location. Tap **Connect Nearby** on both phones, tap the other phone's name and confirm that the codes match. Type `@ai` to ask the Game Master.
 
-For phone installation, use the **debug APK**. An **AAB** is a Google Play upload package, not a file to install directly. GitHub Actions uploads a debug APK and an unsigned release AAB; the AAB needs your private release keystore before Play Store submission.
+**AI model:** Offline tab → Game Master → Download. It is a one-time 614 MB download of Qwen3-0.6B. After that it works without internet.
 
-## Known limitations before public release
+## What the AI can and cannot do
 
-- Real multi-device testing is still required for all games, especially Ludo, GPS behavior and Offline Radio audio.
-- Ludo and several games use a trusted host-moderator model. This is suitable for casual campus play, not a tamper-proof competitive server.
-- Automatic room-event push notifications need a trusted sender/backend. The current client can register and receive FCM messages, but it does not securely send room-event notifications.
-- Live Offline Radio voice requires the radio screen to remain open; background radio is not implemented.
-- In-app account deletion and complete associated data cleanup are not implemented.
-- Privacy/terms drafts need verified operator contact details and legal review.
-- Target SDK 36 migration and compatibility testing are still required before Play Store submission.
-- A signed release AAB requires the owner's private keystore. Never commit keystore files or passwords.
+- Can: explain game rules, give hints, chat and answer simple questions.
+- Cannot: see your game, scores or location, or run a match.
+- It is a very small model. It can give wrong answers, so check anything important.
+- It needs at least 4 GB RAM. Replies can take several seconds.
+- It remembers the conversation only while the Game Master screen is open.
 
-See `docs/DEVELOPMENT_STATUS.md` for the detailed implementation and test status. Do not treat a successful CI compile as proof of Firebase runtime or physical-device behavior.
+## Set up your own copy
+
+1. Clone the repository and open it in Android Studio (JDK 17, Android SDK 35).
+2. Create a Firebase project with an Android app named `com.panoti.app`.
+3. Put `google-services.json` in `app/`. Never commit it.
+4. Enable Email/Password sign-in and create a Firestore database.
+5. **Publish `firestore.rules` in Firebase Console.** Do this again after every change to that file. A new APK does not update the rules.
+6. Run the app on a device with Google Play services.
+
+For GitHub builds, add the base64 text of `google-services.json` as the Actions secret `GOOGLE_SERVICES_JSON_BASE64`. The build fails without it.
+
+## Troubleshooting
+
+| Problem | Check |
+|---|---|
+| "Missing or insufficient permissions" | Publish the latest `firestore.rules` |
+| Nearby error 8032 | Install version 1.0.2 or newer |
+| Nearby phone not listed | Bluetooth, Wi-Fi and Location are on, and both phones tapped Connect Nearby |
+| Model download fails | Stable internet and at least 800 MB free storage |
+
+## Known limits
+
+- The games and radio still need full testing on several phones.
+- The host is trusted. This is for casual play, not cheat-proof competition.
+- Live voice works only while the radio screen is open.
+- There are no automatic room notifications and no in-app account deletion.
+- Privacy and terms pages are drafts.
+
+## More documentation
+
+[Firebase setup](docs/FIREBASE_SETUP.md) · [Testing guide](docs/TESTING_GUIDE.md) · [On-device AI](docs/ON_DEVICE_AI.md) · [Development status](docs/DEVELOPMENT_STATUS.md) · [Privacy](docs/PRIVACY_POLICY.md) · [Terms](docs/TERMS_OF_USE.md) · [Release signing](docs/RELEASE_SIGNING.md)
