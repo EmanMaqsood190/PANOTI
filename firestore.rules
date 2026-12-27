@@ -32,11 +32,11 @@ service cloud.firestore {
           || (resource.data.status == 'IN_PROGRESS'
             && request.resource.data.status == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameState'])
-            && (resource.data.gameState.type != 'BARF_PANI'
-              || request.resource.data.gameState.phase != 'FINISHED'
+            && (resource.data.get('gameState', {}).get('type', '') != 'BARF_PANI'
+              || request.resource.data.get('gameState', {}).get('phase', '') != 'FINISHED'
               || request.time >= resource.data.gameState.startedAt + duration.value(180, 's'))
-            && (resource.data.gameState.type != 'HIDE_SEEK'
-              || request.resource.data.gameState.phase != 'FINISHED'
+            && (resource.data.get('gameState', {}).get('type', '') != 'HIDE_SEEK'
+              || request.resource.data.get('gameState', {}).get('phase', '') != 'FINISHED'
               || request.time >= resource.data.gameState.startedAt + duration.value(600, 's')))
         );
       // Hide & Seek can be closed by any room member after its shared 10-minute
@@ -46,9 +46,9 @@ service cloud.firestore {
         && resource.data.status == 'IN_PROGRESS'
         && request.resource.data.status == 'IN_PROGRESS'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameState'])
-        && resource.data.gameState.type == 'HIDE_SEEK'
-        && resource.data.gameState.phase == 'IN_PROGRESS'
-        && request.resource.data.gameState.phase == 'FINISHED'
+        && resource.data.get('gameState', {}).get('type', '') == 'HIDE_SEEK'
+        && resource.data.get('gameState', {}).get('phase', '') == 'IN_PROGRESS'
+        && request.resource.data.get('gameState', {}).get('phase', '') == 'FINISHED'
         && request.resource.data.gameState.diff(resource.data.gameState)
           .affectedKeys().hasOnly(['phase', 'finishedAt'])
         && request.resource.data.gameState.finishedAt == request.time
@@ -61,9 +61,9 @@ service cloud.firestore {
         && resource.data.status == 'IN_PROGRESS'
         && request.resource.data.status == 'IN_PROGRESS'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gameState'])
-        && resource.data.gameState.type == 'BARF_PANI'
-        && resource.data.gameState.phase == 'RUNNING'
-        && request.resource.data.gameState.phase == 'FINISHED'
+        && resource.data.get('gameState', {}).get('type', '') == 'BARF_PANI'
+        && resource.data.get('gameState', {}).get('phase', '') == 'RUNNING'
+        && request.resource.data.get('gameState', {}).get('phase', '') == 'FINISHED'
         && request.resource.data.gameState.diff(resource.data.gameState)
           .affectedKeys().hasOnly([
             'phase', 'survivorCount', 'frozenCount', 'scores', 'teamScores', 'finishedAt'
@@ -89,8 +89,8 @@ service cloud.firestore {
         allow update: if signedIn()
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'BARF_PANI'
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'RUNNING'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('type', '') == 'BARF_PANI'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'RUNNING'
           && request.time < get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.startedAt + duration.value(180, 's')
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['isFrozen', 'frozenAt', 'freedAt'])
@@ -100,8 +100,8 @@ service cloud.firestore {
           || (signedIn()
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
-            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'BARF_PANI'
-            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'RUNNING'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('type', '') == 'BARF_PANI'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'RUNNING'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'isFrozen', 'freedAt'])
             && request.resource.data.team in ['A', 'B']
             && (!('isFrozen' in request.resource.data) || request.resource.data.isFrozen == false))
@@ -119,8 +119,8 @@ service cloud.firestore {
           // the same batch must assign a fresh private role and move the room to NIGHT.
           || (signedIn()
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
-            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'MAFIA'
-            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'NIGHT'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('type', '') == 'MAFIA'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'NIGHT'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isEliminated'])
             && request.resource.data.isEliminated == false
             && existsAfter(/databases/$(database)/documents/rooms/$(roomId)/private/$(memberUid))
@@ -129,8 +129,8 @@ service cloud.firestore {
           // that starts a fresh Hide & Seek round.
           || (signedIn()
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
-            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'HIDE_SEEK'
-            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'IN_PROGRESS'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('type', '') == 'HIDE_SEEK'
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught'])
             && request.resource.data.isCaught == false)
           // A member may update only their own server timestamp to send chat,
@@ -146,8 +146,8 @@ service cloud.firestore {
               || request.time - resource.data.lastMessageAt > duration.value(2, 's')))
           || (signedIn()
             && request.auth.uid == memberUid
-            && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'BARF_PANI'
-            && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'FINISHED'
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('type', '') == 'BARF_PANI'
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'FINISHED'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFrozen', 'freedAt'])
             && request.resource.data.isFrozen == false
             && request.resource.data.freedAt == request.time)
@@ -157,7 +157,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught', 'caughtAt'])
             && request.resource.data.isCaught == true)
           || (signedIn()
-            && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.seekerUid == request.auth.uid
+            && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('seekerUid', '') == request.auth.uid
             && request.auth.uid != get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'IN_PROGRESS'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCaught', 'caughtAt'])
@@ -223,9 +223,9 @@ service cloud.firestore {
           && (
             get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
             || (request.resource.data.action == 'TAG'
-              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'HIDE_SEEK'
-              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'IN_PROGRESS'
-              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.seekerUid == request.auth.uid)
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('type', '') == 'HIDE_SEEK'
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'IN_PROGRESS'
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('seekerUid', '') == request.auth.uid)
           )
           && request.resource.data.keys().hasOnly([
             'actorUid', 'action', 'targetUid', 'targetName', 'createdAt'
@@ -252,8 +252,8 @@ service cloud.firestore {
           && request.resource.data.uid is string
           && request.auth.uid == request.resource.data.uid
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.type == 'LUDO'
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'FINISHED'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('type', '') == 'LUDO'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'FINISHED'
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.players.hasAny([request.auth.uid])
           && request.resource.data.keys().hasOnly(['uid', 'roundId', 'points', 'createdAt'])
           && request.resource.data.roundId is string
@@ -297,7 +297,7 @@ service cloud.firestore {
             || get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid);
         allow create: if signedIn()
           && request.auth.uid == playerUid
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'NIGHT'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'NIGHT'
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(playerUid))
           && exists(/databases/$(database)/documents/rooms/$(roomId)/private/$(playerUid))
           && request.resource.data.role == get(/databases/$(database)/documents/rooms/$(roomId)/private/$(playerUid)).data.role
@@ -317,7 +317,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.auth.uid == voterUid
           && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(voterUid))
-          && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'VOTING'
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'VOTING'
           && request.resource.data.keys().hasOnly(['voterUid', 'targetUid', 'createdAt'])
           && request.resource.data.voterUid == request.auth.uid
           && request.resource.data.targetUid is string
@@ -331,7 +331,7 @@ service cloud.firestore {
         allow delete: if signedIn()
           && (get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid
             || (request.auth.uid == voterUid
-              && get(/databases/$(database)/documents/rooms/$(roomId)).data.gameState.phase == 'VOTING'));
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.get('gameState', {}).get('phase', '') == 'VOTING'));
       }
 
     }

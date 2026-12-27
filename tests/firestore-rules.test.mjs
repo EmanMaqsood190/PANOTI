@@ -601,3 +601,21 @@ test("a freshly joined member (no isMuted field) can send chat", async () => {
   batch.set(doc(db, "rooms/room1/messages/fresh-1"), { senderUid: "player", displayName: "Player", text: "Hi", createdAt: serverTimestamp() });
   await assertSucceeds(batch.commit());
 });
+
+for (const who of ["host", "player"]) {
+  test(`new waiting lobby (no gameState): ${who} can send and read chat`, async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, "rooms/lobby"), { hostUid: "host", status: "WAITING", gameType: "Ludo" });
+      for (const uid of ["host", "player"]) {
+        await setDoc(doc(admin, `rooms/lobby/members/${uid}`), { uid, displayName: uid, role: uid === "host" ? "HOST" : "PLAYER" });
+      }
+    });
+    const db = env.authenticatedContext(who).firestore();
+    const batch = writeBatch(db);
+    batch.update(doc(db, `rooms/lobby/members/${who}`), { lastMessageAt: serverTimestamp(), lastMessageId: "m1" });
+    batch.set(doc(db, "rooms/lobby/messages/m1"), { senderUid: who, displayName: who, text: "Hi", createdAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDoc(doc(db, "rooms/lobby/messages/m1")));
+  });
+}
