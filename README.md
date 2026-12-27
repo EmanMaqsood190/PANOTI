@@ -2,7 +2,7 @@
 
 **A campus party-game app for Android.** Create a room, share a six-character code and play with your crew. Nearby chat and an on-device AI host work without internet.
 
-`Version 1.0.2` · `Android 7.0+` · `Java + Kotlin` · `Firebase` · **Beta**
+`Version 1.0.3` · `Android 7.0+` · `Java + Kotlin` · `Firebase` · **Beta**
 
 ## Features
 

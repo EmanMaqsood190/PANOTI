@@ -318,15 +318,16 @@ public class OfflineRadioActivity extends AppCompatActivity {
     }
     private final EndpointDiscoveryCallback discoveryCallback=new EndpointDiscoveryCallback(){
         @Override public void onEndpointFound(String id,DiscoveredEndpointInfo info){runOnUiThread(()->{discovered.put(id,info.getEndpointName());renderPeers();});}
-        @Override public void onEndpointLost(String id){runOnUiThread(()->{discovered.remove(id);renderPeers();});}
+        @Override public void onEndpointLost(String id){runOnUiThread(()->{if(!connected.contains(id))discovered.remove(id);renderPeers();});}
     };
     private final ConnectionLifecycleCallback connectionCallback=new ConnectionLifecycleCallback(){
-        @Override public void onConnectionInitiated(String id,ConnectionInfo info){runOnUiThread(()->new android.app.AlertDialog.Builder(OfflineRadioActivity.this).setTitle("Connect to "+info.getEndpointName()+"?").setMessage("Compare this safety code on both devices: "+info.getAuthenticationDigits()).setPositiveButton("MATCH / CONNECT",(d,w)->client.acceptConnection(id,payloadCallback)).setNegativeButton("REJECT",(d,w)->client.rejectConnection(id)).show());}
-        @Override public void onConnectionResult(String id,ConnectionResolution result){runOnUiThread(()->{if(result.getStatus().getStatusCode()==ConnectionsStatusCodes.STATUS_OK){connected.add(id);status.setText("CONNECTED  /  "+connected.size()+" DEVICE(S)");addLine("SYSTEM","Connected to "+discovered.getOrDefault(id,"PANOTI PLAYER"));renderPeers();}else toast("Connection was not completed.");});}
+        @Override public void onConnectionInitiated(String id,ConnectionInfo info){runOnUiThread(()->{discovered.put(id,info.getEndpointName());renderPeers();new android.app.AlertDialog.Builder(OfflineRadioActivity.this).setCancelable(false).setTitle("Connect to "+info.getEndpointName()+"?").setMessage("Compare this safety code on both devices: "+info.getAuthenticationDigits()).setPositiveButton("MATCH / CONNECT",(d,w)->client.acceptConnection(id,payloadCallback)).setNegativeButton("REJECT",(d,w)->client.rejectConnection(id)).show();});}
+        @Override public void onConnectionResult(String id,ConnectionResolution result){runOnUiThread(()->{if(result.getStatus().getStatusCode()==ConnectionsStatusCodes.STATUS_OK){connected.add(id);status.setText("CONNECTED  /  "+connected.size()+" DEVICE(S). YOU CAN SEND NOW.");addLine("SYSTEM","Connected to "+discovered.getOrDefault(id,"PANOTI PLAYER"));renderPeers();}else toast("Not connected (code "+result.getStatus().getStatusCode()+"). Press MATCH / CONNECT on BOTH phones.");});}
         @Override public void onDisconnected(String id){runOnUiThread(()->{connected.remove(id);if((liveVoiceActive||livePlayer!=null)&&connected.isEmpty())stopLiveVoice();status.setText("DEVICE DISCONNECTED");renderPeers();});}
     };
     private final PayloadCallback payloadCallback=new PayloadCallback(){
         @Override public void onPayloadReceived(String id,Payload payload){
+            runOnUiThread(()->{if(connected.add(id))renderPeers();});
             if(payload.getType()==Payload.Type.BYTES&&payload.asBytes()!=null){
                 byte[] bytes=payload.asBytes();
                 if(bytes.length>=8&&ByteBuffer.wrap(bytes).getInt()==LIVE_AUDIO_MAGIC){receiveLiveAudio(bytes);}
@@ -348,7 +349,17 @@ public class OfflineRadioActivity extends AppCompatActivity {
     };
     private void renderPeers(){
         peerList.removeAllViews();if(discovered.isEmpty()){TextView none=text("No devices in range yet. Tap CONNECT NEARBY on both phones and keep them within a few metres.",12,color(R.color.panoti_muted),false);peerList.addView(none);return;}
-        for(Map.Entry<String,String> e:discovered.entrySet()){String id=e.getKey();TextView row=text((connected.contains(id)?"CONNECTED  /  ":"CONNECT  /  ")+e.getValue(),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(14),dp(13),dp(14));row.setBackground(shape(color(R.color.panoti_surface),13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);peerList.addView(row,p);row.setOnClickListener(v->{if(connected.contains(id))return;client.requestConnection(localName,id,connectionCallback).addOnFailureListener(err->toast(err.getLocalizedMessage()));});}
+        for(Map.Entry<String,String> e:discovered.entrySet()){String id=e.getKey();TextView row=text((connected.contains(id)?"CONNECTED  /  ":"CONNECT  /  ")+e.getValue(),12,color(R.color.panoti_text),true);row.setPadding(dp(13),dp(14),dp(13),dp(14));row.setBackground(shape(color(R.color.panoti_surface),13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);peerList.addView(row,p);row.setOnClickListener(v->{if(connected.contains(id))return;connectTo(id,true);});}
+    }
+    private void connectTo(String id,boolean retry){
+        client.requestConnection(localName,id,connectionCallback).addOnFailureListener(err->{
+            if(retry&&err instanceof com.google.android.gms.common.api.ApiException
+                    &&((com.google.android.gms.common.api.ApiException)err).getStatusCode()==ConnectionsStatusCodes.STATUS_ALREADY_CONNECTED_TO_ENDPOINT){
+                client.disconnectFromEndpoint(id);
+                status.setText("RESETTING THE LINK...");
+                status.postDelayed(()->connectTo(id,false),1500);
+            }else toast(err.getLocalizedMessage());
+        });
     }
     private void sendMessage(){
         String message=composer.getText().toString().trim();
