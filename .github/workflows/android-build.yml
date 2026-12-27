@@ -72,6 +72,13 @@ jobs:
           python3 -c "import json; d=json.load(open('app/google-services.json')); assert any(c.get('client_info',{}).get('android_client_info',{}).get('package_name') == 'com.panoti.app' for c in d.get('client', [])), 'Firebase config package must be com.panoti.app'"
           echo "Using supplied Firebase configuration for com.panoti.app."
 
+      # Reuse one debug signing key so a new APK installs over the old one.
+      - name: Keep the debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: panoti-debug-keystore-v1
+
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
 

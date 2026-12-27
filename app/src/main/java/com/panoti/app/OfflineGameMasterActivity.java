@@ -52,6 +52,10 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         {"Which one is a relational database?","Redis","MongoDB","PostgreSQL","Neo4j","2"}
     };
 
+    static final String EXTRA_QUIZ = "quiz";
+    private final StringBuilder history = new StringBuilder();
+    private boolean waiting;
+    private ScrollView chatScroll;
     private int questionIndex = 0;
     private int score = 0;
     private boolean answered = false;
@@ -73,7 +77,6 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         setTheme(R.style.Theme_Panoti_NoirDetective);
         super.onCreate(state);
         render();
-        showQuestion();
     }
 
     private GradientDrawable shape(int fill, int stroke, int radius) {
@@ -91,20 +94,34 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
     }
 
     private void render() {
+        boolean quiz = getIntent().getBooleanExtra(EXTRA_QUIZ, false);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(bg());
+        root.setPadding(dp(18),dp(18),dp(18),dp(14));
+        TextView back = label("BACK", 12, gold(), true);Icons.start(back, R.drawable.ic_arrow_back, gold(), 16);
+        root.addView(back); back.setOnClickListener(v -> finish());
+        TextView title = label(quiz ? "QUIZ CASES" : "GAME MASTER", 26, ink(), true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1,-2); tp.topMargin=dp(10); root.addView(title,tp);
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true); scroll.setBackgroundColor(bg());
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(22), dp(24), dp(22), dp(28));
-        TextView back = label("CAMPUS QUAD", 11, gold(), true);Icons.start(back, R.drawable.ic_arrow_back, gold(), 16);
-        page.addView(back); back.setOnClickListener(v -> finish());
-        TextView kicker = label("NOIR DETECTIVE  /  OFFLINE ENGINE", 10, gold(), true);
-        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-1,-2); kp.topMargin=dp(30); page.addView(kicker,kp);
-        TextView title = label("THE GAME MASTER.", 31, ink(), true);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1,-2); tp.topMargin=dp(8); page.addView(title,tp);
-        TextView intro = label("A local quiz and clue companion. The built-in host works without internet; install the optional AI model for generative replies.", 13, muted(), false);
-        intro.setLineSpacing(dp(3),1f); LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=dp(7);page.addView(intro,ip);
+        scroll.addView(page);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1,0,1));
+        setContentView(root);
+        if (quiz) {
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(17),dp(17),dp(17),dp(17)); card.setBackground(shape(panel(),gold(),18));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(14);page.addView(card,cp);
+        progress=label("CASE 01 / 30",10,gold(),true);card.addView(progress);
+        question=label("",21,ink(),true);LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-1,-2);qp.topMargin=dp(14);card.addView(question,qp);
+        options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.topMargin=dp(14);card.addView(options,op);
+        feedback=label("Choose your answer, detective.",12,muted(),false);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(12);card.addView(feedback,fp);
+        scoreView=label("SCORE  /  0",10,gold(),true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(12);card.addView(scoreView,sp);
+        Button next=new Button(this);next.setText("NEXT CASE");next.setAllCaps(false);next.setTextColor(bg());next.setBackground(shape(gold(),0,12));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(48));np.topMargin=dp(14);card.addView(next,np);next.setOnClickListener(v->nextQuestion());
 
+            showQuestion();
+            return;
+        }
         LinearLayout aiCard = new LinearLayout(this);
         aiCard.setOrientation(LinearLayout.VERTICAL);
         aiCard.setPadding(dp(16), dp(15), dp(16), dp(15));
@@ -137,26 +154,18 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
         aiButtonParams.topMargin = dp(10);
         aiCard.addView(aiInstallButton, aiButtonParams);
         aiInstallButton.setOnClickListener(v -> confirmAiDownload());
+        if (OfflineAiModelManager.isModelInstalled(this)) aiCard.setVisibility(android.view.View.GONE);
         refreshAiModelCard();
         if (OfflineAiModelManager.isDownloading(this)) startAiModelDownload();
 
-        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(17),dp(17),dp(17),dp(17)); card.setBackground(shape(panel(),gold(),18));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(24);page.addView(card,cp);
-        progress=label("CASE 01 / 30",10,gold(),true);card.addView(progress);
-        question=label("",21,ink(),true);LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-1,-2);qp.topMargin=dp(14);card.addView(question,qp);
-        options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.topMargin=dp(14);card.addView(options,op);
-        feedback=label("Choose your answer, detective.",12,muted(),false);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(12);card.addView(feedback,fp);
-        scoreView=label("SCORE  /  0",10,gold(),true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(12);card.addView(scoreView,sp);
-        Button next=new Button(this);next.setText("NEXT CASE");next.setAllCaps(false);next.setTextColor(bg());next.setBackground(shape(gold(),0,12));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(48));np.topMargin=dp(14);card.addView(next,np);next.setOnClickListener(v->nextQuestion());
-
-        TextView chatTitle=label("ASK THE GAME MASTER",12,ink(),true);LinearLayout.LayoutParams ctp=new LinearLayout.LayoutParams(-1,-2);ctp.topMargin=dp(27);page.addView(chatTitle,ctp);
-        transcript=label("MASTER: I am on duty. Ask for a hint, a clue, a roast, or a quick rule explanation.",12,muted(),false);
-        transcript.setPadding(dp(13),dp(13),dp(13),dp(13));transcript.setBackground(shape(panel(),0,14));LinearLayout.LayoutParams trp=new LinearLayout.LayoutParams(-1,-2);trp.topMargin=dp(9);page.addView(transcript,trp);
-        LinearLayout chat=new LinearLayout(this);chat.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams chp=new LinearLayout.LayoutParams(-1,dp(52));chp.topMargin=dp(9);page.addView(chat,chp);
+        transcript=label("MASTER: Ask me for a rule, a hint or a simple question.",14,ink(),false);
+        transcript.setLineSpacing(dp(3),1f);
+        transcript.setPadding(dp(13),dp(13),dp(13),dp(13));transcript.setBackground(shape(panel(),0,14));LinearLayout.LayoutParams trp=new LinearLayout.LayoutParams(-1,-2);trp.topMargin=dp(12);page.addView(transcript,trp);
+        chatScroll=scroll;
+        LinearLayout chat=new LinearLayout(this);chat.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams chp=new LinearLayout.LayoutParams(-1,dp(52));chp.topMargin=dp(9);root.addView(chat,chp);
         prompt=new EditText(this);prompt.setSingleLine(true);prompt.setTextColor(ink());prompt.setHintTextColor(muted());prompt.setHint("Ask the offline Game Master…");prompt.setTextSize(13);prompt.setBackground(shape(panel(),0,12));chat.addView(prompt,new LinearLayout.LayoutParams(0,-1,1));
         Button send=new Button(this);send.setText("ASK");send.setAllCaps(false);send.setTextColor(bg());send.setBackground(shape(gold(),0,12));LinearLayout.LayoutParams sendp=new LinearLayout.LayoutParams(dp(76),-1);sendp.leftMargin=dp(8);chat.addView(send,sendp);send.setOnClickListener(v->answerPrompt());
-        scroll.addView(page);setContentView(scroll);
+        OfflineAiModelManager.warmUp(this);
     }
 
     private void showQuestion() {
@@ -181,26 +190,27 @@ public class OfflineGameMasterActivity extends AppCompatActivity {
 
     private void answerPrompt() {
         String q=prompt.getText().toString().trim();
-        if(q.isEmpty())return;
+        if(q.isEmpty()||waiting)return;
         prompt.setText("");
-        if (OfflineAiModelManager.isModelInstalled(this)) {
-            transcript.setText("YOU: "+q+"\n\nON-DEVICE AI: Loading the model and thinking…");
-            OfflineAiModelManager.generate(this, q, new OfflineAiModelManager.ReplyCallback() {
-                @Override public void onStatus(String message) {
-                    transcript.setText("YOU: "+q+"\n\nON-DEVICE AI: "+message);
-                }
-                @Override public void onReply(String reply) {
-                    transcript.setText("YOU: "+q+"\n\nGAME MASTER · ON-DEVICE AI:\n"+reply);
-                }
-                @Override public void onError(String message) {
-                    transcript.setText("YOU: "+q+"\n\nON-DEVICE AI UNAVAILABLE: "+message+
-                            "\n\nOFFLINE BACKUP HOST: "+replyTo(q));
-                }
-            });
-        } else {
-            transcript.setText("YOU: "+q+"\n\nOFFLINE GAME MASTER: "+replyTo(q)+
-                    "\n\nTip: install the optional on-device AI above for generative replies.");
-        }
+        history.append("YOU: ").append(q).append("\n\n");
+        if (!OfflineAiModelManager.isModelInstalled(this)) { addReply(replyTo(q)); return; }
+        waiting=true;
+        showChat("MASTER: Thinking…");
+        OfflineAiModelManager.generate(this, q, new OfflineAiModelManager.ReplyCallback() {
+            @Override public void onStatus(String message) { showChat("MASTER: "+message); }
+            @Override public void onReply(String reply) { waiting=false; addReply(reply); }
+            @Override public void onError(String message) { waiting=false; addReply(message+"\n"+replyTo(q)); }
+        });
+    }
+
+    private void addReply(String reply) {
+        history.append("MASTER: ").append(reply).append("\n\n");
+        showChat("");
+    }
+
+    private void showChat(String pending) {
+        transcript.setText((history+pending).trim());
+        chatScroll.post(() -> chatScroll.fullScroll(android.view.View.FOCUS_DOWN));
     }
 
     private void refreshAiModelCard() {

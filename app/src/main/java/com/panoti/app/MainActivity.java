@@ -244,6 +244,14 @@ public class MainActivity extends AppCompatActivity {
             content.addView(gameCard("05", "NEON STREET SPRINT  /  LUDO", "Roll, race and capture your way to the finish.",
                     R.drawable.ic_dice, color(R.color.panoti_lime), "Ludo", true));
 
+        TextView quiz = text("QUIZ CASES  /  30 questions, offline", 13, white, true);
+            quiz.setBackground(shape(surface, color(R.color.panoti_purple), 15));
+            pad(quiz, 15, 18, 15, 18);
+            LinearLayout.LayoutParams quizParams = new LinearLayout.LayoutParams(-1, -2);
+            quizParams.topMargin = dp(18);
+            content.addView(quiz, quizParams);
+            quiz.setOnClickListener(v -> startActivity(new Intent(this, OfflineGameMasterActivity.class)
+                    .putExtra(OfflineGameMasterActivity.EXTRA_QUIZ, true)));
         } else {
             TextView offlineTitle = text("NO INTERNET\nNEEDED.", 34, white, true);
             LinearLayout.LayoutParams offlineParams = new LinearLayout.LayoutParams(-1, -2);

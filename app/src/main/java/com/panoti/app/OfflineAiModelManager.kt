@@ -202,12 +202,24 @@ You are an on-device language model. If you do not know something, say so honest
                 callbackStatus(callback, "Loading the on-device AI…")
                 ensureEngine(appContext)
                 callbackStatus(callback, "The offline AI is thinking…")
-                val answer = checkNotNull(conversation).sendMessage(prompt).toString().trim()
+                // /no_think turns off Qwen3's long hidden reasoning, the main cause of slow replies.
+                val answer = checkNotNull(conversation).sendMessage("$prompt /no_think").toString()
+                    .replace(Regex("(?s)<think>.*?(</think>|$)"), "").trim()
                 if (answer.isBlank()) throw IllegalStateException("The model returned an empty answer. Please try again.")
                 mainHandler.post { callback.onReply(answer) }
             } catch (error: Exception) {
                 mainHandler.post { callback.onError(error.localizedMessage ?: "The offline AI could not answer.") }
             }
+        }
+    }
+
+    /** Load the model when the chat opens so the first reply is faster. */
+    @JvmStatic
+    fun warmUp(context: Context) {
+        val appContext = context.applicationContext
+        if (!isModelInstalled(appContext)) return
+        modelExecutor.execute {
+            try { ensureEngine(appContext) } catch (error: Exception) { /* reported on first question */ }
         }
     }
 
